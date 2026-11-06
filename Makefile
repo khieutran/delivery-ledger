@@ -1,4 +1,6 @@
 COMPOSE = docker compose --env-file backend/.env -f backend/docker-compose.yml
+TEST_ENV_FILE = $(if $(wildcard backend/.env),backend/.env,backend/.env.example)
+TEST_COMPOSE = docker compose --env-file $(TEST_ENV_FILE) -f backend/docker-compose.yml
 
 .PHONY: up down seed test-backend
 
@@ -20,13 +22,16 @@ seed:
 	@$(COMPOSE) exec backend node dist/prisma/seed.js
 
 test-backend:
-	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
 	@set -eu; repo_root=$$(pwd); \
-	  trap 'cd "$$repo_root"; $(COMPOSE) --profile test stop postgres-test >/dev/null 2>&1 || true' EXIT; \
-	  $(COMPOSE) --profile test rm -sf postgres-test >/dev/null; \
-	  $(COMPOSE) --profile test up -d postgres-test --wait; \
-	  test_url=$$(node --env-file=backend/.env -p 'process.env.TEST_DATABASE_URL || ""'); \
+	  trap 'cd "$$repo_root"; $(TEST_COMPOSE) --profile test stop postgres-test >/dev/null 2>&1 || true' EXIT; \
+	  if [ ! -d backend/node_modules ]; then cd backend && npm ci --ignore-scripts && cd "$$repo_root"; fi; \
+	  test_url=$$(node --env-file=$(TEST_ENV_FILE) -p 'process.env.TEST_DATABASE_URL || ""'); \
 	  test -n "$$test_url" || { echo 'Missing TEST_DATABASE_URL.' >&2; exit 1; }; \
 	  cd backend; \
-	  DATABASE_URL="$$test_url" node --env-file=.env ./node_modules/prisma/build/index.js migrate deploy; \
-	  npm test
+	  DATABASE_URL="$$test_url" node ./node_modules/prisma/build/index.js generate; \
+	  cd "$$repo_root"; \
+	  $(TEST_COMPOSE) --profile test rm -sf postgres-test >/dev/null; \
+	  $(TEST_COMPOSE) --profile test up -d postgres-test --wait; \
+	  cd backend; \
+	  DATABASE_URL="$$test_url" node ./node_modules/prisma/build/index.js migrate deploy; \
+	  TEST_DATABASE_URL="$$test_url" npm test
