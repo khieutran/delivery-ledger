@@ -29,13 +29,13 @@
 
 **Purpose**: Cấu hình môi trường, hạ tầng chạy và cấu trúc dữ liệu lõi cho backend, chặn mọi story
 
-- [ ] T006 Viết test cho hàm kiểm tra cấu hình: đủ mục thì qua, thiếu mục thì lỗi nêu đúng tên mục, trong `backend/src/config/env.validation.spec.ts`; chạy và thấy fail
-- [ ] T007 Viết hàm kiểm tra cấu hình cho `DATABASE_URL`, `PORT`, `APP_ENV`, `CORS_ORIGINS` trong `backend/src/config/env.validation.ts` và nối vào `backend/src/app.module.ts`
-- [ ] T008 Tạo `backend/.env.example` liệt kê đủ các mục, chỉ dùng giá trị mẫu, `CORS_ORIGINS=http://localhost:8080`
-- [ ] T009 Viết `scripts/test-startup.sh` kiểm thử khởi động thật: thiếu `backend/.env` thì `make up` báo rõ; migration lỗi thì container backend dừng với mã lỗi và server không nhận kết nối; cổng 3000 bị chiếm thì `make up` báo rõ và không treo; chạy và thấy fail
-- [ ] T010 Tạo `backend/Dockerfile` nhiều tầng trên Node 24, lệnh chạy là `prisma migrate deploy` rồi khởi động server, migration lỗi thì container dừng
-- [ ] T011 Tạo `backend/docker-compose.yml` gồm PostgreSQL 18 Alpine với named volume và healthcheck, service backend phụ thuộc cơ sở dữ liệu khỏe, cùng service `postgres-test` trong Compose profile `test` để không chạy trên VM
-- [ ] T012 Tạo `Makefile` gốc với `up` (`docker compose up -d --build --wait`), `down`, `seed`, kèm thông báo rõ khi thiếu `backend/.env` hoặc cổng bị chiếm
+- [x] T006 Viết test cho hàm kiểm tra cấu hình: đủ mục thì qua, thiếu mục thì lỗi nêu đúng tên mục, trong `backend/src/config/env.validation.spec.ts`; chạy và thấy fail
+- [x] T007 Viết hàm kiểm tra cấu hình cho `DATABASE_URL`, `PORT`, `APP_ENV`, `CORS_ORIGINS` trong `backend/src/config/env.validation.ts` và nối vào `backend/src/app.module.ts`
+- [x] T008 Tạo `backend/.env.example` liệt kê đủ các mục, chỉ dùng giá trị mẫu, `CORS_ORIGINS=http://localhost:8080`
+- [x] T009 Viết `scripts/test-startup.sh` kiểm thử khởi động thật: thiếu `backend/.env` thì `make up` báo rõ; migration lỗi thì container backend dừng với mã lỗi và server không nhận kết nối; cổng 3000 bị chiếm thì `make up` báo rõ và không treo; chạy và thấy fail
+- [x] T010 Tạo `backend/Dockerfile` nhiều tầng trên Node 24, lệnh chạy là `prisma migrate deploy` rồi khởi động server, migration lỗi thì container dừng
+- [x] T011 Tạo `backend/docker-compose.yml` gồm PostgreSQL 18 Alpine với named volume và healthcheck, service backend phụ thuộc cơ sở dữ liệu khỏe, cùng service `postgres-test` trong Compose profile `test` để không chạy trên VM
+- [x] T012 Tạo `Makefile` gốc với `up` (`docker compose up -d --build --wait`), `down`, `seed`, kèm thông báo rõ khi thiếu `backend/.env` hoặc cổng bị chiếm
 - [ ] T013 Viết test ràng buộc: trùng `phone` bị từ chối, `phone` sai 10 chữ số bị từ chối, `full_name` rỗng bị từ chối, trong `backend/test/user-schema.e2e-spec.ts`
 - [ ] T014 Định nghĩa model `User` và enum `user_role` theo `data-model.md` trong `backend/prisma/schema.prisma`
 - [ ] T015 Tạo migration đầu tiên, gồm ràng buộc `CHECK` cho `phone` và `full_name`, trong `backend/prisma/migrations/`; sau đó `scripts/test-startup.sh` phải pass
