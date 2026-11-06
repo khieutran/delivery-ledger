@@ -116,3 +116,21 @@ The research document suggests selecting a compatible fallback version, while th
 - T017 `npm test -- --runTestsByPath src/health/health.service.spec.ts` — exit 1; probe could not load the nonexistent compiled `health.service.js`. Confirmed independently with `node -e "require('./dist/health/health.service.js')"`, which returned `MODULE_NOT_FOUND`.
 - T018 `npm test -- --runTestsByPath test/cors.e2e-spec.ts` — exit 1; configured origin received no `Access-Control-Allow-Origin` header. Unknown origin correctly received none.
 - The e2e tests run the real compiled backend in a child process. `pretest` builds it before direct `npm test` so they exercise current source.
+
+## T019 — Prisma lifecycle
+
+- `npm run build && npm run lint` — exit 0 after adding `PrismaService` with Prisma 7 PostgreSQL adapter and module init/destroy connection methods.
+- Initial backend startup probe — failed with Nest `UnknownDependenciesException` because `APP_CONFIG` provided in `AppModule` was not visible to the imported `PrismaModule`. `npm test -- --runTestsByPath test/health.e2e-spec.ts` reproduced the same startup error.
+- Configuration provider moved into `ConfigModule`, imported by `AppModule` and `PrismaModule`. The same e2e command then started the backend against test PostgreSQL successfully and failed only on the intended missing route (HTTP 404 rather than 200).
+
+## T020–T021 — health service and controller
+
+- `npm test -- --runTestsByPath src/health/health.service.spec.ts` — exit 0; service translated a failed database query into HTTP 503 with exactly `status: error`, version `0.1.0`, and `database: down`.
+- `npm test -- --runTestsByPath test/health.e2e-spec.ts` — exit 0; real HTTP `GET /health` returned 200 with exactly `status`, `version`, and `database`, without authentication.
+- Backend Compose healthcheck changed from a TCP port probe to an HTTP request for `/health`; `docker compose --env-file backend/.env -f backend/docker-compose.yml config -q` — exit 0. `npm run lint` — exit 0.
+
+## T022 — CORS and backend suite
+
+- First `npm test -- --runTestsByPath test/cors.e2e-spec.ts` after editing `main.ts` — TypeScript build failed (exit 2) because the CORS callback parameters needed explicit types under strict mode. Types were added without changing the test.
+- Same CORS command — exit 0, 2/2 tests passed: configured origin allowed and unknown origin omitted.
+- `make test-backend && cd backend && npm run lint && npm run build` — exit 0; 5 suites and 12 tests passed, ESLint clean, TypeScript build passed. Test PostgreSQL container was stopped by the target.

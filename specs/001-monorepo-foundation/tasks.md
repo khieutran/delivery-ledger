@@ -58,10 +58,10 @@
 
 ### Implementation
 
-- [ ] T019 [US1] Tạo `PrismaService` có vòng đời kết nối trong `backend/src/prisma/prisma.service.ts` và `backend/src/prisma/prisma.module.ts`, dùng cách kết nối đã xác nhận ở T003
-- [ ] T020 [US1] Tạo `HealthService` chạy `SELECT 1` và đọc phiên bản từ package trong `backend/src/health/health.service.ts`
-- [ ] T021 [US1] Tạo `HealthController` trả 200 hoặc 503 theo `contracts/health.openapi.yaml` trong `backend/src/health/health.controller.ts`
-- [ ] T022 [US1] Bật CORS theo `CORS_ORIGINS` trong `backend/src/main.ts`
+- [x] T019 [US1] Tạo `PrismaService` có vòng đời kết nối trong `backend/src/prisma/prisma.service.ts` và `backend/src/prisma/prisma.module.ts`, dùng cách kết nối đã xác nhận ở T003
+- [x] T020 [US1] Tạo `HealthService` chạy `SELECT 1` và đọc phiên bản từ package trong `backend/src/health/health.service.ts`
+- [x] T021 [US1] Tạo `HealthController` trả 200 hoặc 503 theo `contracts/health.openapi.yaml` trong `backend/src/health/health.controller.ts`
+- [x] T022 [US1] Bật CORS theo `CORS_ORIGINS` trong `backend/src/main.ts`
 - [ ] T023 [US1] Chạy kịch bản 1, 2, 3, 6 trong `quickstart.md` và ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
 
 **Checkpoint**: US1 kiểm chứng độc lập được

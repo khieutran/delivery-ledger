@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
-import { APP_CONFIG, validateEnv } from './config/env.validation';
+import { ConfigModule } from './config/config.module';
+import { HealthModule } from './health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  providers: [{ provide: APP_CONFIG, useFactory: () => validateEnv(process.env) }],
-  exports: [APP_CONFIG],
+  imports: [ConfigModule, PrismaModule, HealthModule],
 })
 export class AppModule {}
