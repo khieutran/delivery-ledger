@@ -150,3 +150,9 @@ The initial implementation request forbade editing `research.md`; the later revi
 - Failure cleanup retest: a temporary Jest probe failed intentionally; `make test-backend` exited 2 and `postgres-test` had no running container. The temporary probe was removed. A final clean `make test-backend && cd backend && npm run lint && npm run build` then exited 0 with 12/12 tests, lint, and build passing.
 - `HOST_PORT=33001 bash scripts/test-startup.sh` — exit 0; all four startup checks passed, including occupied port 33001, confirming the script uses the configured host port.
 - `make seed` is still directed at `dist/prisma/seed.js` while TypeScript `rootDir` is `src`; seed tasks T024 onward are outside this review stop and were not changed.
+
+## Review fixes before T024 — graceful shutdown
+
+- RED: after adding a shutdown assertion to `scripts/test-startup.sh`, `bash scripts/test-startup.sh` — exit 1; `docker stop --time 4` took 4.62 seconds and the backend container exited 137.
+- GREEN: after `exec node dist/main.js` in the Docker command and `app.enableShutdownHooks()` in `main.ts`, `bash scripts/test-startup.sh` — exit 0; backend exited 0 in 0.43 seconds. Missing `.env`, healthy startup, broken migration, and occupied port checks also passed.
+- `make test-backend` — exit 0; 5 suites and 12 tests passed after the shutdown change.

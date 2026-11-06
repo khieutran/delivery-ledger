@@ -11,6 +11,7 @@ async function bootstrap(): Promise<void> {
       callback(null, !origin || config.corsOrigins.includes(origin));
     },
   });
+  app.enableShutdownHooks();
   await app.listen(config.port);
 }
 

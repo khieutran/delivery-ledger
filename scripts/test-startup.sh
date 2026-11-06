@@ -55,6 +55,23 @@ make up >"$temp_dir/healthy.log" 2>&1 || {
 }
 curl --silent --max-time 3 "http://localhost:${host_port}/" >"$temp_dir/root-response"
 echo 'PASS: healthy stack starts'
+backend_id="$(docker compose --env-file backend/.env -f backend/docker-compose.yml ps -q backend)"
+python3 - "$backend_id" <<'PY'
+import subprocess
+import sys
+import time
+
+started = time.monotonic()
+subprocess.run(['docker', 'stop', '--time', '4', sys.argv[1]],
+               check=True, stdout=subprocess.DEVNULL, timeout=6)
+elapsed = time.monotonic() - started
+exit_code = subprocess.check_output(
+    ['docker', 'inspect', '-f', '{{.State.ExitCode}}', sys.argv[1]],
+    text=True).strip()
+if elapsed >= 5 or exit_code != '0':
+    raise SystemExit(f'FAIL: backend shutdown took {elapsed:.2f}s, exit code {exit_code}')
+print(f'PASS: backend stopped gracefully in {elapsed:.2f}s with exit code 0')
+PY
 docker compose --env-file backend/.env -f backend/docker-compose.yml down -v >/dev/null
 
 # A broken migration must stop the backend before it can accept requests.
