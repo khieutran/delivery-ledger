@@ -92,3 +92,15 @@ The research document suggests selecting a compatible fallback version, while th
 - `node --env-file=.env ./node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/user-schema.e2e-spec.ts` — exit 0, 3/3 constraint tests passed.
 - `bash scripts/test-startup.sh` — exit 1 after its missing `.env` check passed; healthy startup could not proceed because port 3000 is occupied by an unrelated long-running Node process from `/Users/khieutran/Documents/K2H-Teams/project-management-k2h/apps/api/dist/main`. The process was not stopped. Full Docker startup and migration failure behavior are unverified.
 - Final scoped check while test PostgreSQL was running: `node --env-file=.env ./node_modules/jest/bin/jest.js --runInBand && npm run build && npm run lint` — exit 0; 2 suites, 8 tests passed; TypeScript build and ESLint passed.
+
+## Review fixes before resuming T015
+
+- RED: direct `npm test` in `backend/` — integration tests failed with `SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string` because `.env` was not loaded. The hanging test process was stopped after this result.
+- GREEN: direct `npm test` with test PostgreSQL running — exit 0, 2 suites and 8 tests passed after switching the script to Node 24 `--env-file-if-exists=.env`.
+- Missing `.env` / `TEST_DATABASE_URL` check: direct `npm test` with `.env` temporarily absent — exit 1, output `TEST_DATABASE_URL is required for PostgreSQL integration tests`; no SASL error. The local `.env` was restored.
+- RED: `make test-backend` — exit 2, no such target.
+- GREEN: `make test-backend` — exit 0, migrated PostgreSQL test database and passed 8/8 tests. A temporary failing Jest probe made it exit 2 with one failed suite; `postgres-test` was stopped in both cases. The probe file was removed.
+- RED: `HOST_PORT=33001 docker compose ... config --format json` — published backend port was 3000, expected 33001.
+- GREEN: same Compose config check — published port 33001. `HOST_PORT=33001 make up` while a temporary Python server occupied that port — exit 2 with `Port 33001 is already in use.` The server was stopped.
+- Fresh check after these fixes: `make test-backend && cd backend && npm run lint && npm run build` — exit 0; 8/8 tests, lint, and TypeScript build passed.
+- `plan.md` and `research.md` now record Flutter 3.38.10 and the verified macOS 14 limitation of the versions tried from 3.41.9 onward, under the user's explicit exception.

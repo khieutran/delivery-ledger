@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "test": "jest --runInBand",
+    "test": "node --env-file-if-exists=.env ./node_modules/jest/bin/jest.js --runInBand",
     "lint": "eslint src test --no-error-on-unmatched-pattern"
   },
   "dependencies": {

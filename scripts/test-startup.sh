@@ -47,12 +47,13 @@ if [[ "$had_env" -eq 1 ]]; then
 else
   cp backend/.env.example backend/.env
 fi
+host_port="$(node --env-file=backend/.env -p 'process.env.HOST_PORT || "3000"')"
 
 make up >"$temp_dir/healthy.log" 2>&1 || {
   cat "$temp_dir/healthy.log" >&2
   exit 1
 }
-curl --silent --max-time 3 http://localhost:3000/ >"$temp_dir/root-response"
+curl --silent --max-time 3 "http://localhost:${host_port}/" >"$temp_dir/root-response"
 echo 'PASS: healthy stack starts'
 docker compose --env-file backend/.env -f backend/docker-compose.yml down -v >/dev/null
 
@@ -68,7 +69,7 @@ if [[ -z "$container_id" || "$(docker inspect -f '{{.State.ExitCode}}' "$contain
   echo 'FAIL: backend did not exit with an error after migration failure' >&2
   exit 1
 fi
-if curl --silent --max-time 3 http://localhost:3000/ >/dev/null; then
+if curl --silent --max-time 3 "http://localhost:${host_port}/" >/dev/null; then
   echo 'FAIL: backend accepted connections after migration failure' >&2
   exit 1
 fi
@@ -77,10 +78,10 @@ docker compose --env-file backend/.env -f backend/docker-compose.yml down -v >/d
 rm -rf backend/prisma/migrations/99999999999999_invalid_startup_test
 
 # A busy port must be reported promptly.
-python3 -m http.server 3000 >"$temp_dir/port.log" 2>&1 &
+python3 -m http.server "$host_port" >"$temp_dir/port.log" 2>&1 &
 port_pid=$!
 sleep 1
-python3 - "$temp_dir/busy.log" <<'PY'
+python3 - "$temp_dir/busy.log" "$host_port" <<'PY'
 import subprocess
 import sys
 
@@ -88,10 +89,10 @@ try:
     result = subprocess.run(['make', 'up'], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, timeout=30)
 except subprocess.TimeoutExpired:
-    raise SystemExit('FAIL: make up hung while port 3000 was occupied')
+    raise SystemExit(f'FAIL: make up hung while port {sys.argv[2]} was occupied')
 with open(sys.argv[1], 'w') as output:
     output.write(result.stdout)
-if result.returncode == 0 or '3000' not in result.stdout:
+if result.returncode == 0 or sys.argv[2] not in result.stdout:
     raise SystemExit('FAIL: busy port was not reported clearly')
 PY
-echo 'PASS: occupied port 3000 is reported promptly'
+echo "PASS: occupied port ${host_port} is reported promptly"

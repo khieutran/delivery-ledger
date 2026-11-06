@@ -10,7 +10,7 @@ Tổ chức lại repo thành monorepo, dựng backend NestJS và PostgreSQL ch�
 
 ## Technical Context
 
-**Language/Version**: TypeScript trên Node 24 LTS; Dart và Flutter 3.47.9 (nâng từ 3.24.5)
+**Language/Version**: TypeScript trên Node 24 LTS; Dart và Flutter 3.38.10 (nâng từ 3.24.5; từ 3.41.9 trở lên cần macOS 14 trên máy phát triển này)
 
 **Primary Dependencies**: NestJS 12, Prisma 7.10.1 (bản ổn định, không dùng 8.0.0-rc), gói `http` cho Dart
 
@@ -85,7 +85,7 @@ pubspec.yaml            # pub workspace
 
 ## Rủi ro kỹ thuật cần xử lý trong phase
 
-1. Flutter 3.47.9 chưa được xác nhận chạy trên máy này (macOS 13, Intel). Task đầu tiên phải kiểm chứng trên một bản cài riêng, không ghi đè `~/flutter`.
+1. Flutter 3.47.9 không chạy trên máy này (macOS 13, Intel) vì Dart VM yêu cầu macOS 14; các bản đã thử từ 3.41.9 trở lên cũng vậy. Flutter 3.38.10 chạy được và được cài riêng, không ghi đè `~/flutter`.
 2. `hive_generator` và `build_runner` cũ có thể xung đột với Dart mới. Các file `*.g.dart` đã có sẵn nên có thể gỡ hai gói này nếu cần, vì Hive sẽ bị thay ở các phase sau.
 3. Android chặn HTTP thường, nên chỉ bản debug được bật `usesCleartextTraffic`.
 

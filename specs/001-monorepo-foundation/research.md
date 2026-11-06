@@ -34,8 +34,8 @@ Các phiên bản được kiểm tra ngày 06/11/2026 trên npm, Docker Hub và
 - **Alternatives**: Melos (công cụ thêm, chưa cần với 3 gói).
 
 ## Nâng Flutter
-- **Decision**: Nhắm 3.47.9, cài ở thư mục riêng để kiểm chứng. Nếu không chạy được trên macOS 13 Intel thì chọn bản mới nhất chạy được và ghi lại.
-- **Rationale**: Không làm hỏng `~/flutter` đang chạy được.
+- **Decision**: Chốt Flutter 3.38.10, cài ở `~/flutter-3.38.10`; giữ nguyên `~/flutter`.
+- **Rationale**: Flutter 3.41.9, 3.44.0, 3.44.9 và 3.47.9 không khởi tạo được trên máy macOS 13 Intel vì Dart VM yêu cầu macOS 14; Flutter 3.38.10 chạy được và đã build APK Android mẫu thành công.
 
 ## Cấu hình địa chỉ backend
 - **Decision**: `--dart-define=API_BASE_URL=...`. Mặc định `http://localhost:3000`; máy ảo Android dùng `http://10.0.2.2:3000`.

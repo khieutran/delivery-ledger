@@ -1,6 +1,10 @@
 import { Pool, type PoolClient } from 'pg';
 
-const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+if (!testDatabaseUrl) {
+  throw new Error('TEST_DATABASE_URL is required for PostgreSQL integration tests');
+}
+const pool = new Pool({ connectionString: testDatabaseUrl });
 
 async function inTransaction(run: (client: PoolClient) => Promise<void>): Promise<void> {
   const client = await pool.connect();
