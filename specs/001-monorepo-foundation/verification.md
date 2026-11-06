@@ -9,7 +9,7 @@
 - Android sample build: not run because Flutter could not initialize.
 - Work was stopped after the first failed attempt, then resumed on the user's instruction.
 
-The research document suggests selecting a compatible fallback version, while the implementation request explicitly forbids editing `research.md`. After the user asked to continue, the compatible version was recorded here instead.
+The initial implementation request forbade editing `research.md`; the later review request explicitly allowed updating it and `plan.md` only for the Flutter version and macOS reason. Both documents now record the verified fallback.
 
 ## T001 — compatible Flutter selected
 
@@ -134,3 +134,19 @@ The research document suggests selecting a compatible fallback version, while th
 - First `npm test -- --runTestsByPath test/cors.e2e-spec.ts` after editing `main.ts` — TypeScript build failed (exit 2) because the CORS callback parameters needed explicit types under strict mode. Types were added without changing the test.
 - Same CORS command — exit 0, 2/2 tests passed: configured origin allowed and unknown origin omitted.
 - `make test-backend && cd backend && npm run lint && npm run build` — exit 0; 5 suites and 12 tests passed, ESLint clean, TypeScript build passed. Test PostgreSQL container was stopped by the target.
+
+## T023 — quickstart scenarios 1, 2, 3, 6
+
+- Scenario 1: `make up` — exit 0; PostgreSQL 18 and backend both became healthy. `curl -sS -i http://localhost:3000/health` — HTTP 200 and exact body `{"status":"ok","version":"0.1.0","database":"up"}`. The new PostgreSQL volume was initialized and the `users` table accepted a fake test row.
+- Scenario 2: `docker compose --env-file backend/.env -f backend/docker-compose.yml stop postgres` — exit 0. The same curl returned HTTP 503 and exact body `{"status":"error","version":"0.1.0","database":"down"}`. `docker compose ... up -d postgres --wait` — exit 0; `/health` returned HTTP 200 again.
+- Scenario 3: After `make down`, `APP_ENV` was temporarily removed from `backend/.env`; `make up` — exit 2, backend container exited 1, and backend logs said `Missing required environment variable: APP_ENV`. The original ignored `.env` was restored.
+- Scenario 6: Inserted fake row with phone `0900000099` (count 1), ran `make down`, then `make up` — exit 0; `/health` returned HTTP 200 and the row count remained 1. The fake row was deleted (count 0), and `make down` stopped the project stack without deleting the named volume.
+
+## Final checks through T023
+
+- `bash scripts/test-startup.sh` after the health endpoint and HTTP Compose healthcheck were implemented — exit 0; all four checks passed: missing `.env`, healthy startup, broken migration, occupied default port 3000.
+- RED: first `make test-backend` after `make down` — exit 2 before tests because the stopped `postgres-test` container referenced a deleted Compose network. Inspection confirmed its recorded network ID no longer existed.
+- GREEN: `make test-backend && cd backend && npm run lint && npm run build` after the target was changed to recreate its own test container — exit 0; 5 suites and 12 tests passed, ESLint clean, TypeScript build passed.
+- Failure cleanup retest: a temporary Jest probe failed intentionally; `make test-backend` exited 2 and `postgres-test` had no running container. The temporary probe was removed. A final clean `make test-backend && cd backend && npm run lint && npm run build` then exited 0 with 12/12 tests, lint, and build passing.
+- `HOST_PORT=33001 bash scripts/test-startup.sh` — exit 0; all four startup checks passed, including occupied port 33001, confirming the script uses the configured host port.
+- `make seed` is still directed at `dist/prisma/seed.js` while TypeScript `rootDir` is `src`; seed tasks T024 onward are outside this review stop and were not changed.

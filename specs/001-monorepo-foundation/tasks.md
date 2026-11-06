@@ -62,7 +62,7 @@
 - [x] T020 [US1] Tạo `HealthService` chạy `SELECT 1` và đọc phiên bản từ package trong `backend/src/health/health.service.ts`
 - [x] T021 [US1] Tạo `HealthController` trả 200 hoặc 503 theo `contracts/health.openapi.yaml` trong `backend/src/health/health.controller.ts`
 - [x] T022 [US1] Bật CORS theo `CORS_ORIGINS` trong `backend/src/main.ts`
-- [ ] T023 [US1] Chạy kịch bản 1, 2, 3, 6 trong `quickstart.md` và ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
+- [x] T023 [US1] Chạy kịch bản 1, 2, 3, 6 trong `quickstart.md` và ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
 
 **Checkpoint**: US1 kiểm chứng độc lập được
 

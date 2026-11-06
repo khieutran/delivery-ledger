@@ -23,6 +23,7 @@ test-backend:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
 	@set -eu; repo_root=$$(pwd); \
 	  trap 'cd "$$repo_root"; $(COMPOSE) --profile test stop postgres-test >/dev/null 2>&1 || true' EXIT; \
+	  $(COMPOSE) --profile test rm -sf postgres-test >/dev/null; \
 	  $(COMPOSE) --profile test up -d postgres-test --wait; \
 	  test_url=$$(node --env-file=backend/.env -p 'process.env.TEST_DATABASE_URL || ""'); \
 	  test -n "$$test_url" || { echo 'Missing TEST_DATABASE_URL.' >&2; exit 1; }; \
