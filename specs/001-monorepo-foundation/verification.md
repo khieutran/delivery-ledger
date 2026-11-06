@@ -23,3 +23,17 @@ The research document suggests selecting a compatible fallback version, while th
 ## T002 — tool versions
 
 - `cat .tool-versions; node --version; "$HOME/flutter-3.38.10/bin/flutter" --version` — exit 0; file records Flutter 3.38.10 and Node 24.18.0, matching the installed tools.
+
+## T003 — backend scaffold
+
+- Prisma 7 documentation confirms `prisma.config.ts` for the migration URL and `@prisma/adapter-pg` for direct PostgreSQL connections: https://www.prisma.io/docs/orm/v7 and https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql.
+- `npm install --package-lock-only --ignore-scripts` — exit 0; lockfile created.
+- `npm ci --ignore-scripts` — exit 0; 626 packages installed. npm reported 14 dependency advisories (7 low, 7 moderate); no automatic upgrades were applied.
+- `npm run build` — exit 0; strict TypeScript scaffold compiled.
+- `npm ls @nestjs/common @nestjs/core @prisma/client @prisma/adapter-pg prisma --depth=0` — exit 0; NestJS packages are 12.3.3 and all Prisma packages are 7.10.1.
+
+## T004–T005 — Jest, ESLint, ignore rules
+
+- Initial `npm run lint` — exit 2 because the planned `test/` directory does not exist yet. The lint command now tolerates an unmatched path while checking both directories once tests exist.
+- `npm run lint && npx jest --showConfig ...` — exit 0; ESLint passed and Jest loaded `jest.config.ts`.
+- `git check-ignore backend/node_modules backend/dist backend/.env` — exit 0; all three paths are ignored.
