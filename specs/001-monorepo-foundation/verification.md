@@ -168,3 +168,12 @@ The initial implementation request forbade editing `research.md`; the later revi
 - T025 RED: `make test-backend` exited 2, both seed tests failed; production test received `MODULE_NOT_FOUND` instead of a production refusal; 12 other tests passed.
 - T026 GREEN: `make test-backend` exited 0, 6 suites and 14/14 tests passed. Seed compiled from `backend/src/seed/seed.ts` to `dist/seed/seed.js` and used Prisma upsert with the sample names and phones in data-model.md. Production guard runs before database connection.
 - T026 path differs from original tasks.md: user explicitly required the source under `backend/src/seed/` because TypeScript rootDir is `src`; tasks.md path was updated as authorized.
+
+## T027–T029 — seed command and data safety
+
+Reviewed and continued after Codex stopped partway through T027. T028 and T029 used a temporary Compose project (`phase0_t028`, host port 33028) that was removed afterwards.
+
+- T027: `make seed` runs `node dist/seed/seed.js` in the backend container — exit 0; `users` holds `ADMIN|Quản Lý Mẫu|0900000001` and `COURIER|Nhân Viên Mẫu|0900000002`.
+- T029 scenario 4: `make seed` three times — each exit 0; `select count(*) from users` returned 2.
+- T029 scenario 5: seed with `APP_ENV=production` — exit 1; users stayed at 2.
+- T028: temporary migration `99999999999998_t028_probe` added column `t028_probe`, then `make up` — healthy; column present, users still 2, 2 finished migrations, `/health` returned 200. The temporary migration, volume, and containers were removed.

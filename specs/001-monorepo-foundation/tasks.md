@@ -82,9 +82,9 @@
 ### Implementation
 
 - [x] T026 [US2] Viết seed dùng `upsert` theo `phone` và chặn production trong `backend/src/seed/seed.ts`, biên dịch cùng backend để chạy được trong image production
-- [ ] T027 [US2] Nối `make seed` vào lệnh seed trong container trong `Makefile`
-- [ ] T028 [US2] Thêm một migration thử có dữ liệu cũ, xác nhận khởi động lại áp dụng được mà dữ liệu còn, rồi bỏ migration thử; ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
-- [ ] T029 [US2] Chạy kịch bản 4, 5 trong `quickstart.md` và ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
+- [x] T027 [US2] Nối `make seed` vào lệnh seed trong container trong `Makefile`
+- [x] T028 [US2] Thêm một migration thử có dữ liệu cũ, xác nhận khởi động lại áp dụng được mà dữ liệu còn, rồi bỏ migration thử; ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
+- [x] T029 [US2] Chạy kịch bản 4, 5 trong `quickstart.md` và ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
 
 **Checkpoint**: US1 và US2 hoạt động
 

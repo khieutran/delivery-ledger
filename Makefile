@@ -19,7 +19,7 @@ down:
 
 seed:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
-	@$(COMPOSE) exec backend node dist/prisma/seed.js
+	@$(COMPOSE) exec backend node dist/seed/seed.js
 
 test-backend:
 	@set -eu; repo_root=$$(pwd); \
