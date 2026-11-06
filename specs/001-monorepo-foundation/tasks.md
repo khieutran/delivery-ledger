@@ -52,9 +52,9 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T016 [P] [US1] Viết test hợp đồng `GET /health` trả 200 đúng schema, không có trường thừa, không cần đăng nhập, trong `backend/test/health.e2e-spec.ts`
-- [ ] T017 [P] [US1] Viết test trả 503 với `status: error`, `database: down` khi không truy vấn được cơ sở dữ liệu trong `backend/src/health/health.service.spec.ts`
-- [ ] T018 [P] [US1] Viết test CORS: origin trong `CORS_ORIGINS` được phép, origin lạ bị từ chối, trong `backend/test/cors.e2e-spec.ts`
+- [x] T016 [P] [US1] Viết test hợp đồng `GET /health` trả 200 đúng schema, không có trường thừa, không cần đăng nhập, trong `backend/test/health.e2e-spec.ts`
+- [x] T017 [P] [US1] Viết test trả 503 với `status: error`, `database: down` khi không truy vấn được cơ sở dữ liệu trong `backend/src/health/health.service.spec.ts`
+- [x] T018 [P] [US1] Viết test CORS: origin trong `CORS_ORIGINS` được phép, origin lạ bị từ chối, trong `backend/test/cors.e2e-spec.ts`
 
 ### Implementation
 

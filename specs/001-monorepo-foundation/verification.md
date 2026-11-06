@@ -108,3 +108,11 @@ The research document suggests selecting a compatible fallback version, while th
 ## T015 — startup integration GREEN
 
 - `bash scripts/test-startup.sh` — exit 0. Reported `PASS` for missing `.env`, healthy stack startup, broken migration stopping backend, and occupied port 3000. The broken migration container exited with code 1; no server accepted requests. The script used its isolated Compose project and removed its test volume afterward.
+
+## T016–T018 — health and CORS tests (RED)
+
+- T016 first `npm test -- --runTestsByPath test/health.e2e-spec.ts` — exit 1 due to Jest 29 being unable to parse NestJS 12's ESM `@nestjs/testing`. The e2e harness was changed to spawn the compiled backend and use Supertest over HTTP; no contract expectation was weakened.
+- T016 same command with the HTTP harness — exit 1; `GET /health` returned 404, expected 200.
+- T017 `npm test -- --runTestsByPath src/health/health.service.spec.ts` — exit 1; probe could not load the nonexistent compiled `health.service.js`. Confirmed independently with `node -e "require('./dist/health/health.service.js')"`, which returned `MODULE_NOT_FOUND`.
+- T018 `npm test -- --runTestsByPath test/cors.e2e-spec.ts` — exit 1; configured origin received no `Access-Control-Allow-Origin` header. Unknown origin correctly received none.
+- The e2e tests run the real compiled backend in a child process. `pretest` builds it before direct `npm test` so they exercise current source.

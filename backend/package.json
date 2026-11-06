@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "pretest": "npm run build",
     "start": "node dist/main.js",
     "test": "node --env-file-if-exists=.env ./node_modules/jest/bin/jest.js --runInBand",
     "lint": "eslint src test --no-error-on-unmatched-pattern"
