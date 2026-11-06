@@ -13,8 +13,8 @@ describe('CORS_ORIGINS', () => {
   it('allows the configured origin', async () => {
     const response = await request(server.url)
       .get('/health')
-      .set('Origin', 'http://localhost:8080');
-    expect(response.headers['access-control-allow-origin']).toBe('http://localhost:8080');
+      .set('Origin', 'http://localhost:8090');
+    expect(response.headers['access-control-allow-origin']).toBe('http://localhost:8090');
   });
 
   it('does not allow an unknown origin', async () => {

@@ -189,3 +189,20 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 - Emulator notes: `-gpu swiftshader_indirect` gave black frames. Without `-no-snapshot-load` the AVD restored a January snapshot showing another project's app, so launch failed and taps landed in that app; nothing was changed there.
 - Footer bug found on the emulator: `BOTTOM OVERFLOWED BY 2.0 PIXELS` hid the third label. Added `test/app_footer_test.dart`; RED at 1.5x text scale, overflow 6 px. GREEN after icon size 24 and vertical padding 4. Confirmed on the emulator: warning gone, "Thêm" visible.
 - Final mobile tests: 13/13 passed.
+
+## T038–T048 — connection status
+
+- RED: `flutter test` in `packages/core`, `apps/admin`, `apps/mobile` — each exit 1 because `ApiConfig`, `HealthClient`, `HealthResult`, `HomePage` and the `healthCheck` parameter did not exist.
+- GREEN: core 16/16, admin 1/1, mobile 14/14; `flutter analyze --no-fatal-infos` exit 0 with no errors or warnings in all three.
+- `android.permission.INTERNET` existed only in the debug and profile manifests, so a release build could not have reached the backend. Added to the main manifest. `usesCleartextTraffic` is enabled in the debug manifest only.
+- Admin port moved from 8080 to 8090 because 8080 is held by an unrelated SSH tunnel on this machine. Updated `.env.example`, the CORS test, quickstart, and research.
+
+## T049 — quickstart scenarios 7, 8, 9
+
+- Scenario 7, admin: release web build served on 8090, opened in real Chrome. `GET /health` started at 1411 ms after navigation and took 11 ms, status 200; page showed connected and version 0.1.0. Response carried `Access-Control-Allow-Origin: http://localhost:8090`.
+- Admin with PostgreSQL stopped: page showed `Máy chủ đang gặp sự cố` with version and retry.
+- Scenario 9, admin: with the backend stopped, page showed `Mất kết nối tới máy chủ` and retry; `/health` failed in 2 ms with connection refused. After `make up`, clicking retry raised the `/health` request count from 1 to 2 and the page showed connected.
+- Scenario 8, mobile: `API_BASE_URL=http://10.0.2.2:3000`, `Pixel_6` cold boot, focus confirmed as `com.tvkhieu98.sogiaohang` before each tap. Connection screen showed connected and version 0.1.0.
+- Scenario 9, mobile: with the backend stopped, disconnected message and retry were on screen in the first sample, 1.3 s after the tap, and stayed stable. After `make up`, retry returned to connected.
+- Scenario 9 retry on mobile: connected state was already on screen in the first sample, 1.2 s after the tap.
+- SC-002: met, about 1.4 s on admin and within 1.2 s on mobile after the screen was open. Mobile cold-start first frames were slower, 11–14 s in a debug build on a freshly booted emulator. SC-003: met on both, under 2 s against a 10 s limit. No fatal exceptions.

@@ -10,7 +10,7 @@
 | 4 | Dữ liệu giả | Chạy `make seed` 3 lần, đếm bảng `users` | Đúng 2 người dùng | US2, SC-005 |
 | 5 | Chặn production | Chạy seed với `APP_ENV=production` | Lệnh thất bại, dữ liệu không đổi | FR-008 |
 | 6 | Giữ dữ liệu | `make down`, rồi `make up` | Dữ liệu còn nguyên | FR-005 |
-| 7 | Trang quản lý | Chạy `apps/admin` trên Chrome với `--web-port=8080` | Hiện đã kết nối cùng phiên bản trong 3 giây | US3, SC-002 |
+| 7 | Trang quản lý | Chạy `apps/admin` trên Chrome với `--web-port=8090` | Hiện đã kết nối cùng phiên bản trong 3 giây | US3, SC-002 |
 | 8 | App nhân viên | Chạy `apps/mobile` trên máy ảo với `API_BASE_URL=http://10.0.2.2:3000`, mở màn hình kết nối | Hiện đã kết nối cùng phiên bản | US3, SC-002 |
 | 9 | Mất kết nối | `make down`, xem hai ứng dụng, bấm thử lại | Thông báo tiếng Việt trong 10 giây, không treo | US3, SC-003 |
 | 10 | App cũ không hỏng | Test và build APK của `apps/mobile` | Test cũ pass, build thành công, app mở được | US4, SC-004 |

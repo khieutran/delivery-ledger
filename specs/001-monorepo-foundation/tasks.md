@@ -31,7 +31,7 @@
 
 - [x] T006 Viết test cho hàm kiểm tra cấu hình: đủ mục thì qua, thiếu mục thì lỗi nêu đúng tên mục, trong `backend/src/config/env.validation.spec.ts`; chạy và thấy fail
 - [x] T007 Viết hàm kiểm tra cấu hình cho `DATABASE_URL`, `PORT`, `APP_ENV`, `CORS_ORIGINS` trong `backend/src/config/env.validation.ts` và nối vào `backend/src/app.module.ts`
-- [x] T008 Tạo `backend/.env.example` liệt kê đủ các mục, chỉ dùng giá trị mẫu, `CORS_ORIGINS=http://localhost:8080`
+- [x] T008 Tạo `backend/.env.example` liệt kê đủ các mục, chỉ dùng giá trị mẫu, `CORS_ORIGINS=http://localhost:8090`
 - [x] T009 Viết `scripts/test-startup.sh` kiểm thử khởi động thật: thiếu `backend/.env` thì `make up` báo rõ; migration lỗi thì container backend dừng với mã lỗi và server không nhận kết nối; cổng 3000 bị chiếm thì `make up` báo rõ và không treo; chạy và thấy fail
 - [x] T010 Tạo `backend/Dockerfile` nhiều tầng trên Node 24, lệnh chạy là `prisma migrate deploy` rồi khởi động server, migration lỗi thì container dừng
 - [x] T011 Tạo `backend/docker-compose.yml` gồm PostgreSQL 18 Alpine với named volume và healthcheck, service backend phụ thuộc cơ sở dữ liệu khỏe, cùng service `postgres-test` trong Compose profile `test` để không chạy trên VM
@@ -119,21 +119,21 @@ Test của story này là bộ test sẵn có của app: phải pass trước kh
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T038 [P] [US3] Viết test `HealthClient` với HTTP giả: 200 trả đã kết nối kèm phiên bản, 503 trả backend không khỏe, lỗi mạng và quá 5 giây trả mất kết nối, JSON hỏng không làm crash, trong `packages/core/test/health_client_test.dart`
-- [ ] T039 [P] [US3] Viết widget test `ConnectionStatusView`: đang kiểm tra, đã kết nối có phiên bản, mất kết nối có thông báo tiếng Việt, bấm thử lại gọi kiểm tra lần nữa, trong `packages/core/test/connection_status_view_test.dart`
-- [ ] T040 [P] [US3] Viết widget test trang chủ admin có hiện `ConnectionStatusView` trong `apps/admin/test/home_page_test.dart`
-- [ ] T041 [P] [US3] Viết widget test mở được màn hình kiểm tra kết nối từ màn hình giao hàng trong `apps/mobile/test/connection_check_test.dart`
-- [ ] T042 [P] [US3] Viết test `ApiConfig`: dùng địa chỉ mặc định khi không cấu hình, dùng địa chỉ được truyền vào, bỏ dấu `/` cuối, trong `packages/core/test/api_config_test.dart`
+- [x] T038 [P] [US3] Viết test `HealthClient` với HTTP giả: 200 trả đã kết nối kèm phiên bản, 503 trả backend không khỏe, lỗi mạng và quá 5 giây trả mất kết nối, JSON hỏng không làm crash, trong `packages/core/test/health_client_test.dart`
+- [x] T039 [P] [US3] Viết widget test `ConnectionStatusView`: đang kiểm tra, đã kết nối có phiên bản, mất kết nối có thông báo tiếng Việt, bấm thử lại gọi kiểm tra lần nữa, trong `packages/core/test/connection_status_view_test.dart`
+- [x] T040 [P] [US3] Viết widget test trang chủ admin có hiện `ConnectionStatusView` trong `apps/admin/test/home_page_test.dart`
+- [x] T041 [P] [US3] Viết widget test mở được màn hình kiểm tra kết nối từ màn hình giao hàng trong `apps/mobile/test/connection_check_test.dart`
+- [x] T042 [P] [US3] Viết test `ApiConfig`: dùng địa chỉ mặc định khi không cấu hình, dùng địa chỉ được truyền vào, bỏ dấu `/` cuối, trong `packages/core/test/api_config_test.dart`
 
 ### Implementation
 
-- [ ] T043 [US3] Viết `HealthClient` và kiểu kết quả trong `packages/core/lib/src/health_client.dart`, thời gian chờ 5 giây, xuất ra từ `packages/core/lib/so_giao_hang_core.dart`
-- [ ] T044 [US3] Viết `ConnectionStatusView` trong `packages/core/lib/src/connection_status_view.dart`
-- [ ] T045 [US3] Viết `ApiConfig` đọc `API_BASE_URL` từ `--dart-define` trong `packages/core/lib/src/api_config.dart`
-- [ ] T046 [US3] Thay trang mẫu bằng trang chủ hiện trạng thái kết nối trong `apps/admin/lib/main.dart` và `apps/admin/lib/home_page.dart`
-- [ ] T047 [US3] Thêm màn hình kiểm tra kết nối trong `apps/mobile/lib/presentation/screens/connection/connection_check_screen.dart` và nút mở ở phần đầu `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart`
-- [ ] T048 [US3] Bật `usesCleartextTraffic` chỉ cho bản debug trong `apps/mobile/android/app/src/debug/AndroidManifest.xml`
-- [ ] T049 [US3] Chạy kịch bản 7, 8, 9 trong `quickstart.md`, đo thời gian theo SC-002 và SC-003, ghi vào `specs/001-monorepo-foundation/verification.md`
+- [x] T043 [US3] Viết `HealthClient` và kiểu kết quả trong `packages/core/lib/src/health_client.dart`, thời gian chờ 5 giây, xuất ra từ `packages/core/lib/so_giao_hang_core.dart`
+- [x] T044 [US3] Viết `ConnectionStatusView` trong `packages/core/lib/src/connection_status_view.dart`
+- [x] T045 [US3] Viết `ApiConfig` đọc `API_BASE_URL` từ `--dart-define` trong `packages/core/lib/src/api_config.dart`
+- [x] T046 [US3] Thay trang mẫu bằng trang chủ hiện trạng thái kết nối trong `apps/admin/lib/main.dart` và `apps/admin/lib/home_page.dart`
+- [x] T047 [US3] Thêm màn hình kiểm tra kết nối trong `apps/mobile/lib/presentation/screens/connection/connection_check_screen.dart` và nút mở ở phần đầu `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart`
+- [x] T048 [US3] Bật `usesCleartextTraffic` chỉ cho bản debug trong `apps/mobile/android/app/src/debug/AndroidManifest.xml`
+- [x] T049 [US3] Chạy kịch bản 7, 8, 9 trong `quickstart.md`, đo thời gian theo SC-002 và SC-003, ghi vào `specs/001-monorepo-foundation/verification.md`
 
 **Checkpoint**: Hệ thống nối thông từ ứng dụng đến cơ sở dữ liệu
 

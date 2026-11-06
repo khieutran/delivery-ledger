@@ -43,7 +43,7 @@ Các phiên bản được kiểm tra ngày 06/11/2026 trên npm, Docker Hub và
 
 ## Truy cập từ trình duyệt
 - **Decision**: Backend chỉ cho phép origin liệt kê trong `CORS_ORIGINS`.
-- **Rationale**: Flutter Web chạy khác cổng nên cần CORS, nhưng không mở cho mọi nguồn. Khi phát triển, cố định `--web-port=8080` vì cổng mặc định của Flutter Web là ngẫu nhiên.
+- **Rationale**: Flutter Web chạy khác cổng nên cần CORS, nhưng không mở cho mọi nguồn. Khi phát triển, cố định `--web-port=8090` vì cổng mặc định của Flutter Web là ngẫu nhiên.
 
 ## Kiểm tra tự động
 - **Decision**: `make check` chạy `gitleaks`, analyze và test của mọi phần. GitHub Actions gọi cùng các bước đó.

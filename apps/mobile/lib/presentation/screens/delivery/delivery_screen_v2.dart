@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../../../core/constants/colors.dart';
 import '../../../data/models/order_model.dart';
+import '../connection/connection_check_screen.dart';
 import 'delivery_viewmodel.dart';
 import 'widgets/add_order_dialog.dart';
 import 'widgets/edit_order_dialog.dart';
@@ -9,7 +11,10 @@ import 'detail_delivery_screen.dart';
 
 /// DeliveryScreenV2 - Main delivery screen matching reference design
 class DeliveryScreenV2 extends StatefulWidget {
-  const DeliveryScreenV2({super.key});
+  const DeliveryScreenV2({super.key, this.healthCheck});
+
+  /// Dùng để thay kiểm tra kết nối thật khi test.
+  final HealthCheck? healthCheck;
 
   @override
   State<DeliveryScreenV2> createState() => _DeliveryScreenV2State();
@@ -68,13 +73,26 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
       child: Column(
         children: [
           // App title
-          const Text(
-            'SỔ GIAO HÀNG',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.black,
-            ),
+          Row(
+            children: [
+              const SizedBox(width: 48),
+              const Expanded(
+                child: Text(
+                  'SỔ GIAO HÀNG',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.black,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Kiểm tra kết nối',
+                icon: const Icon(Icons.cloud_outlined),
+                onPressed: _showConnectionCheck,
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           // Stats and date row
@@ -272,6 +290,15 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
         ),
       );
     }
+  }
+
+  void _showConnectionCheck() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ConnectionCheckScreen(check: widget.healthCheck),
+      ),
+    );
   }
 
   void _showOrderDetails(OrderModel order, String customerName) {
