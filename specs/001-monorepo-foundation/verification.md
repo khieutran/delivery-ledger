@@ -177,3 +177,15 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 - T029 scenario 4: `make seed` three times — each exit 0; `select count(*) from users` returned 2.
 - T029 scenario 5: seed with `APP_ENV=production` — exit 1; users stayed at 2.
 - T028: temporary migration `99999999999998_t028_probe` added column `t028_probe`, then `make up` — healthy; column present, users still 2, 2 finished migrations, `/health` returned 200. The temporary migration, volume, and containers were removed.
+
+## T030–T037 — move app into the monorepo
+
+- T030 baseline before moving, Flutter 3.24.5: 12/12 tests passed; analyze had 0 errors, 8 warnings, 70 infos.
+- T031: tracked app files moved with `git mv` into `apps/mobile/`. Root `build/`, `.dart_tool/`, `assets/`, `.flutter-plugins*`, `do_cung_viet.iml` and stale Gradle state removed. `.gitignore` adjusted because `/build/` only matched the repo root.
+- T032: SDK constraint set to `^3.10.0`. `hive_generator` and `build_runner` resolved on Flutter 3.38.10 and were kept. `flutter_lints` set to `^6.0.0` across the workspace.
+- T033: tests still passed on 3.38.10 while `flutter analyze` found 2 compile errors in `app_theme.dart` (`CardTheme`, `DialogTheme`), because no test imports that file. Fixed with `CardThemeData` and `DialogThemeData`, and removed 9 warnings. Result: `flutter analyze --no-fatal-infos` exit 0, 0 errors, 0 warnings.
+- T034–T036: created `packages/core`, then `apps/admin`, then the root pub workspace. `flutter pub get` exit 0 with a single root `pubspec.lock`.
+- T037 emulator: `Pixel_6`, `-no-snapshot-load -no-snapshot-save -gpu host`. `mCurrentFocus` confirmed `com.tvkhieu98.sogiaohang`; Giao Hàng, Thu Nhập and Thêm tabs rendered with no fatal exception. First frames took 11–14 s on cold boot with the debug build.
+- Emulator notes: `-gpu swiftshader_indirect` gave black frames. Without `-no-snapshot-load` the AVD restored a January snapshot showing another project's app, so launch failed and taps landed in that app; nothing was changed there.
+- Footer bug found on the emulator: `BOTTOM OVERFLOWED BY 2.0 PIXELS` hid the third label. Added `test/app_footer_test.dart`; RED at 1.5x text scale, overflow 6 px. GREEN after icon size 24 and vertical padding 4. Confirmed on the emulator: warning gone, "Thêm" visible.
+- Final mobile tests: 13/13 passed.

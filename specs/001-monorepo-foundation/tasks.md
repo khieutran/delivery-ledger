@@ -98,14 +98,14 @@
 
 Test của story này là bộ test sẵn có của app: phải pass trước khi đổi và sau khi đổi.
 
-- [ ] T030 [US4] Ghi kết quả test hiện tại làm mốc so sánh vào `specs/001-monorepo-foundation/verification.md`
-- [ ] T031 [US4] Chuyển `lib/`, `test/`, `android/`, `ios/`, `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.metadata` vào `apps/mobile/` bằng `git mv`, gỡ thư mục `assets/` rỗng, dọn file không theo dõi còn sót ở `android/`, `ios/`, `build/`, `do_cung_viet.iml` và tạo lại `apps/mobile/android/local.properties`
-- [ ] T032 [US4] Nâng ràng buộc SDK và phụ thuộc trong `apps/mobile/pubspec.yaml` cho Flutter đã chốt, gỡ `hive_generator` và `build_runner` nếu xung đột, giữ nguyên các file `*.g.dart`
-- [ ] T033 [US4] Sửa lỗi phát sinh khi nâng và dọn hết warning để `flutter analyze --no-fatal-infos` thoát với mã 0 trong `apps/mobile/lib/`
-- [ ] T034 [US4] Tạo package `so_giao_hang_core` trong `packages/core/pubspec.yaml`
-- [ ] T035 [US4] Tạo `apps/admin` bằng `flutter create --platforms=web --project-name so_giao_hang_admin`, đổi tiêu đề trang thành Sổ Giao Hàng trong `apps/admin/web/index.html`
-- [ ] T036 [US4] Tạo pub workspace trong `pubspec.yaml` gốc gồm `apps/mobile`, `apps/admin`, `packages/core`, và thêm `resolution: workspace` vào từng gói
-- [ ] T037 [US4] Chạy test và build APK của `apps/mobile`, mở app trên máy ảo `Pixel_6`, ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
+- [x] T030 [US4] Ghi kết quả test hiện tại làm mốc so sánh vào `specs/001-monorepo-foundation/verification.md`
+- [x] T031 [US4] Chuyển `lib/`, `test/`, `android/`, `ios/`, `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.metadata` vào `apps/mobile/` bằng `git mv`, gỡ thư mục `assets/` rỗng, dọn file không theo dõi còn sót ở `android/`, `ios/`, `build/`, `do_cung_viet.iml` và tạo lại `apps/mobile/android/local.properties`
+- [x] T032 [US4] Nâng ràng buộc SDK và phụ thuộc trong `apps/mobile/pubspec.yaml` cho Flutter đã chốt, gỡ `hive_generator` và `build_runner` nếu xung đột, giữ nguyên các file `*.g.dart`
+- [x] T033 [US4] Sửa lỗi phát sinh khi nâng và dọn hết warning để `flutter analyze --no-fatal-infos` thoát với mã 0 trong `apps/mobile/lib/`
+- [x] T034 [US4] Tạo package `so_giao_hang_core` trong `packages/core/pubspec.yaml`
+- [x] T035 [US4] Tạo `apps/admin` bằng `flutter create --platforms=web --project-name so_giao_hang_admin`, đổi tiêu đề trang thành Sổ Giao Hàng trong `apps/admin/web/index.html`
+- [x] T036 [US4] Tạo pub workspace trong `pubspec.yaml` gốc gồm `apps/mobile`, `apps/admin`, `packages/core`, và thêm `resolution: workspace` vào từng gói
+- [x] T037 [US4] Chạy test và build APK của `apps/mobile`, mở app trên máy ảo `Pixel_6`, ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
 
 **Checkpoint**: App cũ không đổi hành vi
 
