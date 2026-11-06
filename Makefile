@@ -27,6 +27,8 @@ test-backend:
 	  if [ ! -d backend/node_modules ]; then cd backend && npm ci --ignore-scripts && cd "$$repo_root"; fi; \
 	  test_url=$$(node --env-file=$(TEST_ENV_FILE) -p 'process.env.TEST_DATABASE_URL || ""'); \
 	  test -n "$$test_url" || { echo 'Missing TEST_DATABASE_URL.' >&2; exit 1; }; \
+	  APP_ENV=$$(node --env-file=$(TEST_ENV_FILE) -p 'process.env.APP_ENV || ""'); export APP_ENV; \
+	  CORS_ORIGINS=$$(node --env-file=$(TEST_ENV_FILE) -p 'process.env.CORS_ORIGINS || ""'); export CORS_ORIGINS; \
 	  cd backend; \
 	  DATABASE_URL="$$test_url" node ./node_modules/prisma/build/index.js generate; \
 	  cd "$$repo_root"; \
