@@ -146,3 +146,4 @@ Chủ dự án chạy một lệnh để kiểm tra toàn bộ repo. Quy trình 
 - Repo hiện chưa có kho từ xa, nên lệnh kiểm tra chạy trên máy là bắt buộc, còn cấu hình tự chạy trên kho từ xa chỉ có tác dụng khi chủ dự án đẩy code lên.
 - Dữ liệu trong bộ nhớ cục bộ của app hiện tại không được chuyển lên backend.
 - Docker, Node và Flutter được phép cài sẵn trên máy phát triển.
+- Phase này chỉ kiểm chứng Android và web. iOS chưa được build lại vì máy chưa có Xcode, nên có thể phát sinh lỗi iOS sau khi nâng Flutter; quyết định lại trước Phase 5.
