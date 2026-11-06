@@ -156,3 +156,15 @@ The initial implementation request forbade editing `research.md`; the later revi
 - RED: after adding a shutdown assertion to `scripts/test-startup.sh`, `bash scripts/test-startup.sh` — exit 1; `docker stop --time 4` took 4.62 seconds and the backend container exited 137.
 - GREEN: after `exec node dist/main.js` in the Docker command and `app.enableShutdownHooks()` in `main.ts`, `bash scripts/test-startup.sh` — exit 0; backend exited 0 in 0.43 seconds. Missing `.env`, healthy startup, broken migration, and occupied port checks also passed.
 - `make test-backend` — exit 0; 5 suites and 12 tests passed after the shutdown change.
+
+## Review fixes before T024
+
+- Graceful shutdown RED: `bash scripts/test-startup.sh` exited 1 after adding the stop check: `docker stop --time 4` took 4.62 s and backend exited 137. GREEN after Dockerfile `exec` and Nest shutdown hooks: same command exited 0; stop took 0.43 s and container exit code was 0. `make test-backend` passed 12/12.
+- Clean clone RED: `make test-backend` exited 2 with `Missing backend/.env`; Compose config also failed because backend required `.env`. A first clean clone after the initial fix reached tests but failed 3 tests because `APP_ENV` was absent. Final clean clone `/tmp/phase0-clean-final.1793977934`, with no `.env` or `node_modules`: `make test-backend` exited 0; `npm ci --ignore-scripts` installed 639 packages, Prisma 7.10.1 generated, migration deploy found no pending migrations, 12/12 tests passed. `npm` reported 14 dependency advisories; no unrequested upgrades were made.
+
+## T024–T026 — seed TDD
+
+- T024 RED: `make test-backend` exited 2, seed test failed (expected seed process exit 0, received 1); 12 other tests passed. Seed script did not exist.
+- T025 RED: `make test-backend` exited 2, both seed tests failed; production test received `MODULE_NOT_FOUND` instead of a production refusal; 12 other tests passed.
+- T026 GREEN: `make test-backend` exited 0, 6 suites and 14/14 tests passed. Seed compiled from `backend/src/seed/seed.ts` to `dist/seed/seed.js` and used Prisma upsert with the sample names and phones in data-model.md. Production guard runs before database connection.
+- T026 path differs from original tasks.md: user explicitly required the source under `backend/src/seed/` because TypeScript rootDir is `src`; tasks.md path was updated as authorized.

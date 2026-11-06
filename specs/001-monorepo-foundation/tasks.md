@@ -76,12 +76,12 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T024 [P] [US2] Viết test tích hợp với PostgreSQL thật: trên cơ sở dữ liệu trống có đúng 1 `ADMIN` và 1 `COURIER`; chạy 3 lần vẫn đúng 2 người, trong `backend/test/seed.e2e-spec.ts`
-- [ ] T025 [US2] Viết test seed từ chối chạy với `APP_ENV=production` và dữ liệu không đổi, trong `backend/test/seed.e2e-spec.ts`
+- [x] T024 [P] [US2] Viết test tích hợp với PostgreSQL thật: trên cơ sở dữ liệu trống có đúng 1 `ADMIN` và 1 `COURIER`; chạy 3 lần vẫn đúng 2 người, trong `backend/test/seed.e2e-spec.ts`
+- [x] T025 [US2] Viết test seed từ chối chạy với `APP_ENV=production` và dữ liệu không đổi, trong `backend/test/seed.e2e-spec.ts`
 
 ### Implementation
 
-- [ ] T026 [US2] Viết seed dùng `upsert` theo `phone` và chặn production trong `backend/prisma/seed.ts`, biên dịch cùng backend để chạy được trong image production
+- [x] T026 [US2] Viết seed dùng `upsert` theo `phone` và chặn production trong `backend/src/seed/seed.ts`, biên dịch cùng backend để chạy được trong image production
 - [ ] T027 [US2] Nối `make seed` vào lệnh seed trong container trong `Makefile`
 - [ ] T028 [US2] Thêm một migration thử có dữ liệu cũ, xác nhận khởi động lại áp dụng được mà dữ liệu còn, rồi bỏ migration thử; ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
 - [ ] T029 [US2] Chạy kịch bản 4, 5 trong `quickstart.md` và ghi kết quả vào `specs/001-monorepo-foundation/verification.md`
