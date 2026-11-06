@@ -17,8 +17,8 @@
 
 **Purpose**: Xác nhận công cụ và dựng khung backend
 
-- [ ] T001 Cài Flutter 3.47.9 vào `~/flutter-3.47.9` (không đụng `~/flutter`), chạy `flutter doctor` và build thử một app mẫu cho Android trên máy này; nếu không chạy được thì chọn bản mới nhất chạy được, ghi phiên bản và lý do vào `specs/001-monorepo-foundation/research.md`
-- [ ] T002 Tạo `.tool-versions` ở gốc repo ghi phiên bản Flutter đã chốt và Node 24
+- [x] T001 Cài Flutter 3.47.9 vào `~/flutter-3.47.9` (không đụng `~/flutter`), chạy `flutter doctor` và build thử một app mẫu cho Android trên máy này; nếu không chạy được thì chọn bản mới nhất chạy được, ghi phiên bản và lý do vào `specs/001-monorepo-foundation/research.md`
+- [x] T002 Tạo `.tool-versions` ở gốc repo ghi phiên bản Flutter đã chốt và Node 24
 - [ ] T003 Dựng dự án NestJS 12 trong `backend/` với TypeScript strict, ghim Prisma 7.10.1 và mọi phiên bản trong `backend/package.json`; xác nhận theo tài liệu Prisma 7 có cần `backend/prisma.config.ts` và `@prisma/adapter-pg` không, cần thì thêm
 - [ ] T004 [P] Cấu hình ESLint và Jest cho backend trong `backend/eslint.config.mjs` và `backend/jest.config.ts`
 - [ ] T005 [P] Bổ sung `.gitignore` gốc cho `backend/node_modules/`, `backend/dist/`, `backend/.env` trong `.gitignore`
