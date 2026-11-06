@@ -72,3 +72,23 @@ The research document suggests selecting a compatible fallback version, while th
 - `make up` with `backend/.env` temporarily removed — exit 2; output named `backend/.env` and told the operator to copy the example.
 - `make up` while a temporary Python server occupied port 3000 — exit 2; output `Port 3000 is already in use.` The temporary server and environment backup were cleaned up.
 - The successful `up`, `down`, and migration startup paths are checked by T015 after the schema and migration exist.
+
+## T013 — users constraints (RED)
+
+- `docker compose --env-file backend/.env -f backend/docker-compose.yml --profile test up -d postgres-test --wait` — exit 0 after pulling `postgres:18-alpine`; container healthy.
+- Initial `node --env-file=.env ./node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/user-schema.e2e-spec.ts` — exit 1 because host port 5433 belonged to an unrelated local PostgreSQL instance (`role "phase0" does not exist`). Test port changed to 55433.
+- Same Jest command after recreating the test container on port 55433 — exit 1, 3/3 tests failed against the actual test database because relation `users` does not exist (SQLSTATE `42P01`). This is the intended red state before T014–T015.
+
+## T014 — Prisma schema
+
+- `node --env-file=.env ./node_modules/prisma/build/index.js validate` — exit 0; schema valid.
+- `node --env-file=.env ./node_modules/prisma/build/index.js generate` — exit 0; Prisma Client 7.10.1 generated in `src/generated/prisma`. The generated directory is ignored by git.
+
+## T015 — initial migration (partially verified; task remains unchecked)
+
+- `DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test node --env-file=.env ./node_modules/prisma/build/index.js migrate dev --name init --create-only` — exit 0; created `20261106092857_init`.
+- The migration includes `CHECK` constraints for ten numeric phone digits and a nonblank trimmed full name.
+- `DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test node --env-file=.env ./node_modules/prisma/build/index.js migrate deploy` — exit 0; initial migration applied to the test PostgreSQL 18 database.
+- `node --env-file=.env ./node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/user-schema.e2e-spec.ts` — exit 0, 3/3 constraint tests passed.
+- `bash scripts/test-startup.sh` — exit 1 after its missing `.env` check passed; healthy startup could not proceed because port 3000 is occupied by an unrelated long-running Node process from `/Users/khieutran/Documents/K2H-Teams/project-management-k2h/apps/api/dist/main`. The process was not stopped. Full Docker startup and migration failure behavior are unverified.
+- Final scoped check while test PostgreSQL was running: `node --env-file=.env ./node_modules/jest/bin/jest.js --runInBand && npm run build && npm run lint` — exit 0; 2 suites, 8 tests passed; TypeScript build and ESLint passed.

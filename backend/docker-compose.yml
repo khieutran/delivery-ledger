@@ -37,7 +37,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: phase0_test
     ports:
-      - "5433:5432"
+      - "55433:5432"
     volumes:
       - pgtestdata:/var/lib/postgresql
     healthcheck:
