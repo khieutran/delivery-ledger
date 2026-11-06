@@ -104,3 +104,7 @@ The research document suggests selecting a compatible fallback version, while th
 - GREEN: same Compose config check — published port 33001. `HOST_PORT=33001 make up` while a temporary Python server occupied that port — exit 2 with `Port 33001 is already in use.` The server was stopped.
 - Fresh check after these fixes: `make test-backend && cd backend && npm run lint && npm run build` — exit 0; 8/8 tests, lint, and TypeScript build passed.
 - `plan.md` and `research.md` now record Flutter 3.38.10 and the verified macOS 14 limitation of the versions tried from 3.41.9 onward, under the user's explicit exception.
+
+## T015 — startup integration GREEN
+
+- `bash scripts/test-startup.sh` — exit 0. Reported `PASS` for missing `.env`, healthy stack startup, broken migration stopping backend, and occupied port 3000. The broken migration container exited with code 1; no server accepted requests. The script used its isolated Compose project and removed its test volume afterward.

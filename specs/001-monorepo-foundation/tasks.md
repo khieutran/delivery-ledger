@@ -38,7 +38,7 @@
 - [x] T012 Tạo `Makefile` gốc với `up` (`docker compose up -d --build --wait`), `down`, `seed`, kèm thông báo rõ khi thiếu `backend/.env` hoặc cổng bị chiếm
 - [x] T013 Viết test ràng buộc: trùng `phone` bị từ chối, `phone` sai 10 chữ số bị từ chối, `full_name` rỗng bị từ chối, trong `backend/test/user-schema.e2e-spec.ts`
 - [x] T014 Định nghĩa model `User` và enum `user_role` theo `data-model.md` trong `backend/prisma/schema.prisma`
-- [ ] T015 Tạo migration đầu tiên, gồm ràng buộc `CHECK` cho `phone` và `full_name`, trong `backend/prisma/migrations/`; sau đó `scripts/test-startup.sh` phải pass
+- [x] T015 Tạo migration đầu tiên, gồm ràng buộc `CHECK` cho `phone` và `full_name`, trong `backend/prisma/migrations/`; sau đó `scripts/test-startup.sh` phải pass
 
 **Checkpoint**: Hạ tầng sẵn sàng
 
