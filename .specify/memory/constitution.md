@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
-Version: (mới) -> 1.0.0
-Nguyên tắc: tạo mới I-VIII
+Version: 1.0.0 -> 2.0.0
+Nguyên tắc: đổi nghĩa IV (phân quyền ở backend tự quản lý, không dùng Row Level Security)
 Template: tasks-template.md đã sửa để test là bắt buộc; plan-template.md lấy cổng kiểm tra từ file này; spec-template.md không nhắc tới quy chuẩn
 TODO: không có
 -->
@@ -20,14 +20,14 @@ Mọi hành vi mới đi theo Red-Green-Refactor. Trong `tasks.md`, task viết 
 ### III. Tiền do server tính
 Phí giao, phí km, doanh thu, chi phí và lợi nhuận được tính ở server, không tính ở client. Bảng giá có hiệu lực theo thời gian. Đơn đã hoàn thành lưu lại số tiền và mức giá áp dụng, nên đổi bảng giá không làm thay đổi đơn cũ. Mọi logic tiền phải có test cho các trường hợp biên. Tiền lưu bằng số nguyên VND.
 
-### IV. Phân quyền ở tầng dữ liệu
-Không tin client. Quyền truy cập được ép ở cơ sở dữ liệu (Row Level Security) và kiểm thử cho từng vai trò. Nhân viên chỉ thấy đơn được chia cho mình và thu nhập của mình. Số liệu tài chính chỉ dành cho quản lý.
+### IV. Phân quyền ở backend
+Không tin client. Mọi API đều kiểm tra đăng nhập và vai trò ở backend, mặc định từ chối, và có test cho từng vai trò. Nhân viên chỉ thấy đơn được chia cho mình và thu nhập của mình. Số liệu tài chính chỉ dành cho quản lý.
 
 ### V. Chịu được mất mạng
 Nhân viên làm việc ngoài đường. Các thao tác giao hàng, chụp ảnh và thanh toán phải lưu được trên máy khi mất mạng, tự đồng bộ khi có mạng, không tạo trùng, và luôn hiện rõ trạng thái chưa đồng bộ.
 
 ### VI. Trung tính thương hiệu, không lộ bí mật
-Tên, logo và dữ liệu của bất kỳ công ty nào không nằm trong code; thông tin công ty là dữ liệu cấu hình. Khóa API, khóa ký và dữ liệu khách thật không vào git. Dữ liệu test dùng thông tin giả. Khóa của dịch vụ trả phí chỉ nằm ở server.
+Tên, logo và dữ liệu của bất kỳ công ty nào không nằm trong code; thông tin công ty là dữ liệu cấu hình. Khóa API, khóa ký và dữ liệu khách thật không vào git. Dữ liệu test dùng thông tin giả. Khóa của dịch vụ trả phí chỉ nằm ở backend.
 
 ### VII. Riêng tư vị trí
 Chỉ thu vị trí trong lúc nhân viên đang chạy đơn, có thông báo rõ và có sự đồng ý. Không theo dõi ngoài ca. Dữ liệu vị trí và ảnh có thời hạn lưu giữ được định nghĩa trong spec của phase liên quan.
@@ -38,6 +38,7 @@ Mỗi phase giao được một luồng chạy thật từ giao diện đến d�
 ## Ràng buộc kỹ thuật
 
 - Ứng dụng: Flutter cho app nhân viên (Android, iOS) và trang quản lý (web), chia sẻ code qua package dùng chung.
+- Backend: nằm trong `backend/`, chạy bằng Docker Compose để giống nhau trên máy và trên VM tự quản lý.
 - Giao diện: tiếng Việt, định dạng `dd/mm/yyyy`, VND, hỗ trợ màn hình nhỏ và dùng được bằng một tay trên app nhân viên.
 - Múi giờ nghiệp vụ: `Asia/Ho_Chi_Minh`. Thời gian lưu UTC, ngày làm việc tính theo múi giờ nghiệp vụ.
 - Thay đổi cơ sở dữ liệu phải qua migration có trong git.
@@ -57,4 +58,4 @@ Một phase chỉ được coi là xong khi đủ các điều kiện sau:
 
 Sửa bộ quy chuẩn phải có chủ dự án đồng ý và tăng phiên bản: MAJOR khi bỏ hoặc đổi nghĩa nguyên tắc, MINOR khi thêm nguyên tắc, PATCH khi sửa câu chữ. Bước `plan` phải kiểm tra tuân thủ. Ngoại lệ phải ghi lý do trong mục Complexity Tracking của `plan.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-06
+**Version**: 2.0.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-06

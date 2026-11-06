@@ -1,0 +1,32 @@
+openapi: 3.1.0
+info:
+  title: Delivery Ledger API
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      summary: Kiểm tra sức khỏe backend
+      description: Công khai, không cần đăng nhập, không trả thông tin nhạy cảm.
+      responses:
+        '200':
+          description: Backend và cơ sở dữ liệu đều hoạt động
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok, version: 0.1.0, database: up }
+        '503':
+          description: Cơ sở dữ liệu không kết nối được
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: error, version: 0.1.0, database: down }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, version, database]
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [ok, error] }
+        version: { type: string }
+        database: { type: string, enum: [up, down] }

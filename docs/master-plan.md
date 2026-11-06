@@ -1,12 +1,14 @@
 # Plan tổng: Sổ Giao Hàng
 
-Trạng thái: **bản nháp, chờ chủ dự án duyệt** | Cập nhật: 06/11/2026
+Trạng thái: **đã chốt hướng, chi tiết chốt theo từng phase** | Cập nhật: 06/11/2026
 
 ## 1. Mục tiêu
 
-Biến app ghi đơn cá nhân thành hệ thống vận hành giao hàng cho một công ty: quản lý chia đơn và theo dõi tài chính, nhân viên nhận đơn và giao hàng trên điện thoại, mọi thu chi được ghi nhận tự động.
+Đây là sản phẩm tự phát triển để tìm hiểu một app giao hàng thực tế vận hành ra sao, làm chỉn chu chứ không phải demo. Biến app ghi đơn cá nhân thành hệ thống vận hành giao hàng cho một công ty: quản lý chia đơn và theo dõi tài chính, nhân viên nhận đơn và giao hàng trên điện thoại, mọi thu chi được ghi nhận tự động.
 
 **Thành công nghĩa là:** một đơn đi trọn từ lúc quản lý tạo đến lúc thu tiền và tính công mà không cần ghi chép ngoài hệ thống, và quản lý thấy đúng doanh thu, chi phí, lợi nhuận trong ngày.
+
+**Quy mô hiện tại:** 1 quản lý, 1 nhân viên giao, toàn bộ dữ liệu là dữ liệu giả.
 
 **Ngoài phạm vi:** khách hàng tự đặt đơn, ví điện tử hoặc cổng thanh toán tự đối soát, tính lương và thuế đầy đủ, nhiều công ty trên cùng hệ thống.
 
@@ -33,15 +35,15 @@ Biến app ghi đơn cá nhân thành hệ thống vận hành giao hàng cho m�
 
 Nhánh phụ: đơn có thể bị hủy hoặc chia lại trước bước 5. Nếu sắp trễ hoặc quá giờ hẹn, app báo bằng thông báo, âm thanh riêng hoặc đọc số phút còn lại.
 
-## 4. Quyết định kỹ thuật đề xuất (chờ duyệt)
+## 4. Quyết định kỹ thuật
 
-| Hạng mục | Đề xuất | Lý do |
+| Hạng mục | Lựa chọn | Lý do |
 |---|---|---|
-| Backend | Supabase: Postgres, Auth, Storage, Realtime, Edge Functions | Số liệu tài chính cần truy vấn quan hệ; phân quyền ngay ở dữ liệu; ít phải tự vận hành |
-| Thông báo đẩy | Firebase Cloud Messaging | Cách chuẩn để đẩy tới Android và iOS |
+| Backend | Chủ dự án chốt: thư mục `backend/` riêng, NestJS (TypeScript), PostgreSQL, Docker Compose, sau này chạy trên VM tự quản lý | Tự chủ hạ tầng, chạy giống nhau trên máy và VM; số liệu tài chính cần truy vấn quan hệ |
+| Thông báo đẩy | Firebase Cloud Messaging, backend gửi | Cách chuẩn để đẩy tới Android và iOS |
 | Trang quản lý | Flutter Web, cùng repo | Dùng lại Dart, model và bộ đọc tin nhắn. Cần tạo lại phần web đã xóa |
-| Cấu trúc code | Monorepo: `apps/mobile`, `apps/admin`, `packages/core`, `supabase/` | Hai ứng dụng chia sẻ logic, migration nằm cùng code |
-| Bản đồ | Google Routes API qua Edge Function; chỉ đường mở app Google Maps | Có sắp điểm dừng và dự báo thời gian. Chỉ đường trong app rất tốn chi phí |
+| Cấu trúc code | Monorepo: `apps/mobile`, `apps/admin`, `packages/core`, `backend/` | Hai ứng dụng chia sẻ logic, migration nằm cùng code |
+| Bản đồ | Google Routes API gọi qua backend; chỉ đường mở app Google Maps | Có sắp điểm dừng và dự báo thời gian. Chỉ đường trong app rất tốn chi phí |
 | Lưu ngoại tuyến | Giữ cơ sở dữ liệu cục bộ làm bộ đệm và hàng đợi đồng bộ | Đáp ứng nguyên tắc V |
 | VietQR | Tự tạo mã theo chuẩn VietQR, số tiền lấy từ đơn | Không phụ thuộc đối tác; xác nhận bằng ảnh chụp, quản lý đối soát |
 | Flutter | Nâng từ 3.24.5 lên bản ổn định mới ở Phase 0 | Thư viện mới có thể không còn hỗ trợ bản cũ |
@@ -54,7 +56,7 @@ Mỗi phase là một vòng `specify -> plan -> tasks (TDD) -> analyze -> implem
 
 | Phase | Nội dung | Kết quả dùng được | Phụ thuộc |
 |---|---|---|---|
-| 0 | Nền tảng: nâng Flutter, monorepo, Supabase, CI, môi trường, thiết kế dữ liệu lõi | Hai ứng dụng trống chạy được, CI chạy test | - |
+| 0 | Nền tảng: nâng Flutter, monorepo, backend, CI, môi trường, thiết kế dữ liệu lõi | Hai ứng dụng trống chạy được, CI chạy test | - |
 | 1 | Đăng nhập, vai trò, hồ sơ nhân viên | Quản lý tạo tài khoản, nhân viên đăng nhập, phân quyền đúng | 0 |
 | 2 | Gói, bảng giá, tạo đơn, chuyển bộ đọc tin nhắn | Quản lý tạo đơn trên web, gồm cả dán tin nhắn | 1 |
 | 3 | Chia đơn, thông báo đẩy, xem đơn, đã gọi/chưa gọi | Đơn tới đúng nhân viên kèm thông báo | 2 |
@@ -64,7 +66,7 @@ Mỗi phase là một vòng `specify -> plan -> tasks (TDD) -> analyze -> implem
 | 7 | Bảng quản lý: đơn, nhân viên, doanh thu, chi phí, lợi nhuận, chi phí mua hàng | Quản lý xem số liệu trong ngày | 6 |
 | 8 | Lịch làm việc, đăng ký theo tuần | Nhân viên đăng ký, quản lý xem và chia đơn theo lịch | 1 |
 | 9 | Thông tin gói, mẫu bày trí, công ty, thông báo công ty | Nhân viên tra cứu được | 2 |
-| 10 | Hoàn thiện: chạy thử thật, bảo mật, ký app, phát hành | Bản chính thức trên hai kho ứng dụng | tất cả |
+| 10 | Hoàn thiện: đưa backend lên VM, sao lưu, bảo mật, cài app lên máy thật | Hệ thống chạy trên VM, dùng được ngoài đường | tất cả |
 
 Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc quan trọng là hết Phase 6: lúc đó chạy thử được một ngày giao thật.
 
@@ -85,16 +87,14 @@ Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc q
 | Chi phí bản đồ tăng theo số đơn | Gọi qua server, có bộ nhớ đệm và hạn mức, theo dõi từ Phase 4 |
 | Ảnh chuyển khoản có thể giả | Quản lý đối soát với sao kê; đơn chưa đối soát được đánh dấu riêng |
 | Km tự động lệch thực tế gây tranh cãi tiền | Chốt quy tắc ở mục 8, lưu số gốc và mọi lần sửa |
-| Dữ liệu cá nhân của khách và nhân viên | Rà soát quy định bảo vệ dữ liệu cá nhân trước Phase 10 |
-| Tài khoản Apple, Google và chi phí dịch vụ | Chuẩn bị trước Phase 10; ước tính chi phí ở Phase 0 |
+| Tự vận hành VM: sao lưu, HTTPS, cập nhật bảo mật | Làm trong Phase 10 trước khi mở ra Internet |
+| Chi phí Google Maps | Đặt hạn mức ngay từ Phase 4; quy mô hiện tại rất nhỏ |
+| Nếu sau này dùng dữ liệu thật | Phải rà soát quy định bảo vệ dữ liệu cá nhân trước khi chuyển |
 
 ## 8. Câu hỏi cần chủ dự án chốt
 
-Câu 1 đến 3 cần chốt trước khi viết spec Phase 0. Các câu còn lại chốt ở phase tương ứng.
+Đã chốt: backend riêng trên VM, quy mô 1 quản lý và 1 nhân viên, dữ liệu giả, sản phẩm tự phát triển. Các câu dưới đây chốt ở phase tương ứng.
 
-1. Duyệt các đề xuất ở mục 4, đặc biệt là Supabase và Google Maps.
-2. Quy mô dự kiến: bao nhiêu nhân viên và bao nhiêu đơn mỗi ngày.
-3. Có chạy thử với công ty thật không, hay vẫn là sản phẩm tự phát triển.
 4. Phase 6: bảng giá cụ thể của "giao" và "sắp xếp bài trí"; quy tắc đơn đầu trong ngày 120k còn áp dụng không.
 5. Phase 5: km tính từ đâu tới đâu (từ công ty, nhà nhân viên, hay điểm trước), theo GPS thực tế hay theo đường dự kiến, và nhân viên có được sửa không.
 6. Phase 7: doanh thu tính theo tổng đơn hay tiền thực thu; chi phí gồm những khoản nào; ai nhập chi phí mua hàng.
