@@ -45,3 +45,14 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 
 - `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath src/auth/auth.guard.spec.ts` — exit 1; 5 guard cases failed because compiled `dist/auth/auth.guard.js` did not exist. The separate real HTTP `/health` test passed (200 and exact Phase 0 body). Tests cover undeclared handler 403, public route, authenticated session and attached user, role acceptance/rejection, and fake/malformed token 401.
 - `npm run lint` — exit 0.
+
+## T010–T023 — Foundational, continued after Codex stopped
+
+Reviewed the Codex tests for T002–T010; they are strict and were kept. Leftover test containers `phase1_t002`, `phase0_t057`, `phase0_t057b` held port 55433 and were removed.
+
+- T011–T012 RED: `flutter test` in `packages/core` — exit 1, `SessionStatus`, `SessionController` and `session_store.dart` did not exist.
+- T013: migration `auth_sessions` generated with `prisma migrate dev --create-only`; `users_failed_login_count_check` added by hand.
+- GREEN: `make test-backend` — 13 suites, 41/41 passed; `npm run lint` clean.
+- `backend/test/seed.e2e-spec.ts` now uses `TRUNCATE users CASCADE` because `sessions` references `users`. Its assertions did not change.
+- `packages/core/test/api_client_test.dart` fixtures now use `http.Response.bytes(utf8.encode(...))`: `http.Response(...)` rejects Vietnamese text in the test itself before reaching the code. Assertions did not change.
+- `INTERNAL_ERROR` added to the error list in `contracts/auth.openapi.yaml`, as required by the T008 test.

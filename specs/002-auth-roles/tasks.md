@@ -33,23 +33,23 @@
 - [x] T007 [P] Viết test `SecurityLogService`: ghi đúng loại, người thực hiện, người bị tác động; bản ghi không có trường chứa mật khẩu hay mã phiên, trong `backend/test/security-log.e2e-spec.ts`
 - [x] T008 [P] Viết test định dạng lỗi: route lạ trả `{code, message}`, lỗi nội bộ không lộ chi tiết, `/health` khi lỗi vẫn đúng hợp đồng Phase 0, trong `backend/test/error-format.e2e-spec.ts`
 - [x] T009 Viết test guard trên code đã biên dịch: handler không khai báo trả 403; `@Public` cho qua; `@Authenticated` cần phiên; `@Roles` đúng và sai vai trò; `/health` vẫn công khai; mã giả và mã hỏng trả 401, trong `backend/src/auth/auth.guard.spec.ts`
-- [ ] T010 [P] Viết test `HttpApiClient` với HTTP giả: gắn `Authorization`, giải mã lỗi `{code, message}`, lỗi mạng và quá 5 giây thành lỗi kết nối riêng, 401 gọi `onUnauthorized`, trong `packages/core/test/api_client_test.dart`
-- [ ] T011 [P] Viết test `SessionController` với `SessionStore` và API giả: khởi động có và không có phiên, đăng nhập, đăng xuất, 401 khi kiểm tra thì về chưa đăng nhập, lỗi mạng thì giữ phiên, kiểm tra lại khi `refresh`, phiên hết hạn có lý do để hiện lời giải thích, trong `packages/core/test/session_controller_test.dart`
-- [ ] T012 [P] Viết test `SecureSessionStore` bằng giá trị giả của `flutter_secure_storage`: lưu, đọc, xóa, chưa có dữ liệu trả rỗng, trong `packages/core/test/session_store_test.dart`
+- [x] T010 [P] Viết test `HttpApiClient` với HTTP giả: gắn `Authorization`, giải mã lỗi `{code, message}`, lỗi mạng và quá 5 giây thành lỗi kết nối riêng, 401 gọi `onUnauthorized`, trong `packages/core/test/api_client_test.dart`
+- [x] T011 [P] Viết test `SessionController` với `SessionStore` và API giả: khởi động có và không có phiên, đăng nhập, đăng xuất, 401 khi kiểm tra thì về chưa đăng nhập, lỗi mạng thì giữ phiên, kiểm tra lại khi `refresh`, phiên hết hạn có lý do để hiện lời giải thích, trong `packages/core/test/session_controller_test.dart`
+- [x] T012 [P] Viết test `SecureSessionStore` bằng giá trị giả của `flutter_secure_storage`: lưu, đọc, xóa, chưa có dữ liệu trả rỗng, trong `packages/core/test/session_store_test.dart`
 
 ### Implementation
 
-- [ ] T013 Thêm trường `users`, bảng `sessions`, `security_events` và enum theo `data-model.md` vào `backend/prisma/schema.prisma`, tạo migration trong `backend/prisma/migrations/` có `CHECK` cho `failed_login_count`; `make test-backend` phải pass
-- [ ] T014 Viết `hashPassword` và `verifyPassword` bằng `scrypt` theo `research.md` trong `backend/src/auth/password.ts`
-- [ ] T015 Viết `validatePassword`, `normalizePhone` và `generateTemporaryPassword` (12 ký tự, nguồn ngẫu nhiên mật mã, tránh ký tự dễ nhầm) trong `backend/src/auth/validation.ts`
-- [ ] T016 Viết `SessionService` tạo mã, lưu SHA-256, tra cứu theo thời hạn từng ứng dụng, cập nhật `last_used_at`, thu hồi một phiên và mọi phiên của người dùng, trong `backend/src/auth/session.service.ts`
-- [ ] T017 Viết `SecurityLogService` ghi sự kiện theo `data-model.md` trong `backend/src/security-log/security-log.service.ts`
-- [ ] T018 Viết bộ lọc lỗi trả `{code, message}` tiếng Việt, không lộ chi tiết nội bộ, đăng ký toàn cục, trong `backend/src/common/api-exception.filter.ts`; `/health` vẫn giữ đúng hợp đồng Phase 0
-- [ ] T019 Viết decorator `@Public`, `@Authenticated`, `@Roles`, `@AllowTemporaryPassword` trong `backend/src/auth/decorators.ts`
-- [ ] T020 Viết `AuthGuard` đăng ký qua `APP_GUARD`, thiếu khai báo thì từ chối, gắn người dùng vào yêu cầu, trong `backend/src/auth/auth.guard.ts`; khai báo `@Public` cho `backend/src/health/health.controller.ts`
-- [ ] T021 Viết `ApiClient`, `HttpApiClient`, các lỗi `ApiException` và `ConnectionException` trong `packages/core/lib/src/api_client.dart`
-- [ ] T022 Viết `SessionStore` và `SecureSessionStore` trong `packages/core/lib/src/session_store.dart`
-- [ ] T023 Viết `SessionController` là `ChangeNotifier` với trạng thái `unknown`, `signedOut`, `mustChangePassword`, `signedIn` trong `packages/core/lib/src/session_controller.dart`, xuất ra từ `packages/core/lib/so_giao_hang_core.dart`
+- [x] T013 Thêm trường `users`, bảng `sessions`, `security_events` và enum theo `data-model.md` vào `backend/prisma/schema.prisma`, tạo migration trong `backend/prisma/migrations/` có `CHECK` cho `failed_login_count`; `make test-backend` phải pass
+- [x] T014 Viết `hashPassword` và `verifyPassword` bằng `scrypt` theo `research.md` trong `backend/src/auth/password.ts`
+- [x] T015 Viết `validatePassword`, `normalizePhone` và `generateTemporaryPassword` (12 ký tự, nguồn ngẫu nhiên mật mã, tránh ký tự dễ nhầm) trong `backend/src/auth/validation.ts`
+- [x] T016 Viết `SessionService` tạo mã, lưu SHA-256, tra cứu theo thời hạn từng ứng dụng, cập nhật `last_used_at`, thu hồi một phiên và mọi phiên của người dùng, trong `backend/src/auth/session.service.ts`
+- [x] T017 Viết `SecurityLogService` ghi sự kiện theo `data-model.md` trong `backend/src/security-log/security-log.service.ts`
+- [x] T018 Viết bộ lọc lỗi trả `{code, message}` tiếng Việt, không lộ chi tiết nội bộ, đăng ký toàn cục, trong `backend/src/common/api-exception.filter.ts`; `/health` vẫn giữ đúng hợp đồng Phase 0
+- [x] T019 Viết decorator `@Public`, `@Authenticated`, `@Roles`, `@AllowTemporaryPassword` trong `backend/src/auth/decorators.ts`
+- [x] T020 Viết `AuthGuard` đăng ký qua `APP_GUARD`, thiếu khai báo thì từ chối, gắn người dùng vào yêu cầu, trong `backend/src/auth/auth.guard.ts`; khai báo `@Public` cho `backend/src/health/health.controller.ts`
+- [x] T021 Viết `ApiClient`, `HttpApiClient`, các lỗi `ApiException` và `ConnectionException` trong `packages/core/lib/src/api_client.dart`
+- [x] T022 Viết `SessionStore` và `SecureSessionStore` trong `packages/core/lib/src/session_store.dart`
+- [x] T023 Viết `SessionController` là `ChangeNotifier` với trạng thái `unknown`, `signedOut`, `mustChangePassword`, `signedIn` trong `packages/core/lib/src/session_controller.dart`, xuất ra từ `packages/core/lib/so_giao_hang_core.dart`
 
 **Checkpoint**: Nền tảng sẵn sàng
 

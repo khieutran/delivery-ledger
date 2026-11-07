@@ -22,7 +22,7 @@ async function users() {
   return result.rows;
 }
 
-beforeEach(async () => { await pool.query('TRUNCATE users'); });
+beforeEach(async () => { await pool.query('TRUNCATE users CASCADE'); });
 afterAll(async () => { await pool.end(); });
 
 describe('seed with real PostgreSQL', () => {

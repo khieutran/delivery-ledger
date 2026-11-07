@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,7 @@ void main() {
   test('decodes API errors with code and Vietnamese message', () async {
     final api = HttpApiClient(
       baseUrl: 'http://localhost:3000',
-      client: MockClient((_) async => http.Response('{"code":"WRONG_APP","message":"Tài khoản không dùng được ở ứng dụng này"}', 403)),
+      client: MockClient((_) async => http.Response.bytes(utf8.encode('{"code":"WRONG_APP","message":"Tài khoản không dùng được ở ứng dụng này"}'), 403)),
     );
     await expectLater(
       api.request('GET', '/me'),
@@ -56,7 +57,7 @@ void main() {
     var calls = 0;
     final api = HttpApiClient(
       baseUrl: 'http://localhost:3000',
-      client: MockClient((_) async => http.Response('{"code":"UNAUTHENTICATED","message":"Phiên đã hết hạn"}', 401)),
+      client: MockClient((_) async => http.Response.bytes(utf8.encode('{"code":"UNAUTHENTICATED","message":"Phiên đã hết hạn"}'), 401)),
       onUnauthorized: () => calls++,
     );
     await expectLater(api.request('GET', '/me', token: 'stale-token'), throwsA(isA<ApiException>()));
