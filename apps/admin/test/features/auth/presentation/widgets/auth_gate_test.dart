@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:so_giao_hang_admin/features/auth/presentation/widgets/auth_gate.dart';
+import 'package:so_giao_hang_admin/features/staff/data/staff_repository.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 const admin = AuthUser(
@@ -39,13 +40,15 @@ class TemporaryApi extends FakeApi {
   }
 }
 
+final staffRepository = StaffRepository(api: FakeApi(), token: () => null);
+
 Future<HealthResult> healthy() async => const HealthResult(HealthState.connected, version: '0.1.0');
 
 void main() {
   testWidgets('chưa đăng nhập chỉ thấy màn hình đăng nhập', (tester) async {
     final controller = SessionController(api: FakeApi(), store: FakeStore(), app: 'ADMIN_WEB');
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
     await tester.pump();
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
@@ -58,7 +61,7 @@ void main() {
       app: 'ADMIN_WEB',
     );
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
     await tester.pump();
     expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
@@ -71,7 +74,7 @@ void main() {
       app: 'ADMIN_WEB',
     );
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
     await tester.pump();
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
 

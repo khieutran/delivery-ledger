@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'change_password_screen.dart';
 import 'login_screen.dart';
 import 'session_controller.dart';
+import 'session_watcher.dart';
 
 /// Chỉ dựng [signedIn] khi đã đăng nhập, còn lại hiện màn hình đăng nhập.
 class SessionGate extends StatefulWidget {
@@ -55,8 +56,14 @@ class _SessionGateState extends State<SessionGate> {
                   ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'
                   : null,
             ),
-          SessionStatus.mustChangePassword => ChangePasswordScreen(controller: controller, forced: true),
-          SessionStatus.signedIn => widget.signedIn(context),
+          SessionStatus.mustChangePassword => SessionWatcher(
+              onRefresh: controller.refresh,
+              child: ChangePasswordScreen(controller: controller, forced: true),
+            ),
+          SessionStatus.signedIn => SessionWatcher(
+              onRefresh: controller.refresh,
+              child: widget.signedIn(context),
+            ),
         };
       },
     );

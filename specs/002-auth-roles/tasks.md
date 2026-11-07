@@ -137,18 +137,18 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T054 [US3] Viết test `/staff`: danh sách chỉ có nhân viên giao và không lộ dữ liệu băm; tạo trả mật khẩu tạm một lần; trùng số khi tạo và khi sửa đều trả `PHONE_TAKEN`; sửa thành công; id quản lý trả 404, trong `backend/test/staff.e2e-spec.ts`
-- [ ] T055 [US3] Viết test khóa, mở khóa, đặt lại: thu hồi phiên ngay, đăng nhập bị từ chối, mở khóa xóa bộ đếm, mật khẩu tạm mới dùng được, nhật ký được ghi, trong `backend/test/staff-actions.e2e-spec.ts`
-- [ ] T056 [P] [US3] Viết widget test trang nhân viên: danh sách, tạo và hiện mật khẩu tạm một lần, lỗi trùng số, xác nhận trước khi khóa, trong `apps/admin/test/features/staff/presentation/screens/staff_page_test.dart`
-- [ ] T057 [P] [US3] Viết test `SessionWatcher`: gọi `refresh` khi quay lại app và mỗi 60 giây, dừng khi bị hủy, trong `packages/core/test/auth/session_watcher_test.dart`
-- [ ] T058 [P] [US3] Viết test lệnh đặt lại mật khẩu quản lý: chỉ nhận tài khoản quản lý, in mật khẩu tạm, thu hồi phiên, trong `backend/test/reset-admin-password.e2e-spec.ts`
+- [x] T054 [US3] Viết test `/staff`: danh sách chỉ có nhân viên giao và không lộ dữ liệu băm; tạo trả mật khẩu tạm một lần; trùng số khi tạo và khi sửa đều trả `PHONE_TAKEN`; sửa thành công; id quản lý trả 404, trong `backend/test/staff.e2e-spec.ts`
+- [x] T055 [US3] Viết test khóa, mở khóa, đặt lại: thu hồi phiên ngay, đăng nhập bị từ chối, mở khóa xóa bộ đếm, mật khẩu tạm mới dùng được, nhật ký được ghi, trong `backend/test/staff-actions.e2e-spec.ts`
+- [x] T056 [P] [US3] Viết widget test trang nhân viên: danh sách, tạo và hiện mật khẩu tạm một lần, lỗi trùng số, xác nhận trước khi khóa, trong `apps/admin/test/features/staff/presentation/screens/staff_page_test.dart`
+- [x] T057 [P] [US3] Viết test `SessionWatcher`: gọi `refresh` khi quay lại app và mỗi 60 giây, dừng khi bị hủy, trong `packages/core/test/auth/session_watcher_test.dart`
+- [x] T058 [P] [US3] Viết test lệnh đặt lại mật khẩu quản lý: chỉ nhận tài khoản quản lý, in mật khẩu tạm, thu hồi phiên, trong `backend/test/reset-admin-password.e2e-spec.ts`
 
 ### Implementation
 
-- [ ] T059 [US3] Viết `StaffController` trong `staff.controller.ts`, `StaffService` theo hợp đồng, chỉ tác động tài khoản `COURIER`, trong `backend/src/users/`; bổ sung các ô `/staff` vào `backend/test/permission-matrix.e2e-spec.ts`
-- [ ] T060 [US3] Viết trang nhân viên trong `apps/admin/lib/features/staff/presentation/screens/staff_page.dart` và nối vào `apps/admin/lib/features/home/presentation/screens/home_page.dart`
-- [ ] T061 [US3] Viết `SessionWatcher` trong `packages/core/lib/src/auth/session_watcher.dart` và dùng ở cổng đăng nhập của cả hai ứng dụng
-- [ ] T062 [US3] Viết `backend/src/cli/reset-admin-password.ts` và `make reset-admin-password` trong `Makefile`
+- [x] T059 [US3] Viết `StaffController` trong `staff.controller.ts`, `StaffService` theo hợp đồng, chỉ tác động tài khoản `COURIER`, trong `backend/src/users/`; bổ sung các ô `/staff` vào `backend/test/permission-matrix.e2e-spec.ts`
+- [x] T060 [US3] Viết trang nhân viên trong `apps/admin/lib/features/staff/presentation/screens/staff_page.dart` và nối vào `apps/admin/lib/features/home/presentation/screens/home_page.dart`
+- [x] T061 [US3] Viết `SessionWatcher` trong `packages/core/lib/src/auth/session_watcher.dart` và dùng ở cổng đăng nhập của cả hai ứng dụng
+- [x] T062 [US3] Viết `backend/src/cli/reset-admin-password.ts` và `make reset-admin-password` trong `Makefile`
 - [ ] T063 [US3] Chạy kịch bản 9 đến 14 trong `quickstart.md`, đo SC-004, SC-006, ghi vào `specs/002-auth-roles/verification.md`
 
 ---

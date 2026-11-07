@@ -7,6 +7,7 @@ export 'src/auth/profile_view.dart';
 export 'src/auth/session_controller.dart';
 export 'src/auth/session_gate.dart';
 export 'src/auth/session_store.dart';
+export 'src/auth/session_watcher.dart';
 export 'src/health/connection_status_view.dart';
 export 'src/health/health_client.dart';
 export 'src/network/api_client.dart';

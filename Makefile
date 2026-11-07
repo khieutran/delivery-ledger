@@ -3,7 +3,7 @@ TEST_ENV_FILE = $(if $(wildcard backend/.env),backend/.env,backend/.env.example)
 TEST_COMPOSE = docker compose --env-file $(TEST_ENV_FILE) -f backend/docker-compose.yml
 FLUTTER = $(HOME)/flutter-3.38.10/bin/flutter
 
-.PHONY: up down seed test-backend check
+.PHONY: up down seed reset-admin-password test-backend check
 
 up:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
@@ -21,6 +21,11 @@ down:
 seed:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
 	@$(COMPOSE) exec backend node dist/seed/seed.js
+
+reset-admin-password:
+	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
+	@test -n "$(PHONE)" || { echo 'Usage: make reset-admin-password PHONE=0900000001' >&2; exit 1; }
+	@$(COMPOSE) exec backend node dist/cli/reset-admin-password.js "$(PHONE)"
 
 test-backend:
 	@set -eu; repo_root=$$(pwd); \

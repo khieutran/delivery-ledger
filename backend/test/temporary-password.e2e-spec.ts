@@ -29,6 +29,14 @@ describe('temporary password', () => {
     expect(response.status).toBe(204);
   });
 
+  it('blocks every other function with PASSWORD_CHANGE_REQUIRED', async () => {
+    await createAuthUser({ phone: '0900000702', role: 'ADMIN', mustChangePassword: true });
+    const token = await loginToken(server.url, '0900000702', 'ADMIN_WEB');
+    const response = await fetch(`${server.url}/staff`, { headers: { authorization: `Bearer ${token}` } });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'PASSWORD_CHANGE_REQUIRED' });
+  });
+
   it('clears the flag after changing the password', async () => {
     const token = await loginToken(server.url, PHONE, 'COURIER_APP');
     const change = await fetch(`${server.url}/me/password`, {

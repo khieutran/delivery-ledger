@@ -7,12 +7,14 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.check,
     required this.userName,
+    required this.onStaff,
     required this.onProfile,
     required this.onLogout,
   });
 
   final HealthCheck check;
   final String userName;
+  final VoidCallback onStaff;
   final VoidCallback onProfile;
   final VoidCallback onLogout;
 
@@ -22,6 +24,7 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Sổ Giao Hàng'),
         actions: [
+          TextButton(onPressed: onStaff, child: const Text('Nhân viên')),
           Center(child: Text(userName)),
           IconButton(
             tooltip: 'Hồ sơ',

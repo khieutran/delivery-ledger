@@ -112,3 +112,10 @@ Applied `docs/structure-standard.md` before T045. Moves and deletions only, no b
 - GREEN: backend 95/95. Temporary passwords are blocked by the guard; checked in `backend/src/auth/auth.guard.spec.ts`, and with real routes in US3.
 - Found while building: a pushed screen stayed on top of the gate when the session ended, so a locked user would not be removed. Test `packages/core/test/auth/session_gate_test.dart` failed first; `SessionGate` now closes pushed screens on sign-out.
 - Mobile header: the logout button from US1 is replaced by a profile button; logout now lives in the profile screen. Its test moved to `apps/mobile/test/profile_entry_test.dart`.
+
+## T054–T062 — US3 staff management
+
+- RED: `make test-backend` — 6 suites failed, 35 of 138 tests. core and admin `flutter test` — each exit 1.
+- GREEN: backend 138/138, core 54, admin 11, mobile 20; analyze has no errors or warnings; lint clean.
+- `permission-matrix.e2e-spec.ts` now covers every route in FR-010, and `temporary-password.e2e-spec.ts` checks `PASSWORD_CHANGE_REQUIRED` on a real route.
+- `StaffFormDialog` is a separate widget in `features/staff/presentation/widgets/` to keep `staff_page.dart` under the size limit.

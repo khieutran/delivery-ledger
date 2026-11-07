@@ -47,7 +47,19 @@ describe('route permissions', () => {
 
   it('finds the known routes', () => {
     expect(scanned.map((route) => route.route)).toEqual(
-      expect.arrayContaining(['GET /health', 'POST /auth/login', 'POST /auth/logout', 'GET /me']),
+      expect.arrayContaining([
+        'GET /health',
+        'POST /auth/login',
+        'POST /auth/logout',
+        'GET /me',
+        'POST /me/password',
+        'GET /staff',
+        'POST /staff',
+        'PATCH /staff/:id',
+        'POST /staff/:id/lock',
+        'POST /staff/:id/unlock',
+        'POST /staff/:id/reset-password',
+      ]),
     );
   });
 
