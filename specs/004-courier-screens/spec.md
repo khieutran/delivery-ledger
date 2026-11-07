@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-07
 
-**Status**: Draft
+**Status**: Đã duyệt
 
 **Input**: Đợt 2 của làm mới giao diện app nhân viên: danh sách đơn, chi tiết đơn, thêm đơn, thanh tab, thu nhập, hồ sơ. Lấy ý tưởng từ thiết kế của chủ dự án, làm đẹp và đúng chuẩn, không giữ y chang. Chưa có backend đơn hàng, dùng dữ liệu hiện có. Không đồng bộ sang trang quản lý.
 
@@ -115,7 +115,7 @@ Nhân viên vào tab Khác để xem hồ sơ, đổi mật khẩu, kiểm tra k
 
 - **FR-001**: Các màn dùng chung một bộ màu, chữ, khoảng cách và kiểu thẻ, cùng họ với màn mở đầu đã duyệt.
 - **FR-002**: Giữ nguyên mọi quy tắc tính tiền và dữ liệu đã lưu trên máy. Đơn cũ vẫn mở được sau khi cập nhật.
-- **FR-003**: Mọi hành động hiện có của danh sách, chi tiết, thêm đơn, sửa đơn và thu nhập vẫn làm được.
+- **FR-003**: Mọi hành động hiện có của danh sách, chi tiết, thêm đơn, sửa đơn và thu nhập vẫn làm được, trừ một thay đổi chủ dự án đã duyệt: đơn đã giao hoặc đã hủy không sửa được nữa.
 - **FR-004**: Mỗi màn có đủ trạng thái đang tải, trống và lỗi.
 - **FR-005**: Trạng thái đơn luôn có chữ đi kèm màu, độ tương phản chữ đạt tối thiểu 4,5:1.
 - **FR-006**: Vùng bấm tối thiểu 44 điểm, nút chỉ có biểu tượng phải có nhãn cho trình đọc màn hình.

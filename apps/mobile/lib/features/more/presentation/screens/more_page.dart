@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import '../../../../app/app_theme.dart';
+import '../../../../shared/widgets/gradient_header.dart';
+
+/// Hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
+class MorePage extends StatelessWidget {
+  const MorePage({super.key, required this.controller, required this.onCheckConnection});
+
+  final SessionController controller;
+  final VoidCallback onCheckConnection;
+
+  void _open(BuildContext context, Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = controller.user;
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GradientHeader(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(user?.fullName ?? '', style: brandSerif(fontSize: 34, color: Colors.white, height: 1.15)),
+                  const SizedBox(height: 4),
+                  Text(user?.phone ?? '', style: const TextStyle(color: Colors.white, fontSize: 16)),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Material(
+                  color: AppPalette.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      _Item(
+                        key: const Key('more-profile'),
+                        icon: Icons.person_outline,
+                        label: 'Hồ sơ',
+                        onTap: () => _open(context, ProfileScreen(controller: controller)),
+                      ),
+                      const Divider(height: 1),
+                      _Item(
+                        key: const Key('more-password'),
+                        icon: Icons.lock_outline,
+                        label: 'Đổi mật khẩu',
+                        onTap: () => _open(context, ChangePasswordScreen(controller: controller, forced: false)),
+                      ),
+                      const Divider(height: 1),
+                      _Item(
+                        key: const Key('more-connection'),
+                        icon: Icons.cloud_outlined,
+                        label: 'Kiểm tra kết nối',
+                        onTap: onCheckConnection,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Material(
+                  color: AppPalette.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: _Item(
+                    key: const Key('more-logout'),
+                    icon: Icons.logout,
+                    label: 'Đăng xuất',
+                    color: CourierColors.end,
+                    showArrow: false,
+                    onTap: controller.logout,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Item extends StatelessWidget {
+  const _Item({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color = AppPalette.ink,
+    this.showArrow = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+  final bool showArrow;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      minTileHeight: 56,
+      leading: Icon(icon, color: color),
+      title: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+      trailing: showArrow ? const Icon(Icons.chevron_right, color: AppPalette.muted) : null,
+      onTap: onTap,
+    );
+  }
+}

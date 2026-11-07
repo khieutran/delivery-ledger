@@ -5,7 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:so_giao_hang/data/local/database_service.dart';
 import 'package:so_giao_hang/data/models/order_model.dart';
 import 'package:so_giao_hang/data/repositories/delivery_repository.dart';
-import 'package:so_giao_hang/presentation/screens/delivery/delivery_viewmodel.dart';
+import 'package:so_giao_hang/features/orders/presentation/controllers/delivery_viewmodel.dart';
 
 void main() {
   final db = DatabaseService.instance;
