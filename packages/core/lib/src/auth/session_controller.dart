@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'api_client.dart';
+import '../network/api_client.dart';
 import 'session_store.dart';
 
 enum SessionStatus { unknown, signedOut, mustChangePassword, signedIn }

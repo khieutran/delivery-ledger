@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:so_giao_hang_admin/home_page.dart';
+import 'package:so_giao_hang_admin/features/home/presentation/screens/home_page.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 void main() {

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:so_giao_hang_core/src/api_client.dart';
-import 'package:so_giao_hang_core/src/session_controller.dart';
-import 'package:so_giao_hang_core/src/session_store.dart';
+import 'package:so_giao_hang_core/src/network/api_client.dart';
+import 'package:so_giao_hang_core/src/auth/session_controller.dart';
+import 'package:so_giao_hang_core/src/auth/session_store.dart';
 
 const courierJson = {
   'id': 'u1',

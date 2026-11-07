@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:so_giao_hang/presentation/screens/connection/connection_check_screen.dart';
+import 'package:so_giao_hang/features/connection/presentation/screens/connection_check_screen.dart';
 import 'package:so_giao_hang/presentation/screens/delivery/delivery_screen_v2.dart';
 import 'package:so_giao_hang/presentation/screens/delivery/delivery_viewmodel.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';

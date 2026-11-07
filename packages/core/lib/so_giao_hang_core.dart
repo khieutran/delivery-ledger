@@ -1,11 +1,11 @@
 /// Logic và giao diện dùng chung cho các ứng dụng Sổ Giao Hàng.
 library;
 
-export 'src/api_client.dart';
-export 'src/api_config.dart';
-export 'src/connection_status_view.dart';
-export 'src/health_client.dart';
-export 'src/login_screen.dart';
-export 'src/session_controller.dart';
-export 'src/session_gate.dart';
-export 'src/session_store.dart';
+export 'src/auth/login_screen.dart';
+export 'src/auth/session_controller.dart';
+export 'src/auth/session_gate.dart';
+export 'src/auth/session_store.dart';
+export 'src/health/connection_status_view.dart';
+export 'src/health/health_client.dart';
+export 'src/network/api_client.dart';
+export 'src/network/api_config.dart';

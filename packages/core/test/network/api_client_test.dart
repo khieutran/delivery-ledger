@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:so_giao_hang_core/src/api_client.dart';
+import 'package:so_giao_hang_core/src/network/api_client.dart';
 
 void main() {
   test('sends bearer token and JSON body', () async {

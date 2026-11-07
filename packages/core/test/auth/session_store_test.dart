@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:so_giao_hang_core/src/session_store.dart';
+import 'package:so_giao_hang_core/src/auth/session_store.dart';
 
 void main() {
   const user = AuthUser(

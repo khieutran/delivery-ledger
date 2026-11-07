@@ -6,7 +6,7 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/strings.dart';
 import 'data/local/database_service.dart';
-import 'presentation/screens/auth/auth_gate.dart';
+import 'features/auth/presentation/widgets/auth_gate.dart';
 import 'presentation/screens/home/home_screen.dart';
 import 'presentation/screens/splash_screen.dart';
 import 'presentation/screens/delivery/delivery_viewmodel.dart';

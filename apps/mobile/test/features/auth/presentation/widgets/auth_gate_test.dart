@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:so_giao_hang/presentation/screens/auth/auth_gate.dart';
+import 'package:so_giao_hang/features/auth/presentation/widgets/auth_gate.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 const courier = AuthUser(
