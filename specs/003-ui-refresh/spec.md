@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-07
 
-**Status**: Đợt 1 đang làm
+**Status**: Đợt 1 đã duyệt
 
 **Input**: Chủ dự án gửi thiết kế StartApp, OrderScreen, danh sách đơn, chi tiết đơn, thêm đơn, yêu cầu lấy ý tưởng và làm cho đẹp, tương thích, đúng chuẩn, không giữ y chang.
 
@@ -39,7 +39,7 @@ Giữ gu của màn StartApp: nền xanh gradient, chữ serif cao mảnh xếp 
 
 ## Đợt 2: Các màn nghiệp vụ (P2)
 
-Danh sách đơn, chi tiết đơn, thêm đơn. Chỉ chốt spec sau khi chủ dự án duyệt đợt 1.
+Chuyển sang `specs/004-courier-screens`.
 
 ## Assumptions
 

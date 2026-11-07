@@ -10,7 +10,7 @@
 - [x] T006 Viết `packages/core/lib/src/intro/bike_painter.dart` và `intro_scene.dart`
 - [x] T007 Viết `packages/core/lib/src/intro/intro_overlay.dart`, nối vào `session_gate.dart`
 - [x] T008 Bỏ màn splash cũ trong `apps/mobile/lib/main.dart`, cập nhật test của hai ứng dụng
-- [ ] T009 Chạy thật trên Chrome và Android, ghi vào `specs/003-ui-refresh/verification.md`, trình chủ dự án duyệt
+- [x] T009 Chạy thật trên Chrome và Android, ghi vào `specs/003-ui-refresh/verification.md`, trình chủ dự án duyệt
 - [x] T010 Vòng duyệt 1: đổi hai nửa thành các mảnh xé so le trong `packages/core/lib/src/intro/paper_tear.dart`, đổi dòng bản quyền, viết test trước
 - [x] T011 Đổi icon ứng dụng thành chiếc xe ở màn mở đầu cho Android (có adaptive icon), iOS và web
 - [x] T012 Trang quản lý bỏ hoạt ảnh, dùng màn đăng nhập hai cột trong `apps/admin/lib/features/auth`, thêm tham số `signedOut` cho `SessionGate`, viết test trước

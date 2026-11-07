@@ -5,7 +5,7 @@
 - Chrome, bản release, viewport 390x844: xe vào giữa, nút hiện, form bật lên, đăng nhập thật với backend Docker, xe sang phải kèm vệt gió, lộ màn chính.
 - Android, `Pixel_6`, khởi động lạnh, xác nhận đúng app trước mỗi thao tác: màn mở đầu, form, bàn phím, đăng nhập thật vào màn chính, không có crash.
 - Sửa khi soi: vạch bánh xe chỉ hiện lúc chạy; thanh trạng thái Android có lớp phủ tối, đã đặt trong suốt.
-- Chờ chủ dự án duyệt hoạt ảnh bằng mắt (T009, SC-003).
+- Chủ dự án đã duyệt hoạt ảnh và icon bằng mắt (T009, SC-003).
 
 ## Vòng duyệt 1
 
