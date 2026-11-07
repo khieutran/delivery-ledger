@@ -19,3 +19,8 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 ## T003 — auth schema constraints (RED before migration)
 
 - `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/auth-schema.e2e-spec.ts` — exit 1, 3/3 tests failed for the expected missing schema: `sessions` relation absent (`42P01`), `failed_login_count` column absent (`42703`). The tests assert duplicate token hash (`23505`), nonnegative login count (`23514`), and a session user foreign key (`23503`). No schema implementation had been written.
+
+## T004 — password hash tests (RED)
+
+- `npm test -- --runTestsByPath src/auth/password.spec.ts` — exit 1; 5/5 tests failed because `./password` did not yet exist. Tests cover correct/incorrect password, random salt, stored format without plaintext, and malformed hash returning false. No password implementation had been written.
+- `npm run lint` — exit 0 for the new test file.
