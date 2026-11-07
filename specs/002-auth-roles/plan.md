@@ -65,19 +65,20 @@ specs/002-auth-roles/
 
 ```text
 backend/src/
-├── auth/               # guard, decorator, session, password, login, logout
-├── me/                 # hồ sơ và đổi mật khẩu
-├── staff/              # quản lý tài khoản nhân viên
+├── auth/               # guard, decorator, session, password, login, logout, dto/
+├── users/              # hồ sơ, đổi mật khẩu, quản lý nhân viên, dto/
 ├── security-log/       # ghi nhật ký bảo mật
 ├── cli/                # lệnh đặt lại mật khẩu quản lý
 └── seed/               # thêm mật khẩu mẫu
 backend/prisma/migrations/
-packages/core/lib/src/  # ApiClient, SessionController, SessionStore, màn hình đăng nhập, đổi mật khẩu, hồ sơ
-apps/admin/lib/         # cổng đăng nhập, trang nhân viên
-apps/mobile/lib/        # cổng đăng nhập, nút hồ sơ
+packages/core/lib/src/
+├── network/            # ApiClient
+└── auth/               # SessionController, SessionStore, màn hình đăng nhập, đổi mật khẩu, hồ sơ
+apps/admin/lib/features/ # auth, home, staff
+apps/mobile/lib/features/ # auth, connection
 ```
 
-**Structure Decision**: Giữ cấu trúc của Phase 0. Backend chia module theo chức năng. Đăng nhập, đổi mật khẩu và hồ sơ giống nhau ở hai ứng dụng nên nằm trong `packages/core`.
+**Structure Decision**: Giữ cấu trúc của Phase 0. Theo `docs/structure-standard.md`. Đăng nhập, đổi mật khẩu và hồ sơ giống nhau ở hai ứng dụng nên nằm trong `packages/core/lib/src/auth/`.
 
 ## Rủi ro kỹ thuật cần xử lý trong phase
 

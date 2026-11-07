@@ -88,3 +88,14 @@ US2 tests:
 
 - `make check` first failed on `gitleaks`: `generic-api-key` at `backend/src/auth/validation.ts:5`. That line is the character set for temporary passwords, not a secret. `.gitleaksignore` lists that single finding by exact fingerprint; scan rules were not loosened.
 - `make check` after the fix and `bash scripts/test-startup.sh` — see the commit that adds this note.
+
+## Structure alignment
+
+Applied `docs/structure-standard.md` before T045. Moves and deletions only, no behavior change.
+
+- Backend: added `SecurityLogModule`, moved login input checks to `auth/dto/login.dto.ts`, gathered `me` and the user response into `users/`.
+- `packages/core`: split `src/` into `network/`, `health/`, `auth/`; tests mirror it.
+- `apps/admin`: added `app/` and `features/auth`, `features/home`.
+- `apps/mobile`: moved `auth` and `connection` to `features/`. Removed unused `delivery_screen.dart`, `order_card.dart`, `order_card_v2.dart`, `section_card.dart`, `status_badge.dart`, `widgets.dart`.
+- Remaining tasks in `tasks.md` and `plan.md` now point to the new paths.
+- Test counts did not change: backend 82, core 40, admin 3, mobile 17.

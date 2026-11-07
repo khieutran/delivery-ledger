@@ -116,16 +116,16 @@
 
 - [ ] T045 [US4] Viết test `POST /me/password`: sai mật khẩu hiện tại, mật khẩu yếu, trùng cũ, trùng số điện thoại; thành công thu hồi phiên khác nhưng giữ phiên hiện tại, xóa cờ mật khẩu tạm, ghi nhật ký `PASSWORD_CHANGED`, trong `backend/test/me.e2e-spec.ts`
 - [ ] T046 [US4] Viết test mật khẩu tạm: chỉ `/me`, `/me/password`, `/auth/logout` được dùng, chức năng khác trả `PASSWORD_CHANGE_REQUIRED`, trong `backend/test/temporary-password.e2e-spec.ts`
-- [ ] T047 [P] [US4] Viết widget test `ChangePasswordScreen` và `ProfileView` trong `packages/core/test/change_password_screen_test.dart` và `packages/core/test/profile_view_test.dart`
-- [ ] T048 [P] [US4] Viết widget test cổng đăng nhập chuyển sang đổi mật khẩu khi `mustChangePassword` trong `apps/admin/test/auth_gate_test.dart` và `apps/mobile/test/auth_gate_test.dart`
+- [ ] T047 [P] [US4] Viết widget test `ChangePasswordScreen` và `ProfileView` trong `packages/core/test/auth/change_password_screen_test.dart` và `packages/core/test/auth/profile_view_test.dart`
+- [ ] T048 [P] [US4] Viết widget test cổng đăng nhập chuyển sang đổi mật khẩu khi `mustChangePassword` trong `apps/admin/test/features/auth/presentation/widgets/auth_gate_test.dart` và `apps/mobile/test/features/auth/presentation/widgets/auth_gate_test.dart`
 - [ ] T049 [P] [US4] Viết widget test mở hồ sơ từ màn hình giao hàng trong `apps/mobile/test/profile_entry_test.dart`
 
 ### Implementation
 
 - [ ] T050 [US4] Thêm `@AllowTemporaryPassword` và kiểm tra trong guard, cho `/auth/logout`, `/me`, `/me/password`, trong `backend/src/auth/auth.guard.ts`
-- [ ] T051 [US4] Thêm `POST /me/password` vào `MeController` và viết `MeService` trong `backend/src/me/`, ghi nhật ký `PASSWORD_CHANGED`
-- [ ] T052 [US4] Viết `ChangePasswordScreen` và `ProfileView` trong `packages/core/lib/src/`
-- [ ] T053 [US4] Nối đổi mật khẩu bắt buộc và hồ sơ vào `apps/admin/lib/auth_gate.dart`, `apps/admin/lib/home_page.dart`, `apps/mobile/lib/presentation/screens/auth/auth_gate.dart`, và thêm nút hồ sơ ở phần đầu `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart`
+- [ ] T051 [US4] Thêm `POST /me/password` vào `MeController` và viết `MeService` trong `backend/src/users/`, ghi nhật ký `PASSWORD_CHANGED`
+- [ ] T052 [US4] Viết `ChangePasswordScreen` và `ProfileView` trong `packages/core/lib/src/auth/`
+- [ ] T053 [US4] Nối đổi mật khẩu bắt buộc và hồ sơ vào `apps/admin/lib/features/auth/presentation/widgets/auth_gate.dart`, `apps/admin/lib/features/home/presentation/screens/home_page.dart`, `apps/mobile/lib/features/auth/presentation/widgets/auth_gate.dart`, và thêm nút hồ sơ ở phần đầu `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart`
 
 ---
 
@@ -139,15 +139,15 @@
 
 - [ ] T054 [US3] Viết test `/staff`: danh sách chỉ có nhân viên giao và không lộ dữ liệu băm; tạo trả mật khẩu tạm một lần; trùng số khi tạo và khi sửa đều trả `PHONE_TAKEN`; sửa thành công; id quản lý trả 404, trong `backend/test/staff.e2e-spec.ts`
 - [ ] T055 [US3] Viết test khóa, mở khóa, đặt lại: thu hồi phiên ngay, đăng nhập bị từ chối, mở khóa xóa bộ đếm, mật khẩu tạm mới dùng được, nhật ký được ghi, trong `backend/test/staff-actions.e2e-spec.ts`
-- [ ] T056 [P] [US3] Viết widget test trang nhân viên: danh sách, tạo và hiện mật khẩu tạm một lần, lỗi trùng số, xác nhận trước khi khóa, trong `apps/admin/test/staff_page_test.dart`
-- [ ] T057 [P] [US3] Viết test `SessionWatcher`: gọi `refresh` khi quay lại app và mỗi 60 giây, dừng khi bị hủy, trong `packages/core/test/session_watcher_test.dart`
+- [ ] T056 [P] [US3] Viết widget test trang nhân viên: danh sách, tạo và hiện mật khẩu tạm một lần, lỗi trùng số, xác nhận trước khi khóa, trong `apps/admin/test/features/staff/presentation/screens/staff_page_test.dart`
+- [ ] T057 [P] [US3] Viết test `SessionWatcher`: gọi `refresh` khi quay lại app và mỗi 60 giây, dừng khi bị hủy, trong `packages/core/test/auth/session_watcher_test.dart`
 - [ ] T058 [P] [US3] Viết test lệnh đặt lại mật khẩu quản lý: chỉ nhận tài khoản quản lý, in mật khẩu tạm, thu hồi phiên, trong `backend/test/reset-admin-password.e2e-spec.ts`
 
 ### Implementation
 
-- [ ] T059 [US3] Viết `StaffController`, `StaffService` theo hợp đồng, chỉ tác động tài khoản `COURIER`, trong `backend/src/staff/`; bổ sung các ô `/staff` vào `backend/test/permission-matrix.e2e-spec.ts`
-- [ ] T060 [US3] Viết trang nhân viên trong `apps/admin/lib/staff_page.dart` và nối vào `apps/admin/lib/home_page.dart`
-- [ ] T061 [US3] Viết `SessionWatcher` trong `packages/core/lib/src/session_watcher.dart` và dùng ở cổng đăng nhập của cả hai ứng dụng
+- [ ] T059 [US3] Viết `StaffController` trong `staff.controller.ts`, `StaffService` theo hợp đồng, chỉ tác động tài khoản `COURIER`, trong `backend/src/users/`; bổ sung các ô `/staff` vào `backend/test/permission-matrix.e2e-spec.ts`
+- [ ] T060 [US3] Viết trang nhân viên trong `apps/admin/lib/features/staff/presentation/screens/staff_page.dart` và nối vào `apps/admin/lib/features/home/presentation/screens/home_page.dart`
+- [ ] T061 [US3] Viết `SessionWatcher` trong `packages/core/lib/src/auth/session_watcher.dart` và dùng ở cổng đăng nhập của cả hai ứng dụng
 - [ ] T062 [US3] Viết `backend/src/cli/reset-admin-password.ts` và `make reset-admin-password` trong `Makefile`
 - [ ] T063 [US3] Chạy kịch bản 9 đến 14 trong `quickstart.md`, đo SC-004, SC-006, ghi vào `specs/002-auth-roles/verification.md`
 

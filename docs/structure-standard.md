@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.0 | 07/11/2026
+Phiên bản 1.1 | 07/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -142,18 +142,10 @@ Nên dưới 300 dòng. Quá 500 dòng thì phải tách, không tính file sinh
 
 ## 10. Chênh lệch hiện tại
 
-Những điểm chưa theo chuẩn, xử lý trong đợt chỉnh cấu trúc:
-
 | Vị trí | Chênh lệch | Hướng xử lý |
 |---|---|---|
-| `backend/src/security-log/` | Chưa có module riêng | Thêm `security-log.module.ts` |
-| `backend/src/auth/auth.controller.ts` | Kiểm tra dữ liệu nằm trong controller | Chuyển vào `auth/dto/` |
-| `backend/src/me/`, `backend/src/auth/user-response.ts` | Tách rời khỏi tính năng người dùng | Gom vào `backend/src/users/` |
-| `apps/mobile/lib/presentation/screens/auth/`, `connection/` | Code mới nằm trong phần đóng băng | Chuyển sang `features/` |
-| `apps/mobile/lib/presentation/` | Code thừa: `delivery_screen.dart`, `screens/delivery/widgets/order_card.dart`, `widgets/order_card_v2.dart`, `section_card.dart`, `status_badge.dart`, `widgets.dart` | Xóa |
-| `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart` | Tên có `_v2`, quá 500 dòng | Đổi tên khi phase sau thay, theo mục 9 |
-| `apps/admin/lib/` | Phẳng | Chia `app/`, `features/` |
-| `packages/core/lib/src/` | Phẳng | Chia `network/`, `auth/`, `health/` |
+| `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart` | Tên có `_v2`, quá 500 dòng | Đổi tên hoặc thay khi phase sau đụng tới, theo mục 9 |
+| `apps/mobile/lib/presentation/screens/delivery/detail_delivery_screen.dart` và các file cũ khác quá 500 dòng | Quá 500 dòng | Theo mục 9 |
 
 ## 11. Sửa chuẩn này
 
