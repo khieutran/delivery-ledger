@@ -220,3 +220,8 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 - `ruby -e "require 'yaml'; ... YAML.load_file('.github/workflows/ci.yml') ..."` exited 0 and found six workflow steps. `awk '$1 == "flutter" { print $2 }' .tool-versions` printed `3.38.10`.
 - Downloaded the official Gitleaks 8.30.1 Linux x64 release archive; `shasum -a 256` matched the workflow's pinned SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, and the archive contains `gitleaks`.
 - The workflow has **not run on GitHub**; local YAML parsing and release checksum do not establish runner success.
+
+## T054 — quickstart 11 and 12
+
+- Scenario 11: `make check` exited 0 in **47 seconds** (measured with `date +%s` before and after), below SC-006's 10-minute limit. Summary: PASS secrets, pub, mobile, admin, core, backend. Backend: 6 suites, 14 tests passed. The intentionally failing test run from T050 was repeated for each of four packages: every `make check` exited 2 and named its failed package.
+- Scenario 12: the Gitleaks step in that `make check` scanned **23 commits** across the full reachable git history and reported `no leaks found`; exit 0. No allowlist was needed.
