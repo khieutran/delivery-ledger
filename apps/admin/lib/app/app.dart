@@ -4,6 +4,8 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../features/auth/presentation/widgets/auth_gate.dart';
 import '../features/catalog/data/catalog_repository.dart';
 import '../features/catalog/presentation/screens/catalog_page.dart';
+import '../features/orders/data/orders_repository.dart';
+import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
 import 'admin_shell.dart';
@@ -22,6 +24,7 @@ class AdminApp extends StatefulWidget {
 class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
   late final _catalog = CatalogRepository(api: widget.api, token: _token);
+  late final _orders = OrdersRepository(api: widget.api, token: _token);
 
   String? _token() => widget.session.token;
 
@@ -37,7 +40,7 @@ class _AdminAppState extends State<AdminApp> {
         AdminSection(
           label: 'Đơn hàng',
           icon: Icons.receipt_long_outlined,
-          builder: (_) => const Center(child: Text('Đơn hàng')),
+          builder: (_) => OrdersPage(repository: _orders, onImport: () {}, onCreate: () {}, onOpen: (_) {}),
         ),
         AdminSection(
           label: 'Bảng giá',

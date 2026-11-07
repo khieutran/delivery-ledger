@@ -35,10 +35,10 @@
 
 **Independent Test**: Có đơn ở nhiều quận, lọc một quận và một ngày ra đúng số đơn.
 
-- [ ] T016 [US2] Viết test e2e `backend/test/orders-list.e2e-spec.ts`: lọc nhiều quận, khoảng ngày, trạng thái, tìm theo tên, số điện thoại, mã đơn; sắp theo ngày giờ, quận, giá; `districtCounts`; 500 đơn trả về dưới 1 giây
-- [ ] T017 [US2] Viết `backend/src/orders/orders.controller.ts`, `orders.service.ts` phần đọc, `dto/order-query.dto.ts`, `dto/order-response.dto.ts` (có `code` dạng `DH` + 6 chữ số), `orders.module.ts`
-- [ ] T018 [P] [US2] Viết test widget `apps/admin/test/features/orders/presentation/screens/orders_page_test.dart`: bộ lọc, số đơn theo quận, chọn nhiều và tổng giá, trạng thái trống và lỗi
-- [ ] T019 [US2] Viết `apps/admin/lib/features/orders/data/orders_repository.dart`, `presentation/controllers/orders_controller.dart`, `presentation/screens/orders_page.dart`, `presentation/widgets/`
+- [x] T016 [US2] Viết test e2e `backend/test/orders-list.e2e-spec.ts`: lọc nhiều quận, khoảng ngày, trạng thái, tìm theo tên, số điện thoại, mã đơn; sắp theo ngày giờ, quận, giá; `districtCounts`; 500 đơn trả về dưới 1 giây
+- [x] T017 [US2] Viết `backend/src/orders/orders.controller.ts`, `orders.service.ts` phần đọc, `dto/order-query.dto.ts`, `dto/order-response.dto.ts` (có `code` dạng `DH` + 6 chữ số), `orders.module.ts`
+- [x] T018 [P] [US2] Viết test widget `apps/admin/test/features/orders/presentation/screens/orders_page_test.dart`: bộ lọc, số đơn theo quận, chọn nhiều và tổng giá, trạng thái trống và lỗi
+- [x] T019 [US2] Viết `apps/admin/lib/features/orders/data/orders_repository.dart`, `presentation/controllers/orders_controller.dart`, `presentation/screens/orders_page.dart`, `presentation/widgets/`
 
 ## Phase 5: User Story 1 - Nhập đơn từ Excel (P1)
 

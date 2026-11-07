@@ -42,11 +42,12 @@ class TemporaryApi extends FakeApi {
 class LoginApi extends FakeApi {
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
-    if (path == '/auth/login')
+    if (path == '/auth/login') {
       return {
         'token': 'new',
         'user': {...admin.toJson(), 'isActive': true},
       };
+    }
     return super.request(method, path, token: token, body: body);
   }
 }

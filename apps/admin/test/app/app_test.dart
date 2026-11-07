@@ -28,6 +28,7 @@ class _Api implements ApiClient {
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     if (path == '/me') return {..._admin.toJson(), 'isActive': true};
+    if (path.startsWith('/orders')) return {'items': <dynamic>[], 'total': 0, 'districtCounts': <String, dynamic>{}};
     return <dynamic>[];
   }
 }
