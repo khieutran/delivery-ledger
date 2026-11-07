@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import '../widgets/login_brand_panel.dart';
-
 const _wideBreakpoint = 840.0;
 const _wideSurface = Color(0xFFF4F8FD);
-
-/// Màn thấp hơn mức này thì thu gọn khối thương hiệu để nút Đăng nhập luôn thấy được.
-const _fullBrandMinHeight = 680.0;
+const _narrowHeaderHeight = 96.0;
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key, required this.controller, required this.title});
@@ -28,7 +24,7 @@ class LoginPage extends StatelessWidget {
         builder: (context, constraints) {
           return constraints.maxWidth >= _wideBreakpoint
               ? _buildWide()
-              : _buildNarrow(context, constraints.maxHeight);
+              : _buildNarrow(context);
         },
       ),
     );
@@ -40,12 +36,7 @@ class LoginPage extends StatelessWidget {
       children: [
         Expanded(
           flex: 5,
-          child: LoginBrandPanel(
-            key: const Key('login-brand'),
-            title: title,
-            compact: false,
-            large: true,
-          ),
+          child: IntroScene(key: const Key('login-brand'), title: title, showButton: false),
         ),
         Expanded(
           flex: 6,
@@ -76,17 +67,25 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  Widget _buildNarrow(BuildContext context, double height) {
-    final compact = MediaQuery.viewInsetsOf(context).bottom > 0 || height < _fullBrandMinHeight;
-    final topInset = MediaQuery.paddingOf(context).top;
-    final brandHeight = compact ? topInset + 84 : (height * 0.36).clamp(200.0, 320.0) + topInset;
-
+  Widget _buildNarrow(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: brandHeight,
-          child: LoginBrandPanel(key: const Key('login-brand'), title: title, compact: compact),
+        DecoratedBox(
+          key: const Key('login-brand'),
+          decoration: const BoxDecoration(gradient: AppPalette.skyGradient),
+          child: SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: _narrowHeaderHeight,
+              child: Center(
+                child: Text(
+                  title.toUpperCase(),
+                  style: brandSerif(fontSize: 36, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
         ),
         Expanded(
           child: SafeArea(

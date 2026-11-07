@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 import '../theme/app_palette.dart';
 import 'bike_painter.dart';
 
+const appCopyright = '© 2026 - kiotrandev';
+
 /// Nền xanh, tên ba dòng, xe và dòng bản quyền của màn mở đầu.
 class IntroScene extends StatelessWidget {
   const IntroScene({
     super.key,
     required this.title,
-    required this.copyright,
+    this.copyright = appCopyright,
     this.bikeShift = 0,
     this.wheelTurns = 0,
     this.speed = 0,
     this.showBike = true,
+    this.showButton = true,
     this.buttonOpacity = 0,
     this.onStart,
   });
@@ -25,6 +28,9 @@ class IntroScene extends StatelessWidget {
   final double wheelTurns;
   final double speed;
   final bool showBike;
+
+  /// Tắt thì bỏ luôn chỗ của nút, dùng khi màn này chỉ để trưng.
+  final bool showButton;
   final double buttonOpacity;
 
   /// Null thì nút không bấm được.
@@ -34,14 +40,7 @@ class IntroScene extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = title.toUpperCase().split(' ');
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: [0, 0.72],
-          colors: [AppPalette.skyTop, AppPalette.skyBottom],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppPalette.skyGradient),
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -98,32 +97,34 @@ class IntroScene extends StatelessWidget {
                         )
                       : null,
                 ),
-                SizedBox(height: height * 0.04),
-                SizedBox(
-                  height: 56,
-                  child: IgnorePointer(
-                    ignoring: onStart == null,
-                    child: Opacity(
-                      opacity: buttonOpacity,
-                      child: Transform.translate(
-                        offset: Offset(0, 12 * (1 - buttonOpacity)),
-                        child: ElevatedButton(
-                          key: const Key('intro-start'),
-                          onPressed: onStart ?? () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppPalette.skyBottom,
-                            elevation: 0,
-                            fixedSize: const Size(232, 56),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                            textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                if (showButton) ...[
+                  SizedBox(height: height * 0.04),
+                  SizedBox(
+                    height: 56,
+                    child: IgnorePointer(
+                      ignoring: onStart == null,
+                      child: Opacity(
+                        opacity: buttonOpacity,
+                        child: Transform.translate(
+                          offset: Offset(0, 12 * (1 - buttonOpacity)),
+                          child: ElevatedButton(
+                            key: const Key('intro-start'),
+                            onPressed: onStart ?? () {},
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppPalette.skyBottom,
+                              elevation: 0,
+                              fixedSize: const Size(232, 56),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                              textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                            ),
+                            child: const Text('Đăng nhập'),
                           ),
-                          child: const Text('Đăng nhập'),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
                 const Spacer(flex: 3),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 20),

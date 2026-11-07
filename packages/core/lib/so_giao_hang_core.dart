@@ -10,6 +10,7 @@ export 'src/auth/session_store.dart';
 export 'src/auth/session_watcher.dart';
 export 'src/health/connection_status_view.dart';
 export 'src/health/health_client.dart';
+export 'src/intro/intro_scene.dart' show IntroScene, appCopyright;
 export 'src/network/api_client.dart';
 export 'src/network/api_config.dart';
 export 'src/theme/app_palette.dart';

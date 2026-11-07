@@ -18,6 +18,13 @@ class AppPalette {
   static const errorSurface = Color(0xFFFDECEA);
   static const noticeText = Color(0xFF7A4300);
   static const noticeSurface = Color(0xFFFFF3E0);
+
+  static const skyGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0, 0.72],
+    colors: [skyTop, skyBottom],
+  );
 }
 
 /// Chữ serif cao mảnh của thương hiệu.

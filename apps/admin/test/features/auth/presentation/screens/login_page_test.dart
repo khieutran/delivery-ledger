@@ -46,7 +46,16 @@ void main() {
     expect(tester.getRect(brand).left, 0);
     expect(tester.getRect(brand).height, 900);
     expect(tester.getCenter(find.byType(LoginForm)).dx, greaterThan(tester.getRect(brand).right));
-    expect(find.text('Sổ Giao Hàng'), findsOneWidget);
+  });
+
+  testWidgets('cột trái là màn mở đầu đứng yên, không có nút', (tester) async {
+    await show(tester, const Size(1440, 900));
+    for (final word in ['SỔ', 'GIAO', 'HÀNG', '© 2026 - kiotrandev']) {
+      expect(find.descendant(of: brand, matching: find.text(word)), findsOneWidget);
+    }
+    expect(find.byKey(const Key('intro-bike')), findsOneWidget);
+    expect(find.byKey(const Key('intro-start')), findsNothing);
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('nền thương hiệu dùng gradient của màn mở đầu', (tester) async {

@@ -100,7 +100,7 @@ void main() {
     expect(find.text('SỔ'), findsOneWidget);
     expect(find.text('GIAO'), findsOneWidget);
     expect(find.text('HÀNG'), findsOneWidget);
-    expect(find.text('© 2026 - kiotrrandev'), findsOneWidget);
+    expect(find.text('© 2026 - kiotrandev'), findsOneWidget);
   });
 
   testWidgets('bấm Đăng nhập thì form bật lên, chưa bấm thì chưa có', (tester) async {

@@ -19,3 +19,9 @@
 - RED rồi GREEN: admin 19, core 85 test pass, `make check` đạt.
 - Chrome 1440x900: màn hai cột, đăng nhập thật vào thẳng màn chính, đăng xuất về lại màn đăng nhập, không có lỗi console.
 - Chrome 390x844: thương hiệu nằm trên form (`screens/web-admin-login-390.png`).
+
+## Vòng duyệt 3: cột trái trang quản lý
+
+- RED rồi GREEN: admin 20 test pass, `make check` đạt.
+- Chrome 1440x900 và 1000x600: cột trái là màn mở đầu đứng yên, không có nút. Chrome 390x844: thanh tên một dòng trên form.
+- Đăng nhập và đăng xuất thật trên Chrome 1440x900.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../intro/intro_overlay.dart';
+import '../intro/intro_scene.dart';
 import '../theme/app_palette.dart';
 import 'change_password_screen.dart';
 import 'session_controller.dart';
@@ -17,7 +18,7 @@ class SessionGate extends StatefulWidget {
     required this.title,
     required this.signedIn,
     this.signedOut,
-    this.copyright = '© 2026 - kiotrrandev',
+    this.copyright = appCopyright,
   });
 
   final SessionController controller;
