@@ -5,7 +5,7 @@
 | Đường dẫn | Vai trò |
 |---|---|
 | `apps/mobile/` | App nhân viên Flutter, Android và mã iOS cũ; applicationId `com.tvkhieu98.sogiaohang`, tên hiển thị Sổ Giao Hàng |
-| `apps/admin/` | Trang quản lý Flutter Web: đăng nhập, quản lý nhân viên, kiểm tra kết nối |
+| `apps/admin/` | Trang quản lý Flutter Web: đơn hàng (lọc quận, nhập Excel, tạo/sửa/hủy), bảng giá và mẫu, nhân viên |
 | `packages/core/` | Dùng chung: gọi API, phiên đăng nhập, form đăng nhập, màn mở đầu, màu và font thương hiệu |
 | `backend/` | NestJS 12, Prisma 7.10.1, PostgreSQL 18 qua Docker Compose |
 | `specs/` | Spec Kit của từng phase: 001 nền tảng, 002 đăng nhập, 003 màn mở đầu, 004 các màn app nhân viên |
@@ -14,7 +14,7 @@ Ba gói Dart dùng pub workspace ở `pubspec.yaml` gốc và cùng `pubspec.loc
 
 ## Luồng hiện có
 
-Backend có `GET /health` trả trạng thái, phiên bản và tình trạng cơ sở dữ liệu. Seed trong `backend/src/seed/seed.ts` tạo hai người dùng giả qua `make seed` với mật khẩu `123456`, chạy lặp không tạo trùng và chặn `APP_ENV=production`. Chưa có API đơn hàng.
+Backend có `GET /health` trả trạng thái, phiên bản và tình trạng cơ sở dữ liệu. Seed trong `backend/src/seed/seed.ts` tạo hai người dùng giả qua `make seed` với mật khẩu `123456`, chạy lặp không tạo trùng và chặn `APP_ENV=production`. Có API gói, mẫu, đơn và nhập Excel cho quản lý (`backend/src/catalog`, `backend/src/orders`).
 
 Admin và màn hình kiểm tra kết nối của mobile gọi `/health` qua package core. Địa chỉ API lấy từ `--dart-define=API_BASE_URL=...`; admin dùng cổng web 8090 trong hướng dẫn, mobile trên Android Emulator dùng địa chỉ host `10.0.2.2:3000`.
 
@@ -42,4 +42,4 @@ App kiểm tra phiên khi mở, khi quay lại app và mỗi 60 giây, mất m�
 
 ## Chưa có
 
-Tính năng đơn hàng trên backend, đồng bộ dữ liệu Hive, triển khai lên VM, HTTPS. iOS chưa được kiểm chứng vì chưa có Xcode. Chụp ảnh đơn thật chưa có, ba ô ảnh hiện chỉ đánh dấu.
+Chia đơn cho nhân viên (Phase 3), app nhân viên nhận đơn từ máy chủ, đồng bộ dữ liệu Hive, triển khai lên VM, HTTPS. iOS chưa được kiểm chứng vì chưa có Xcode. Chụp ảnh đơn thật chưa có, ba ô ảnh hiện chỉ đánh dấu.

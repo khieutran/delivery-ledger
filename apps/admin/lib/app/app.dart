@@ -13,6 +13,7 @@ import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
 import 'admin_shell.dart';
+import 'admin_theme.dart';
 
 class AdminApp extends StatefulWidget {
   const AdminApp({super.key, required this.session, required this.api, required this.check});
@@ -100,6 +101,7 @@ class _AdminAppState extends State<AdminApp> {
     return MaterialApp(
       title: 'Sổ Giao Hàng',
       debugShowCheckedModeBanner: false,
+      theme: adminTheme(),
       home: AuthGate(controller: widget.session, home: _home),
     );
   }

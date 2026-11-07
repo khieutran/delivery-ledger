@@ -69,8 +69,8 @@
 
 ## Phase 8: Polish
 
-- [ ] T034 Viết test tràn cho các màn mới ở 1280x800 và 1024x768, chữ 1,5 lần, trong `apps/admin/test/app/overflow_test.dart`
-- [ ] T035 Cập nhật `README.md`, `MEMORY.md`, `docs/structure-standard.md` mục 10, kiểm tra không file mới nào quá 500 dòng
+- [x] T034 Viết test tràn cho các màn mới ở 1280x800 và 1024x768, chữ 1,5 lần, trong `apps/admin/test/app/overflow_test.dart`
+- [x] T035 Cập nhật `README.md`, `MEMORY.md`, `docs/structure-standard.md` mục 10, kiểm tra không file mới nào quá 500 dòng
 - [ ] T036 Chạy `make check`, chạy thật theo `specs/005-order-intake/quickstart.md`, ghi `specs/005-order-intake/verification.md`, trình chủ dự án duyệt
 
 ## Dependencies
