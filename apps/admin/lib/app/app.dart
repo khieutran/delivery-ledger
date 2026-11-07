@@ -7,6 +7,8 @@ import '../features/catalog/presentation/screens/catalog_page.dart';
 import '../features/orders/data/orders_repository.dart';
 import '../features/orders/presentation/controllers/orders_controller.dart';
 import '../features/orders/presentation/screens/import_page.dart';
+import '../features/orders/presentation/screens/order_form_page.dart';
+import '../features/orders/data/order_models.dart';
 import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
@@ -33,6 +35,15 @@ class _AdminAppState extends State<AdminApp> {
   void dispose() {
     _ordersController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openForm(BuildContext context, [OrderSummary? order]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => OrderFormPage(orders: _orders, catalog: _catalog, order: order),
+      ),
+    );
+    if (saved == true) await _ordersController.load();
   }
 
   Future<void> _openImport(BuildContext context) async {
@@ -66,8 +77,8 @@ class _AdminAppState extends State<AdminApp> {
             repository: _orders,
             controller: _ordersController,
             onImport: () => _openImport(context),
-            onCreate: () {},
-            onOpen: (_) {},
+            onCreate: () => _openForm(context),
+            onOpen: (order) => _openForm(context, order),
           ),
         ),
         AdminSection(

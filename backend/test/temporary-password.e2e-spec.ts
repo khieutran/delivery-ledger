@@ -32,9 +32,11 @@ describe('temporary password', () => {
   it('blocks every other function with PASSWORD_CHANGE_REQUIRED', async () => {
     await createAuthUser({ phone: '0900000702', role: 'ADMIN', mustChangePassword: true });
     const token = await loginToken(server.url, '0900000702', 'ADMIN_WEB');
-    const response = await fetch(`${server.url}/staff`, { headers: { authorization: `Bearer ${token}` } });
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: 'PASSWORD_CHANGE_REQUIRED' });
+    for (const path of ['/staff', '/orders', '/packages', '/templates']) {
+      const response = await fetch(`${server.url}${path}`, { headers: { authorization: `Bearer ${token}` } });
+      expect({ path, status: response.status }).toEqual({ path, status: 403 });
+      expect(await response.json()).toMatchObject({ code: 'PASSWORD_CHANGE_REQUIRED' });
+    }
   });
 
   it('clears the flag after changing the password', async () => {

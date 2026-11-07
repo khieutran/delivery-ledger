@@ -1,8 +1,8 @@
-import type { Order, OrderItem } from '../../generated/prisma/client';
+import type { Order, OrderItem } from "../../generated/prisma/client";
 
 /** Mã đơn hiển thị: DH và 6 chữ số. */
 export function orderCode(number: number): string {
-  return `DH${String(number).padStart(6, '0')}`;
+  return `DH${String(number).padStart(6, "0")}`;
 }
 
 /** Số trong mã đơn, hoặc null nếu chuỗi không phải mã đơn. */
@@ -41,6 +41,11 @@ export function toOrderDetail(order: Order & { items: OrderItem[] }) {
     ...toOrderSummary(order),
     items: order.items
       .sort((a, b) => a.position - b.position)
-      .map((item) => ({ name: item.name, unit: item.unit, quantity: item.quantity, note: item.note })),
+      .map((item) => ({
+        name: item.name,
+        unit: item.unit,
+        quantity: item.quantity,
+        note: item.note,
+      })),
   };
 }

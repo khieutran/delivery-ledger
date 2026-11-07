@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
+import 'package:so_giao_hang_admin/features/orders/presentation/screens/order_form_page.dart';
+
+import '../../../../support/fake_catalog.dart';
+import '../../../../support/fake_orders.dart';
+
+const _message = '''XÁC NHẬN ĐƠN HÀNG
+Name: chị Lan;
+MC: NHÀ MỚI;
+Date: 08/11/2030;
+Time: 2h chiều;
+Add: 162 Hẻm 12 Đường Mẫu D;
+SĐT: 0900000101 - 0900000501;
+Note: Gói 1, đã cọc 500k, tặng 2 tháp sen;
+Giá: 999.000đ;''';
+
+void main() {
+  late FakeOrders orders;
+  final save = find.byKey(const Key('order-save'));
+
+  Future<void> show(WidgetTester tester, {OrderSummary? order}) async {
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                final saved = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => OrderFormPage(orders: orders, catalog: FakeCatalogRepository(), order: order),
+                  ),
+                );
+                if (saved == true && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('đã lưu')));
+                }
+              },
+              child: const Text('mở'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('mở'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> chooseDropdown(WidgetTester tester, Key key, String value) async {
+    await tester.tap(find.byKey(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(value).last);
+    await tester.pumpAndSettle();
+  }
+
+  setUp(() => orders = FakeOrders());
+
+  testWidgets('dán tin nhắn điền sẵn các trường, giờ chiều ra 14:00, lưu trong hai thao tác', (tester) async {
+    await show(tester);
+    await tester.enterText(find.byKey(const Key('order-message')), _message);
+    await tester.tap(find.byKey(const Key('order-read-message')));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextFormField, 'chị Lan'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '14:00'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '0900000101 - 0900000501'), findsOneWidget);
+
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final sent = orders.created.single;
+    expect(sent['source'], 'MESSAGE');
+    expect(sent['ceremonyTime'], '14:00');
+    expect(sent['ceremonyDate'], '2030-11-08');
+    expect(sent['packageId'], 'p1');
+    expect(sent['priceVnd'], 999000);
+    expect(sent['depositVnd'], 500000);
+    expect(sent['templateId'], 't7');
+    expect(sent['district'], 'Chưa rõ');
+    expect(find.text('đã lưu'), findsOneWidget);
+  });
+
+  testWidgets('chọn gói thì điền giá, chọn mẫu thì điền hàng hóa', (tester) async {
+    await show(tester);
+    await chooseDropdown(tester, const Key('order-package'), 'Gói Xe');
+    expect(find.widgetWithText(TextFormField, '790.000'), findsOneWidget);
+    await chooseDropdown(tester, const Key('order-template'), 'Nhà mới');
+    expect(find.widgetWithText(TextFormField, 'Trái cây'), findsOneWidget);
+  });
+
+  testWidgets('đổi mẫu khi đã sửa hàng hóa thì hỏi trước khi thay', (tester) async {
+    await show(tester);
+    await chooseDropdown(tester, const Key('order-template'), 'Nhà mới');
+    await tester.enterText(find.byKey(const Key('item-name')).first, 'Trái cây sửa');
+    await chooseDropdown(tester, const Key('order-template'), 'Cúng xe mới');
+    expect(find.text('Thay hàng hóa?'), findsOneWidget);
+    await tester.tap(find.text('Giữ hàng hóa'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Trái cây sửa'), findsOneWidget);
+  });
+
+  testWidgets('thiếu trường bắt buộc thì báo lỗi cạnh trường', (tester) async {
+    await show(tester);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập tên khách'), findsOneWidget);
+    expect(find.text('Nhập địa chỉ'), findsOneWidget);
+    expect(find.text('Chọn ngày cúng'), findsWidgets);
+    expect(orders.created, isEmpty);
+  });
+
+  testWidgets('sửa đơn có sẵn và hủy đơn có xác nhận', (tester) async {
+    await show(tester, order: sampleOrder());
+    expect(find.text('Sửa đơn DH000001'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('order-address')), '99 Đường Mới');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(orders.updated['o1']?['address'], '99 Đường Mới');
+
+    await show(tester, order: sampleOrder());
+    await tester.tap(find.byKey(const Key('order-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hủy đơn DH000001?'), findsOneWidget);
+    await tester.tap(find.text('Xác nhận hủy'));
+    await tester.pumpAndSettle();
+    expect(orders.cancelled, ['o1']);
+  });
+
+  testWidgets('đơn đã hủy chỉ xem, không lưu được', (tester) async {
+    await show(tester, order: sampleOrder(status: 'CANCELLED'));
+    expect(find.textContaining('Đơn đã hủy'), findsOneWidget);
+    expect(save, findsNothing);
+  });
+}

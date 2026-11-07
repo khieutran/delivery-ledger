@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/admin_panel.dart';
+import '../../../../shared/widgets/items_editor.dart';
 import '../../data/catalog_repository.dart';
-import 'items_editor.dart';
 
 /// Thêm hoặc sửa một mẫu cùng hàng hóa mặc định. Trả về true khi đã lưu.
 class TemplateDialog extends StatefulWidget {
@@ -18,7 +18,9 @@ class TemplateDialog extends StatefulWidget {
 class _TemplateDialogState extends State<TemplateDialog> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.template?.name);
-  late final _rows = [for (final item in widget.template?.items ?? const <CatalogItem>[]) ItemRow.from(item)];
+  late final _rows = [
+    for (final item in widget.template?.items ?? const <CatalogItem>[]) ItemRow.fromJson(item.toJson()),
+  ];
   late bool _active = widget.template?.isActive ?? true;
   bool _saving = false;
   String? _error;
@@ -38,7 +40,7 @@ class _TemplateDialogState extends State<TemplateDialog> {
       _saving = true;
       _error = null;
     });
-    final items = _rows.map((row) => row.toItem()).toList();
+    final items = _rows.map((row) => CatalogItem.fromJson(row.toJson())).toList();
     try {
       final existing = widget.template;
       if (existing == null) {

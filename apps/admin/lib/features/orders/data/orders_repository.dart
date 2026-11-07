@@ -53,4 +53,13 @@ class OrdersRepository {
             as Map<String, dynamic>;
     return result['saved'] as int;
   }
+
+  Future<OrderSummary> create(Map<String, dynamic> input) async =>
+      OrderSummary.fromJson(await call('POST', '/orders', input) as Map<String, dynamic>);
+
+  Future<OrderSummary> update(String id, Map<String, dynamic> changes) async =>
+      OrderSummary.fromJson(await call('PATCH', '/orders/$id', changes) as Map<String, dynamic>);
+
+  Future<OrderSummary> cancel(String id) async =>
+      OrderSummary.fromJson(await call('POST', '/orders/$id/cancel') as Map<String, dynamic>);
 }

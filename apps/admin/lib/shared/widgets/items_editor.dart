@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import '../../data/catalog_repository.dart';
-
 /// Một dòng hàng hóa đang sửa.
 class ItemRow {
   ItemRow({String name = '', String unit = '', int? quantity, String note = ''})
@@ -11,20 +9,25 @@ class ItemRow {
       quantity = TextEditingController(text: quantity?.toString() ?? '1'),
       note = TextEditingController(text: note);
 
-  factory ItemRow.from(CatalogItem item) =>
-      ItemRow(name: item.name, unit: item.unit, quantity: item.quantity, note: item.note);
+  /// Từ JSON `{name, unit, quantity, note}` của gói, mẫu hoặc đơn.
+  factory ItemRow.fromJson(Map<String, dynamic> json) => ItemRow(
+    name: json['name'] as String,
+    unit: json['unit'] as String,
+    quantity: json['quantity'] as int,
+    note: json['note'] as String? ?? '',
+  );
 
   final TextEditingController name;
   final TextEditingController unit;
   final TextEditingController quantity;
   final TextEditingController note;
 
-  CatalogItem toItem() => CatalogItem(
-    name: name.text.trim(),
-    unit: unit.text.trim(),
-    quantity: int.parse(quantity.text.trim()),
-    note: note.text.trim(),
-  );
+  Map<String, dynamic> toJson() => {
+    'name': name.text.trim(),
+    'unit': unit.text.trim(),
+    'quantity': int.parse(quantity.text.trim()),
+    'note': note.text.trim(),
+  };
 
   void dispose() {
     for (final controller in [name, unit, quantity, note]) {

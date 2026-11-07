@@ -57,15 +57,15 @@
 
 **Independent Test**: Dán tin nhắn có "2h chiều", lưu, giờ là 14:00.
 
-- [ ] T028 [US3] Viết test e2e `backend/test/orders-write.e2e-spec.ts`: tạo, sửa, hủy; đơn đã hủy sửa bị 409; đổi giá gói không đổi giá đơn (SC-005)
-- [ ] T029 [US3] Viết phần ghi trong `backend/src/orders/orders.service.ts`, route `POST /orders`, `PATCH /orders/:id`, `POST /orders/:id/cancel`
-- [ ] T030 [P] [US3] Viết test widget `apps/admin/test/features/orders/presentation/screens/order_form_page_test.dart`: dán tin nhắn điền sẵn, chọn gói điền giá, chọn mẫu điền hàng hóa, đổi mẫu hỏi trước, lỗi cạnh trường, hủy có xác nhận, từ lúc dán tới lúc lưu xong tối đa 3 thao tác (SC-004)
-- [ ] T031 [US3] Viết `apps/admin/lib/features/orders/presentation/screens/order_form_page.dart` và widget bảng hàng hóa
+- [x] T028 [US3] Viết test e2e `backend/test/orders-write.e2e-spec.ts`: tạo, sửa, hủy; đơn đã hủy sửa bị 409; đổi giá gói không đổi giá đơn (SC-005)
+- [x] T029 [US3] Viết phần ghi trong `backend/src/orders/orders.service.ts`, route `POST /orders`, `PATCH /orders/:id`, `POST /orders/:id/cancel`
+- [x] T030 [P] [US3] Viết test widget `apps/admin/test/features/orders/presentation/screens/order_form_page_test.dart`: dán tin nhắn điền sẵn, chọn gói điền giá, chọn mẫu điền hàng hóa, đổi mẫu hỏi trước, lỗi cạnh trường, hủy có xác nhận, từ lúc dán tới lúc lưu xong tối đa 3 thao tác (SC-004)
+- [x] T031 [US3] Viết `apps/admin/lib/features/orders/presentation/screens/order_form_page.dart` và widget bảng hàng hóa
 
 ## Phase 7: User Story 5 - Phân quyền (P1)
 
-- [ ] T032 [US5] Thêm mọi route mới vào `backend/test/permission-matrix.e2e-spec.ts` cho ba vai trò, kèm trường hợp mật khẩu tạm trong `backend/test/temporary-password.e2e-spec.ts`
-- [ ] T033 [US5] Chạy `backend/test/route-permissions.e2e-spec.ts`, mọi route mới có khai báo quyền
+- [x] T032 [US5] Thêm mọi route mới vào `backend/test/permission-matrix.e2e-spec.ts` cho ba vai trò, kèm trường hợp mật khẩu tạm trong `backend/test/temporary-password.e2e-spec.ts`
+- [x] T033 [US5] Chạy `backend/test/route-permissions.e2e-spec.ts`, mọi route mới có khai báo quyền
 
 ## Phase 8: Polish
 

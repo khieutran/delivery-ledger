@@ -72,6 +72,28 @@ class FakeOrders implements OrdersRepository {
     return rows.length;
   }
 
+  final created = <Map<String, dynamic>>[];
+  final updated = <String, Map<String, dynamic>>{};
+  final cancelled = <String>[];
+
+  @override
+  Future<OrderSummary> create(Map<String, dynamic> input) async {
+    created.add(input);
+    return sampleOrder(id: 'new', code: 'DH000099');
+  }
+
+  @override
+  Future<OrderSummary> update(String id, Map<String, dynamic> changes) async {
+    updated[id] = changes;
+    return orders.firstWhere((order) => order.id == id);
+  }
+
+  @override
+  Future<OrderSummary> cancel(String id) async {
+    cancelled.add(id);
+    return sampleOrder(id: id, status: 'CANCELLED');
+  }
+
   @override
   Future<dynamic> call(String method, String path, [Object? body]) => throw UnimplementedError();
 }
