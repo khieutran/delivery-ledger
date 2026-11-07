@@ -1,2 +1,4 @@
 # Báo nhầm: bảng ký tự sinh mật khẩu tạm, không phải bí mật
 8839f7b664ee4073d9e631c8246cb8fed8394a98:backend/src/auth/validation.ts:generic-api-key:5
+# Báo nhầm: mật khẩu giả trong test giao diện
+f28e4765dde49465c7bb09e5e0c123dd8a8655a9:apps/admin/test/features/staff/presentation/screens/staff_page_test.dart:generic-api-key:24

@@ -133,3 +133,10 @@ Admin was a release web build in Chrome on port 8090. Mobile was `Pixel_6`, cold
 - Scenario 15: the sample, new, and temporary passwords were not found in a `pg_dump` or in the backend log. The log covers the container started after scenario 13, not earlier ones. Session tokens appear only as hashes. `security_events` had 31 rows of the expected types.
 - SC-006 was not timed cleanly because the emulator boot fell in between; the steps in the app took about a minute.
 - A stray Back key press left the app during scenario 9. The focus check stopped the script before any tap went elsewhere.
+
+## T067 — final gates
+
+- `make check` first failed on `gitleaks`: `generic-api-key` at `staff_page_test.dart:24`, a fake password in a widget test. Added that single finding to `.gitleaksignore`; scan rules were not loosened.
+- `bash scripts/test-startup.sh` — exit 0, all checks passed, including `/health` public and `/me` 401 in Docker.
+- `bash scripts/test-check.sh` — exit 0, failures in mobile, admin, core, backend were each caught and named.
+- `make test-backend` without `backend/.env`, matching CI — passed.
