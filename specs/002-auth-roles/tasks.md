@@ -16,7 +16,7 @@
 ## Phase 1: Setup
 
 - [x] T001 Thêm `flutter_secure_storage` 11.2.0 vào `packages/core/pubspec.yaml`, chạy `flutter pub get` ở gốc, xác nhận `make check` vẫn pass, `apps/mobile` build APK debug được và `apps/admin` build web được
-- [ ] T002 [P] Tạo tiện ích test đăng nhập và dọn dữ liệu giữa các test trong `backend/test/support/api.ts`, chạy tuần tự vì dùng chung cơ sở dữ liệu test
+- [x] T002 [P] Tạo tiện ích test đăng nhập và dọn dữ liệu giữa các test trong `backend/test/support/api.ts`, chạy tuần tự vì dùng chung cơ sở dữ liệu test
 
 ---
 
