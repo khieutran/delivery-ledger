@@ -214,7 +214,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
     final wide = constraints.maxWidth >= _wideBreakpoint;
     final form = LoginForm(
       controller: _session,
-      notice: _expired ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại' : null,
+      notice: _expired ? sessionExpiredNotice : null,
     );
     final curve = CurvedAnimation(parent: _form, curve: Curves.easeOutCubic);
 

@@ -5,6 +5,8 @@ import '../network/api_client.dart';
 import '../theme/app_palette.dart';
 import 'session_controller.dart';
 
+const sessionExpiredNotice = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
+
 class LoginForm extends StatefulWidget {
   const LoginForm({super.key, required this.controller, this.notice});
 

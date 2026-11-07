@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
 
 import '../intro/intro_overlay.dart';
+import '../theme/app_palette.dart';
 import 'change_password_screen.dart';
 import 'session_controller.dart';
 import 'session_watcher.dart';
 
-/// Chỉ dựng [signedIn] khi đã đăng nhập. Màn mở đầu phủ lên trên cho tới khi hoạt ảnh xong.
+/// Chỉ dựng [signedIn] khi đã đăng nhập.
+///
+/// Mặc định màn mở đầu phủ lên trên cho tới khi hoạt ảnh xong. Truyền [signedOut] để dùng màn
+/// đăng nhập riêng, không có hoạt ảnh.
 class SessionGate extends StatefulWidget {
   const SessionGate({
     super.key,
     required this.controller,
     required this.title,
     required this.signedIn,
+    this.signedOut,
     this.copyright = '© 2026 - kiotrrandev',
   });
 
   final SessionController controller;
   final String title;
   final WidgetBuilder signedIn;
+  final WidgetBuilder? signedOut;
   final String copyright;
 
   @override
@@ -50,6 +56,7 @@ class _SessionGateState extends State<SessionGate> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
+    final signedOut = widget.signedOut;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -63,7 +70,11 @@ class _SessionGateState extends State<SessionGate> {
                 onRefresh: controller.refresh,
                 child: ChangePasswordScreen(controller: controller, forced: true),
               ),
-            if (_introVisible)
+            if (signedOut != null && controller.status == SessionStatus.signedOut)
+              signedOut(context),
+            if (signedOut != null && controller.status == SessionStatus.unknown)
+              const ColoredBox(color: AppPalette.surface),
+            if (signedOut == null && _introVisible)
               IntroOverlay(
                 controller: controller,
                 title: widget.title,

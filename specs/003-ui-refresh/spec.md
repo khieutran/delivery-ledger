@@ -25,7 +25,7 @@ Giữ gu của màn StartApp: nền xanh gradient, chữ serif cao mảnh xếp 
 
 ### Requirements
 
-- **FR-001**: Dùng chung cho app nhân viên và trang quản lý.
+- **FR-001**: Màn mở đầu và hoạt ảnh chỉ dùng cho app nhân viên. Trang quản lý không có hoạt ảnh, dùng màn đăng nhập hai cột theo bản so sánh ban đầu, chỉ đổi nền sang gradient của màn mở đầu. Hai bên dùng chung form đăng nhập.
 - **FR-002**: Không đổi logic đăng nhập, phiên, phân quyền của Phase 1.
 - **FR-003**: Trong lúc hoạt ảnh chạy, người dùng không bấm nhầm vào màn chính.
 - **FR-004**: Không tràn ở màn nhỏ và chữ phóng to 1,5 lần; bàn phím không che form.
@@ -45,4 +45,5 @@ Danh sách đơn, chi tiết đơn, thêm đơn. Chỉ chốt spec sau khi chủ
 
 - "Từng mảnh" là nhiều mảnh so le giống xé giấy, theo góp ý của chủ dự án ở vòng duyệt.
 - Dòng bản quyền theo chủ dự án: `© 2026 - kiotrrandev`.
-- Theo `docs/structure-standard.md`, màn đăng nhập mới đặt trong `packages/core`.
+- Theo `docs/structure-standard.md`, phần dùng chung đặt trong `packages/core`, màn đăng nhập riêng của trang quản lý đặt trong `apps/admin/lib/features/auth`.
+- Các màn nghiệp vụ của đợt 2 không đồng bộ sang trang quản lý.
