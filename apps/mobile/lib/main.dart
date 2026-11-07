@@ -3,13 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import 'core/theme/app_theme.dart';
-import 'core/constants/strings.dart';
+import 'app/app_theme.dart';
+import 'app/home_shell.dart';
 import 'data/local/database_service.dart';
 import 'features/auth/presentation/widgets/auth_gate.dart';
-import 'presentation/screens/home/home_screen.dart';
-import 'presentation/screens/delivery/delivery_viewmodel.dart';
-import 'presentation/screens/income/income_viewmodel.dart';
+import 'package:so_giao_hang/features/orders/presentation/controllers/delivery_viewmodel.dart';
+import 'package:so_giao_hang/features/income/presentation/controllers/income_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,10 +47,10 @@ class SoGiaoHangApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: AppStrings.appName,
-        theme: AppTheme.lightTheme,
+        title: 'Sổ Giao Hàng',
+        theme: AppTheme.light,
         debugShowCheckedModeBanner: false,
-        home: AuthGate(controller: session, child: const HomeScreen()),
+        home: AuthGate(controller: session, child: HomeShell(session: session)),
       ),
     );
   }

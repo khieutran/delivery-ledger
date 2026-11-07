@@ -15,6 +15,8 @@
 // - Delivery (typeId: 1) - existing
 // =============================================================================
 
+import 'dart:typed_data';
+
 import 'package:hive_flutter/hive_flutter.dart';
 
 // Import all models
@@ -138,7 +140,9 @@ class DatabaseService {
   /// Initialize the database - MUST be called in main.dart
   ///
   /// [storagePath] chỉ dùng trong test, để lưu Hive vào thư mục tạm.
-  Future<void> initialize({String? storagePath}) async {
+  /// [inMemory] chỉ dùng trong test giao diện, vì ghi file thật không chạy được
+  /// trong thời gian giả của `testWidgets`.
+  Future<void> initialize({String? storagePath, bool inMemory = false}) async {
     if (_isInitialized) {
       print('DatabaseService đã được khởi tạo rồi.');
       return;
@@ -156,7 +160,7 @@ class DatabaseService {
       _registerAdapters();
       
       // Step 3: Open all boxes
-      await _openBoxes();
+      await _openBoxes(inMemory ? Uint8List(0) : null);
       
       // Step 4: Seed default data if needed
       await _seedDefaultData();
@@ -212,17 +216,17 @@ class DatabaseService {
   }
 
   /// Open all Hive boxes
-  Future<void> _openBoxes() async {
-    _ordersBox = await Hive.openBox<OrderModel>(ordersBoxName);
-    _deliveriesBox = await Hive.openBox<DeliveryModel>(deliveriesBoxName);
-    _rolesBox = await Hive.openBox<RoleModel>(rolesBoxName);
-    _usersBox = await Hive.openBox<UserModel>(usersBoxName);
-    _customersBox = await Hive.openBox<CustomerModel>(customersBoxName);
-    _ceremonyItemsBox = await Hive.openBox<CeremonyItemModel>(ceremonyItemsBoxName);
-    _ceremonyTemplatesBox = await Hive.openBox<CeremonyTemplateModel>(ceremonyTemplatesBoxName);
-    _ceremonyTemplateItemsBox = await Hive.openBox<CeremonyTemplateItemModel>(ceremonyTemplateItemsBoxName);
-    _orderItemsBox = await Hive.openBox<OrderItemModel>(orderItemsBoxName);
-    _settingsBox = await Hive.openBox<dynamic>(settingsBoxName);
+  Future<void> _openBoxes(Uint8List? bytes) async {
+    _ordersBox = await Hive.openBox<OrderModel>(ordersBoxName, bytes: bytes);
+    _deliveriesBox = await Hive.openBox<DeliveryModel>(deliveriesBoxName, bytes: bytes);
+    _rolesBox = await Hive.openBox<RoleModel>(rolesBoxName, bytes: bytes);
+    _usersBox = await Hive.openBox<UserModel>(usersBoxName, bytes: bytes);
+    _customersBox = await Hive.openBox<CustomerModel>(customersBoxName, bytes: bytes);
+    _ceremonyItemsBox = await Hive.openBox<CeremonyItemModel>(ceremonyItemsBoxName, bytes: bytes);
+    _ceremonyTemplatesBox = await Hive.openBox<CeremonyTemplateModel>(ceremonyTemplatesBoxName, bytes: bytes);
+    _ceremonyTemplateItemsBox = await Hive.openBox<CeremonyTemplateItemModel>(ceremonyTemplateItemsBoxName, bytes: bytes);
+    _orderItemsBox = await Hive.openBox<OrderItemModel>(orderItemsBoxName, bytes: bytes);
+    _settingsBox = await Hive.openBox<dynamic>(settingsBoxName, bytes: bytes);
     
     print('📦 Opened ${_getBoxCount()} boxes');
   }

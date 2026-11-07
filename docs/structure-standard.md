@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.2 | 07/11/2026
+Phiên bản 1.3 | 07/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -136,18 +136,20 @@ Nên dưới 300 dòng. Quá 500 dòng thì phải tách, không tính file sinh
 
 ## 9. Code cũ
 
-`apps/mobile/lib/core/`, `data/` và `presentation/` là code trước Phase 1, chia theo tầng. Đây là phần **đóng băng**:
+`apps/mobile/lib/core/utils/` và `apps/mobile/lib/data/` là code trước Phase 1, chia theo tầng. Đây là phần **đóng băng**:
 
 - Không thêm file mới vào đó.
 - Chỉ sửa lỗi hoặc thay đổi nhỏ cần thiết.
+- Tính năng trong `features/` được dùng hai thư mục này tới khi Phase 2 chuyển đơn hàng lên backend và thay chúng.
 - Không viết lại riêng để hợp chuẩn. Phần nào được phase sau thay thì xóa lúc đó.
+
+Các màn cũ trong `apps/mobile/lib/presentation/` đã được thay bằng `features/` và xóa ở nhánh `004-courier-screens`.
 
 ## 10. Chênh lệch hiện tại
 
 | Vị trí | Chênh lệch | Hướng xử lý |
 |---|---|---|
-| `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart` | Tên có `_v2`, quá 500 dòng | Đổi tên hoặc thay khi phase sau đụng tới, theo mục 9 |
-| `apps/mobile/lib/presentation/screens/delivery/detail_delivery_screen.dart` và các file cũ khác quá 500 dòng | Quá 500 dòng | Theo mục 9 |
+| `apps/mobile/lib/core/utils/text_parser.dart`, `apps/mobile/lib/data/repositories/delivery_repository.dart` | Quá 500 dòng, chia theo tầng | Theo mục 9, Phase 2 thay |
 
 ## 11. Sửa chuẩn này
 

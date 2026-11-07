@@ -10,10 +10,6 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SessionGate(
-      controller: controller,
-      title: 'Sổ Giao Hàng',
-      signedIn: (_) => child,
-    );
+    return SessionGate(controller: controller, title: 'Sổ Giao Hàng', signedIn: (_) => child);
   }
 }
