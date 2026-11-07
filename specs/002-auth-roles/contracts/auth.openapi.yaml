@@ -1,0 +1,190 @@
+openapi: 3.1.0
+info:
+  title: Delivery Ledger API - Auth
+  version: 0.2.0
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [VALIDATION_ERROR, INVALID_CREDENTIALS, UNAUTHENTICATED, FORBIDDEN, WRONG_APP, PASSWORD_CHANGE_REQUIRED, NOT_FOUND, PHONE_TAKEN, WRONG_CURRENT_PASSWORD, WEAK_PASSWORD]
+        message: { type: string, description: Thông báo tiếng Việt }
+    User:
+      type: object
+      required: [id, fullName, phone, role, isActive, mustChangePassword]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        phone: { type: string }
+        role: { type: string, enum: [ADMIN, COURIER] }
+        isActive: { type: boolean }
+        mustChangePassword: { type: boolean }
+    TemporaryPassword:
+      type: object
+      required: [user, temporaryPassword]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        temporaryPassword: { type: string, description: Chỉ trả một lần }
+security:
+  - bearer: []
+paths:
+  /auth/login:
+    post:
+      summary: Đăng nhập
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password, app]
+              properties:
+                phone: { type: string }
+                password: { type: string }
+                app: { type: string, enum: [ADMIN_WEB, COURIER_APP] }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { description: VALIDATION_ERROR }
+        '401': { description: "INVALID_CREDENTIALS, kể cả tài khoản khóa hoặc tạm khóa" }
+        '403': { description: "WRONG_APP, chỉ trả khi mật khẩu đúng" }
+  /auth/logout:
+    post:
+      summary: Đăng xuất và thu hồi phiên hiện tại
+      responses:
+        '204': { description: Đã đăng xuất }
+        '401': { description: UNAUTHENTICATED }
+  /me:
+    get:
+      summary: Hồ sơ của người đang đăng nhập
+      responses:
+        '200':
+          description: Hồ sơ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { description: UNAUTHENTICATED }
+  /me/password:
+    post:
+      summary: Đổi mật khẩu, thu hồi các phiên khác
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string }
+      responses:
+        '204': { description: Đã đổi }
+        '400': { description: WRONG_CURRENT_PASSWORD hoặc WEAK_PASSWORD }
+        '401': { description: UNAUTHENTICATED }
+  /staff:
+    get:
+      summary: Danh sách nhân viên, chỉ ADMIN
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/User' } }
+        '401': { description: UNAUTHENTICATED }
+        '403': { description: FORBIDDEN hoặc PASSWORD_CHANGE_REQUIRED }
+    post:
+      summary: Tạo nhân viên, chỉ ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, phone]
+              properties:
+                fullName: { type: string }
+                phone: { type: string }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TemporaryPassword' }
+        '400': { description: VALIDATION_ERROR }
+        '401': { description: UNAUTHENTICATED }
+        '403': { description: FORBIDDEN }
+        '409': { description: PHONE_TAKEN }
+  /staff/{id}:
+    patch:
+      summary: Sửa nhân viên, chỉ ADMIN
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName: { type: string }
+                phone: { type: string }
+      responses:
+        '200':
+          description: Đã sửa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { description: VALIDATION_ERROR }
+        '401': { description: UNAUTHENTICATED }
+        '403': { description: FORBIDDEN }
+        '404': { description: "NOT_FOUND, kể cả khi id không phải nhân viên giao" }
+        '409': { description: PHONE_TAKEN }
+  /staff/{id}/lock:
+    post:
+      summary: Khóa nhân viên và thu hồi phiên, chỉ ADMIN
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Đã khóa }
+        '401': { description: UNAUTHENTICATED }
+        '403': { description: FORBIDDEN }
+        '404': { description: "NOT_FOUND, kể cả khi id là quản lý" }
+  /staff/{id}/unlock:
+    post:
+      summary: Mở khóa nhân viên, chỉ ADMIN
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Đã mở khóa }
+        '401': { description: UNAUTHENTICATED }
+        '403': { description: FORBIDDEN }
+        '404': { description: NOT_FOUND }
+  /staff/{id}/reset-password:
+    post:
+      summary: Đặt lại mật khẩu và thu hồi phiên, chỉ ADMIN
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Đã đặt lại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TemporaryPassword' }
+        '401': { description: UNAUTHENTICATED }
+        '403': { description: FORBIDDEN }
+        '404': { description: NOT_FOUND }
