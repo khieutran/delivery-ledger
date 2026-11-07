@@ -230,3 +230,8 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 
 - Rewrote README in Vietnamese for the monorepo and exact tool versions. It documents backend startup and seed, `HOST_PORT`, admin on 8090, mobile with `API_BASE_URL=http://10.0.2.2:3000`, and `make check`.
 - `rg -n 'Docker|Node|Flutter|Gitleaks|make up|make seed|web-port=8090|10.0.2.2:3000|make check|HOST_PORT|make down' README.md` found every requested instruction. `git diff --check` exited 0. Runtime verification from a clean clone is reserved for T057.
+
+## T056 — project memory
+
+- Replaced outdated single-app paths and Flutter 3.24.5 details with the current four-part monorepo, Flutter 3.38.10, backend health/seed, and current limits (no login, no business API, no Hive sync).
+- A Python path check confirmed every path named in the revised memory exists and no old `~/flutter` or `3.24.5` reference remains. `/usr/bin/git diff --check` exited 0.

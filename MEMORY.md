@@ -1,317 +1,35 @@
-# PROJECT MEMORY - SỔ GIAO HÀNG MOBILE APP
+# Ghi nhớ dự án — Phase 0
 
-## OVERVIEW
-- **Tên ứng dụng**: Sổ Giao Hàng (package `so_giao_hang`, định danh `com.tvkhieu98.sogiaohang`)
-- **Lưu ý thương hiệu**: tên trung tính, không đưa tên, logo, dữ liệu của khách hàng vào code
-- **Nền tảng**: Flutter (iOS, Android)
-- **Ngôn ngữ**: Dart (SDK >=3.5.0), Flutter 3.24.5 tại `~/flutter`
-- **Version**: 1.0.0+1
-- **Mục đích**: Ứng dụng quản lý đơn hàng giao đồ cúng cho nhân viên giao hàng
-- **Tác giả**: © 2026 tvkhieu98
+## Cấu trúc hiện tại
 
----
+| Đường dẫn | Vai trò |
+|---|---|
+| `apps/mobile/` | App nhân viên Flutter, Android và mã iOS cũ; applicationId `com.tvkhieu98.sogiaohang`, tên hiển thị Sổ Giao Hàng |
+| `apps/admin/` | Trang quản lý Flutter Web hiện chỉ hiển thị trạng thái kết nối |
+| `packages/core/` | `ApiConfig`, `HealthClient` và `ConnectionStatusView` dùng chung |
+| `backend/` | NestJS 12, Prisma 7.10.1, PostgreSQL 18 qua Docker Compose |
+| `specs/001-monorepo-foundation/` | Spec Kit, quickstart và kết quả kiểm chứng Phase 0 |
 
-## ARCHITECTURE PATTERN
-**MVVM (Model-View-ViewModel)** với cấu trúc 3 lớp:
+Ba gói Dart dùng pub workspace ở `pubspec.yaml` gốc và cùng `pubspec.lock`. Công cụ được chốt trong `.tool-versions`: Node 24.18.0 và Flutter 3.38.10 tại `$HOME/flutter-3.38.10`.
 
-```
-lib/
-├── core/              # Shared utilities, constants, theme
-├── data/              # Models, repositories, local database
-├── presentation/      # Screens, viewmodels, widgets
-└── main.dart          # Entry point
-```
+## Luồng hiện có
 
----
+Backend có `GET /health` trả trạng thái, phiên bản và tình trạng cơ sở dữ liệu. Seed trong `backend/src/seed/seed.ts` tạo hai người dùng giả qua `make seed`, chạy lặp không tạo trùng và chặn `APP_ENV=production`. Chưa có đăng nhập hoặc API nghiệp vụ.
 
-## STATE MANAGEMENT
-- **Provider** (ChangeNotifierProvider)
-- **BaseViewModel**: Abstract class cung cấp state management cơ bản (idle, loading, success, error)
-- 2 ViewModels chính:
-  - `DeliveryViewModel`: Quản lý đơn hàng
-  - `IncomeViewModel`: Quản lý thu nhập
+Admin và màn hình kiểm tra kết nối của mobile gọi `/health` qua package core. Địa chỉ API lấy từ `--dart-define=API_BASE_URL=...`; admin dùng cổng web 8090 trong hướng dẫn, mobile trên Android Emulator dùng địa chỉ host `10.0.2.2:3000`.
 
----
+App nhân viên vẫn giữ các màn hình giao hàng, thu nhập và thêm đơn từ trước Phase 0. Dữ liệu của các màn hình đó nằm cục bộ trong Hive qua `apps/mobile/lib/data/local/database_service.dart`; backend Phase 0 chưa nhận hoặc đồng bộ dữ liệu nghiệp vụ. Các lớp hiện hữu gồm model và repository ở `apps/mobile/lib/data/`, màn hình và viewmodel ở `apps/mobile/lib/presentation/`, cùng tiện ích và theme ở `apps/mobile/lib/core/`. Các adapter `*.g.dart` vẫn được theo dõi trong git.
 
-## DATABASE
-- **Hive** (NoSQL local database)
-- **10 boxes** (tables):
-  1. `orders` - Đơn hàng
-  2. `deliveries` - Bản ghi giao hàng
-  3. `roles` - Vai trò (Staff, Manager)
-  4. `users` - Người dùng
-  5. `customers` - Khách hàng
-  6. `ceremony_items` - Vật phẩm cúng
-  7. `ceremony_templates` - Mẫu cúng
-  8. `ceremony_template_items` - Vật phẩm trong mẫu
-  9. `order_items` - Vật phẩm trong đơn
-  10. `settings` - Cài đặt
+## Chạy và kiểm chứng
 
-- **Singleton pattern**: `DatabaseService.instance`
-- **Type IDs**: 0-8 cho các models
+- `make up`, `make down`, `make seed`: chạy backend và dữ liệu mẫu; cấu hình cục bộ trong `backend/.env`, sao chép từ `.env.example`.
+- `make test-backend`: tạo PostgreSQL test, áp migration, chạy Jest, rồi dừng container test.
+- `make check`: Gitleaks quét lịch sử git; Flutter analyze và test cho mobile, admin, core; lint, build và test backend. Warning của analyzer làm check fail, info được bỏ qua.
+- `scripts/test-startup.sh`: kiểm tra khởi động và lỗi cấu hình/migration/cổng.
+- `scripts/test-check.sh`: cố ý làm fail test ở từng phần rồi xóa probe.
 
----
+Lệnh chi tiết để bắt đầu từ một bản clone nằm trong [README.md](README.md). Kết quả và giới hạn kiểm chứng nằm trong [verification.md](specs/001-monorepo-foundation/verification.md).
 
-## MODELS (9 models với Hive adapters)
+## Chưa có trong Phase 0
 
-### Core Models:
-1. **OrderModel** (typeId: 0)
-   - FK: customerId, ceremonyTemplateId
-   - Fields: ceremonyDate, ceremonyTime, ceremonyAddress, totalPrice, discount, deposit, remaining, status
-   - Snapshot pattern: snapshotCustomerName, snapshotPhoneNumber, snapshotTemplateName
-   - Status: pending, confirmed, delivered, cancelled
-
-2. **DeliveryModel** (typeId: 1)
-   - Bản ghi giao hàng để tính thu nhập
-
-3. **CustomerModel** (typeId: 4)
-   - Thông tin khách hàng
-
-4. **UserModel** (typeId: 3)
-   - Nhân viên/người dùng
-
-5. **RoleModel** (typeId: 2)
-   - Vai trò: Staff, Manager
-
-### Ceremony Models:
-6. **CeremonyItemModel** (typeId: 5)
-7. **CeremonyTemplateModel** (typeId: 6)
-8. **CeremonyTemplateItemModel** (typeId: 7)
-
-### Junction Model:
-9. **OrderItemModel** (typeId: 8)
-
----
-
-## REPOSITORIES (8 repositories)
-- `OrderRepository` - CRUD orders, createOrderFromText()
-- `DeliveryRepository` - Deliveries, income calculations
-- `CustomerRepository` - Customer management
-- `UserRepository` - User management
-- `RoleRepository` - Role management
-- `CeremonyItemRepository` - Ceremony items
-- `CeremonyTemplateRepository` - Ceremony templates
-- `OrderItemRepository` - Order items
-
----
-
-## SCREENS (4 màn hình chính)
-
-### 1. HomeScreen
-- Bottom navigation với 3 tabs
-- Dùng IndexedStack để giữ state các screens
-
-### 2. DeliveryScreen (V2)
-- Hiển thị đơn hàng theo ngày
-- Calendar picker để chọn ngày
-- Parse text order từ Zalo/Excel
-- CRUD orders
-- Mark as delivered
-
-### 3. IncomeScreen
-- Xem thu nhập theo tháng/ngày
-- Calendar hiển thị ngày làm việc
-- Income breakdown: order fee, distance fee, tip
-- Year/month selector
-
-### 4. AddScreen
-- Thêm đơn hàng mới
-- Parse raw text input
-
----
-
-## TEXT PARSER (OrderTextParser)
-**Tính năng đặc biệt**: Parse đơn hàng từ tin nhắn Zalo hoặc Excel
-
-### 3 formats hỗ trợ:
-1. **Format 1 - Zalo-style**: Có labels (Name:, MC:, Date:, Time:, Add:, SĐT:, Note:, Giá:)
-2. **Format 2 - Excel với STT**: Tab-separated, bắt đầu bằng số thứ tự
-3. **Format 3 - Excel không STT**: Tab-separated, bắt đầu bằng mã nhân viên
-
-### Parse được:
-- Customer name (clean suffixes: mctg, nĐT, etc.)
-- Phone numbers (format: "0900000001 - 0900000002")
-- Ceremony date (dd/mm/yyyy)
-- Ceremony time (format: "9:00 A.M")
-- Address
-- Package name (Gói 1, Gói 2, etc.)
-- Total price (parse từ "3.965.000" → 3965000)
-- Deposit (parse từ "đã cọc 500k" → 500000)
-- Gifts (extract từ "tặng 2 tháp sen vàng")
-- Notes
-
----
-
-## THEME & STYLING
-- **Material 3** design
-- **Primary color**: Dark Blue (AppColors.darkBlue)
-- **Background**: Light Blue
-- **Theme files**:
-  - `app_theme.dart` - ThemeData configuration
-  - `design_tokens.dart` - Design system tokens
-  - `colors.dart` - Color constants
-  - `dimensions.dart` - Spacing, sizing, font sizes
-
----
-
-## WIDGETS (Reusable components)
-- `AppFooter` - Bottom navigation bar
-- `AppHeader` - Custom app header
-- `OrderCardV2` - Card hiển thị đơn hàng
-- `SectionCard` - Card section wrapper
-- `StatusBadge` - Badge hiển thị trạng thái
-
----
-
-## KEY DEPENDENCIES
-```yaml
-dependencies:
-  hive: ^2.2.3                    # Local database
-  hive_flutter: ^1.1.0            # Hive Flutter integration
-  provider: ^6.1.5+1              # State management
-  intl: ^0.19.0                   # Internationalization
-  url_launcher: ^6.2.4            # Open URLs
-  path_provider: ^2.1.5           # File paths
-  table_calendar: ^3.2.0          # Calendar widget
-
-dev_dependencies:
-  hive_generator: ^2.0.1          # Generate Hive adapters
-  build_runner: ^2.4.13           # Code generation
-```
-
----
-
-## NAVIGATION FLOW
-```
-main.dart
-  └─ SoGiaoHangApp (MultiProvider)
-      └─ HomeScreen (Bottom Navigation)
-          ├─ Tab 0: DeliveryScreenV2
-          ├─ Tab 1: IncomeScreen
-          └─ Tab 2: AddScreen
-```
-
----
-
-## IMPORTANT CONVENTIONS
-
-### Code Style:
-- Comments chi tiết bằng tiếng Việt và English
-- File headers với purpose description
-- ViewModel setters: setLoading(), setSuccess(), setError()
-- ID generation: timestamp-based với optional prefix
-
-### Data Flow:
-```
-Screen → ViewModel → Repository → DatabaseService → Hive Box
-```
-
-### Vietnamese Context:
-- Currency: VND (₫)
-- Date format: dd/mm/yyyy
-- Time format: 12-hour với A.M/P.M
-- Language: Vietnamese UI strings
-
----
-
-## KEY FEATURES
-
-### 1. Order Management
-- Tạo đơn từ text paste (Zalo/Excel)
-- Xem đơn theo ngày
-- Mark delivered
-- Edit/Delete orders (long-press → Chỉnh sửa)
-- START/END delivery session buttons
-
-### 2. Income Tracking
-- Tính thu nhập theo tháng
-- Daily breakdown
-- Calendar view với working dates
-- Multiple fee types (order, distance, tips)
-
-### 3. Offline-First
-- Toàn bộ data lưu local qua Hive
-- Không cần internet
-- Fast performance
-
-### 4. Delivery Workflow
-- **START**: `DeliveryViewModel.startDeliveries()` tạo bản ghi giao hàng cho đơn chờ, chuyển đơn sang confirmed
-- **HOÀN THÀNH ĐƠN**: bắt buộc nhập km, gọi `DeliveryViewModel.completeDelivery()`, ghi thu nhập và chuyển đơn sang delivered
-- **END**: không tự hoàn thành đơn, chỉ báo còn bao nhiêu đơn cần nhập km và tip
-- Ảnh trước/giữa/sau vẫn là giả lập, chưa lưu ảnh thật
-
----
-
-## FEE CALCULATION (CENTRALIZED)
-
-### FeeCalculator (`lib/core/utils/fee_calculator.dart`)
-**SINGLE SOURCE OF TRUTH** - All fee calculations use this class.
-
-#### Business Rules:
-- **First order of day**: 120,000 VND
-- **Subsequent orders**: 100,000 VND
-- **Free distance**: 15 km
-- **Distance fee**: 5,000 VND/km (after free distance)
-
-#### Usage:
-```dart
-FeeCalculator.calculateOrderFee(orderSequence);
-FeeCalculator.calculateDistanceFee(distanceKm);
-FeeCalculator.calculateTotalIncome(orderSequence: 1, distanceKm: 20, tip: 50000);
-FeeCalculator.formatCurrency(120000); // "120.000đ"
-```
-
-#### Files Updated to Use FeeCalculator:
-- `delivery_repository.dart` - Delegates to FeeCalculator
-- `delivery_model.dart` - Constructor uses FeeCalculator
-- `detail_delivery_screen.dart` - Uses FeeCalculator for all pricing
-- `IncomeCalculator` - Now delegates to FeeCalculator (backward compat)
-
----
-
-## DELIVERY WORKFLOW DETAILS
-
-- Tiền đơn tính lúc hoàn thành theo `getNextOrderSequence()`: số đơn đã hoàn thành trong ngày + 1, nên đơn hủy không chiếm mức 120k của đơn đầu.
-- Hoàn thành lại một đơn đã xong thì giữ nguyên bản ghi cũ, không tính tiền hai lần.
-- App chỉ có một người dùng: `DatabaseService.defaultUserId`.
-- Tab Thu nhập tải lại mỗi lần mở (`IncomeViewModel.refresh()`).
-
----
-
-## EDIT ORDER FEATURE
-
-### Edit Order Dialog (`lib/presentation/screens/delivery/widgets/edit_order_dialog.dart`)
-- Pre-fills all order fields
-- Edit: customer name, phone, date, time, address, package, notes, deposit, total
-- Mở bằng nhấn giữ thẻ đơn
-- Status selector chips: Pending/Confirmed/Cancelled. "Đã giao" chỉ đạt được qua HOÀN THÀNH ĐƠN; đơn đã giao ẩn phần chọn trạng thái
-- Saves via `DeliveryViewModel.updateOrder()`
-
----
-
-## GENERATED FILES
-- `*.g.dart` files - Generated by hive_generator
-- Run code generation: `flutter pub run build_runner build`
-
----
-
-## ASSETS
-- Hiện không có asset. Icon app vẫn là icon Flutter mặc định.
-
----
-
-## PLATFORM SUPPORT
-- iOS (ios/)
-- Android (android/)
-- Portrait orientation only
-
----
-
-## LAST UPDATED
-- Date: November 6, 2026
-- Version: 1.0.0+1
-- Changes:
-  - Đổi tên app, gỡ logo và dữ liệu mẫu của khách
-  - Nối luồng START, HOÀN THÀNH ĐƠN, END vào bảng deliveries
-  - Sửa sắp xếp giờ, thêm nút Lưu đơn ở tab Thêm, nối nút gọi khách và sửa đơn
-  - Thêm test cho luồng giao hàng, FeeCalculator, PhoneLauncher
+Đăng nhập, phân quyền cho API nghiệp vụ, đồng bộ dữ liệu Hive với backend, và triển khai lên VM chưa được làm. iOS chưa được build lại trên máy phát triển này vì thiếu Xcode.

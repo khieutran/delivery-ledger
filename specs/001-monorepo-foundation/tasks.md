@@ -161,7 +161,7 @@ Test của story này là bộ test sẵn có của app: phải pass trước kh
 ## Phase 8: Polish
 
 - [x] T055 [P] Viết lại `README.md` với hướng dẫn cài và chạy từ đầu theo FR-015
-- [ ] T056 [P] Cập nhật `MEMORY.md` theo cấu trúc mới và đường dẫn mới
+- [x] T056 [P] Cập nhật `MEMORY.md` theo cấu trúc mới và đường dẫn mới
 - [ ] T057 Làm theo `README.md` trên bản clone sạch của repo, đo thời gian theo SC-001, ghi vào `specs/001-monorepo-foundation/verification.md`
 - [ ] T058 Chạy toàn bộ `quickstart.md`, xác nhận 5 cổng chất lượng trong bộ quy chuẩn và trình chủ dự án duyệt
 
