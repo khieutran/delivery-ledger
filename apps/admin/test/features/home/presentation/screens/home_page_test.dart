@@ -10,6 +10,7 @@ void main() {
         home: HomePage(
           check: () async => const HealthResult(HealthState.connected, version: '0.1.0'),
           userName: 'Quản Lý Mẫu',
+          onProfile: () {},
           onLogout: () {},
         ),
       ),

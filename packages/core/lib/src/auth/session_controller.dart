@@ -69,6 +69,30 @@ class SessionController extends ChangeNotifier {
     await _clear(SignedOutReason.none);
   }
 
+  /// Ném [ApiException] hoặc [ConnectionException] để màn hình hiện lỗi.
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    final token = _token;
+    final user = _user;
+    if (token == null || user == null) return;
+
+    await _api.request(
+      'POST',
+      '/me/password',
+      token: token,
+      body: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    );
+
+    final updated = AuthUser(
+      id: user.id,
+      fullName: user.fullName,
+      phone: user.phone,
+      role: user.role,
+      mustChangePassword: false,
+    );
+    await _store.write(StoredSession(token: token, user: updated));
+    _setUser(updated);
+  }
+
   /// Lỗi mạng giữ nguyên phiên; 401 đưa về màn hình đăng nhập.
   Future<void> refresh() async {
     final token = _token;

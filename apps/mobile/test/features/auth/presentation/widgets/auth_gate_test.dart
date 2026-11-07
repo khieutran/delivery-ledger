@@ -31,6 +31,13 @@ class FakeApi implements ApiClient {
   }
 }
 
+class TemporaryApi extends FakeApi {
+  @override
+  Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
+    return {...courier.toJson(), 'isActive': true, 'mustChangePassword': true};
+  }
+}
+
 Widget gate(SessionController controller) {
   return MaterialApp(
     home: AuthGate(controller: controller, child: const Text('màn hình làm việc')),
@@ -44,6 +51,19 @@ void main() {
     await tester.pumpWidget(gate(controller));
     await tester.pump();
     expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text('màn hình làm việc'), findsNothing);
+  });
+
+  testWidgets('còn mật khẩu tạm thì chưa vào được màn hình làm việc', (tester) async {
+    final controller = SessionController(
+      api: TemporaryApi(),
+      store: FakeStore(const StoredSession(token: 't', user: courier)),
+      app: 'COURIER_APP',
+    );
+    await controller.start();
+    await tester.pumpWidget(gate(controller));
+    await tester.pump();
+    expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.text('màn hình làm việc'), findsNothing);
   });
 

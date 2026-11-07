@@ -32,6 +32,13 @@ class FakeApi implements ApiClient {
   }
 }
 
+class TemporaryApi extends FakeApi {
+  @override
+  Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
+    return {...admin.toJson(), 'isActive': true, 'mustChangePassword': true};
+  }
+}
+
 Future<HealthResult> healthy() async => const HealthResult(HealthState.connected, version: '0.1.0');
 
 void main() {
@@ -41,6 +48,19 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
     await tester.pump();
     expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(ConnectionStatusView), findsNothing);
+  });
+
+  testWidgets('còn mật khẩu tạm thì chỉ thấy màn hình đổi mật khẩu', (tester) async {
+    final controller = SessionController(
+      api: TemporaryApi(),
+      store: FakeStore(const StoredSession(token: 't', user: admin)),
+      app: 'ADMIN_WEB',
+    );
+    await controller.start();
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
+    await tester.pump();
+    expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
   });
 

@@ -105,3 +105,10 @@ Applied `docs/structure-standard.md` before T045. Moves and deletions only, no b
 - `backend/test/route-permissions.e2e-spec.ts` failed only on CI with an empty error: CI has no `backend/.env`, so `PORT` was missing, `validateEnv` refused to start, and `logger: false` hid the reason.
 - RED, reproduced locally by removing `backend/.env`: `make test-backend` failed with the same `Route scan exited 1`.
 - GREEN: the test now passes `PORT` and uses `abortOnError: false` so a startup error appears in the failure. 82/82 with and without `backend/.env`.
+
+## T045–T053 — US4 profile and password
+
+- RED: `make test-backend` — 3 suites failed, 11 of 95 tests. core, admin, mobile `flutter test` — each exit 1.
+- GREEN: backend 95/95. Temporary passwords are blocked by the guard; checked in `backend/src/auth/auth.guard.spec.ts`, and with real routes in US3.
+- Found while building: a pushed screen stayed on top of the gate when the session ended, so a locked user would not be removed. Test `packages/core/test/auth/session_gate_test.dart` failed first; `SessionGate` now closes pushed screens on sign-out.
+- Mobile header: the logout button from US1 is replaced by a profile button; logout now lives in the profile screen. Its test moved to `apps/mobile/test/profile_entry_test.dart`.

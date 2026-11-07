@@ -76,9 +76,9 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Đăng xuất',
-                icon: const Icon(Icons.logout),
-                onPressed: () => context.read<SessionController>().logout(),
+                tooltip: 'Hồ sơ',
+                icon: const Icon(Icons.person_outline),
+                onPressed: _showProfile,
               ),
               const Expanded(
                 child: Text(
@@ -294,6 +294,14 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
         ),
       );
     }
+  }
+
+  void _showProfile() {
+    final session = context.read<SessionController>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ProfileScreen(controller: session)),
+    );
   }
 
   void _showConnectionCheck() {

@@ -2,7 +2,7 @@ import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/com
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../common/api-error';
 import type { User } from '../generated/prisma/client';
-import { PERMISSION_KEY, type Permission } from './decorators';
+import { ALLOW_TEMPORARY_PASSWORD_KEY, PERMISSION_KEY, type Permission } from './decorators';
 import { SessionService } from './session.service';
 
 export interface AuthenticatedRequest {
@@ -23,10 +23,8 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const permission = this.reflector.getAllAndOverride<Permission | undefined>(PERMISSION_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const targets = [context.getHandler(), context.getClass()];
+    const permission = this.reflector.getAllAndOverride<Permission | undefined>(PERMISSION_KEY, targets);
     if (!permission) throw forbidden();
     if (permission.type === 'public') return true;
 
@@ -41,6 +39,11 @@ export class AuthGuard implements CanActivate {
     request.sessionToken = token;
 
     if (permission.type === 'roles' && !permission.roles.includes(session.user.role)) throw forbidden();
+
+    const allowsTemporary = this.reflector.getAllAndOverride<boolean>(ALLOW_TEMPORARY_PASSWORD_KEY, targets);
+    if (session.user.mustChangePassword && !allowsTemporary) {
+      throw new ApiError(403, 'PASSWORD_CHANGE_REQUIRED', 'Bạn cần đổi mật khẩu trước khi tiếp tục');
+    }
     return true;
   }
 }

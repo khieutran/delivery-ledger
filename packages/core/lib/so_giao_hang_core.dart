@@ -1,7 +1,9 @@
 /// Logic và giao diện dùng chung cho các ứng dụng Sổ Giao Hàng.
 library;
 
+export 'src/auth/change_password_screen.dart';
 export 'src/auth/login_screen.dart';
+export 'src/auth/profile_view.dart';
 export 'src/auth/session_controller.dart';
 export 'src/auth/session_gate.dart';
 export 'src/auth/session_store.dart';

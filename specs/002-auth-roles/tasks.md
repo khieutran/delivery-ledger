@@ -114,18 +114,18 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T045 [US4] Viết test `POST /me/password`: sai mật khẩu hiện tại, mật khẩu yếu, trùng cũ, trùng số điện thoại; thành công thu hồi phiên khác nhưng giữ phiên hiện tại, xóa cờ mật khẩu tạm, ghi nhật ký `PASSWORD_CHANGED`, trong `backend/test/me.e2e-spec.ts`
-- [ ] T046 [US4] Viết test mật khẩu tạm: chỉ `/me`, `/me/password`, `/auth/logout` được dùng, chức năng khác trả `PASSWORD_CHANGE_REQUIRED`, trong `backend/test/temporary-password.e2e-spec.ts`
-- [ ] T047 [P] [US4] Viết widget test `ChangePasswordScreen` và `ProfileView` trong `packages/core/test/auth/change_password_screen_test.dart` và `packages/core/test/auth/profile_view_test.dart`
-- [ ] T048 [P] [US4] Viết widget test cổng đăng nhập chuyển sang đổi mật khẩu khi `mustChangePassword` trong `apps/admin/test/features/auth/presentation/widgets/auth_gate_test.dart` và `apps/mobile/test/features/auth/presentation/widgets/auth_gate_test.dart`
-- [ ] T049 [P] [US4] Viết widget test mở hồ sơ từ màn hình giao hàng trong `apps/mobile/test/profile_entry_test.dart`
+- [x] T045 [US4] Viết test `POST /me/password`: sai mật khẩu hiện tại, mật khẩu yếu, trùng cũ, trùng số điện thoại; thành công thu hồi phiên khác nhưng giữ phiên hiện tại, xóa cờ mật khẩu tạm, ghi nhật ký `PASSWORD_CHANGED`, trong `backend/test/me.e2e-spec.ts`
+- [x] T046 [US4] Viết test mật khẩu tạm: chỉ `/me`, `/me/password`, `/auth/logout` được dùng, chức năng khác trả `PASSWORD_CHANGE_REQUIRED`, trong `backend/test/temporary-password.e2e-spec.ts`
+- [x] T047 [P] [US4] Viết widget test `ChangePasswordScreen` và `ProfileView` trong `packages/core/test/auth/change_password_screen_test.dart` và `packages/core/test/auth/profile_view_test.dart`
+- [x] T048 [P] [US4] Viết widget test cổng đăng nhập chuyển sang đổi mật khẩu khi `mustChangePassword` trong `apps/admin/test/features/auth/presentation/widgets/auth_gate_test.dart` và `apps/mobile/test/features/auth/presentation/widgets/auth_gate_test.dart`
+- [x] T049 [P] [US4] Viết widget test mở hồ sơ từ màn hình giao hàng trong `apps/mobile/test/profile_entry_test.dart`
 
 ### Implementation
 
-- [ ] T050 [US4] Thêm `@AllowTemporaryPassword` và kiểm tra trong guard, cho `/auth/logout`, `/me`, `/me/password`, trong `backend/src/auth/auth.guard.ts`
-- [ ] T051 [US4] Thêm `POST /me/password` vào `MeController` và viết `MeService` trong `backend/src/users/`, ghi nhật ký `PASSWORD_CHANGED`
-- [ ] T052 [US4] Viết `ChangePasswordScreen` và `ProfileView` trong `packages/core/lib/src/auth/`
-- [ ] T053 [US4] Nối đổi mật khẩu bắt buộc và hồ sơ vào `apps/admin/lib/features/auth/presentation/widgets/auth_gate.dart`, `apps/admin/lib/features/home/presentation/screens/home_page.dart`, `apps/mobile/lib/features/auth/presentation/widgets/auth_gate.dart`, và thêm nút hồ sơ ở phần đầu `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart`
+- [x] T050 [US4] Thêm `@AllowTemporaryPassword` và kiểm tra trong guard, cho `/auth/logout`, `/me`, `/me/password`, trong `backend/src/auth/auth.guard.ts`
+- [x] T051 [US4] Thêm `POST /me/password` vào `MeController` và viết `MeService` trong `backend/src/users/`, ghi nhật ký `PASSWORD_CHANGED`
+- [x] T052 [US4] Viết `ChangePasswordScreen` và `ProfileView` trong `packages/core/lib/src/auth/`
+- [x] T053 [US4] Nối đổi mật khẩu bắt buộc và hồ sơ vào `apps/admin/lib/features/auth/presentation/widgets/auth_gate.dart`, `apps/admin/lib/features/home/presentation/screens/home_page.dart`, `apps/mobile/lib/features/auth/presentation/widgets/auth_gate.dart`, và thêm nút hồ sơ ở phần đầu `apps/mobile/lib/presentation/screens/delivery/delivery_screen_v2.dart`
 
 ---
 

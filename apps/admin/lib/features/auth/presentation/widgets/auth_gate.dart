@@ -14,9 +14,12 @@ class AuthGate extends StatelessWidget {
     return SessionGate(
       controller: controller,
       title: 'Sổ Giao Hàng',
-      signedIn: (_) => HomePage(
+      signedIn: (context) => HomePage(
         check: check,
         userName: controller.user?.fullName ?? '',
+        onProfile: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: controller)),
+        ),
         onLogout: controller.logout,
       ),
     );

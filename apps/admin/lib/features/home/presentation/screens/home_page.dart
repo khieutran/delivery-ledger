@@ -7,11 +7,13 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.check,
     required this.userName,
+    required this.onProfile,
     required this.onLogout,
   });
 
   final HealthCheck check;
   final String userName;
+  final VoidCallback onProfile;
   final VoidCallback onLogout;
 
   @override
@@ -21,6 +23,11 @@ class HomePage extends StatelessWidget {
         title: const Text('Sổ Giao Hàng'),
         actions: [
           Center(child: Text(userName)),
+          IconButton(
+            tooltip: 'Hồ sơ',
+            icon: const Icon(Icons.person_outline),
+            onPressed: onProfile,
+          ),
           IconButton(
             tooltip: 'Đăng xuất',
             icon: const Icon(Icons.logout),
