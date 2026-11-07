@@ -247,3 +247,36 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 - SC-001, measured from `cp backend/.env.example backend/.env` through `make up`, `/health`, and `make seed`: **23 seconds**, below 10 minutes. `make up` exited 0; `curl -fsS http://localhost:3000/health` returned `{"status":"ok","version":"0.1.0","database":"up"}`; `make seed` exited 0 and the PostgreSQL `users` count was 2. Compose project name was set to `phase0_t057b` to isolate the temporary clone; host port stayed 3000. Docker image layers were cached on this machine, so this time is not a cold-download measurement.
 - The initial README admin command (`flutter run -d chrome --web-port=8090`) failed with Flutter `AppConnectionException` while connecting its debug service. `flutter run -d web-server --web-port=8090 --dart-define=API_BASE_URL=http://localhost:3000` served HTTP 200. Chrome via Playwright showed “Đã kết nối máy chủ” and version 0.1.0. README was corrected to the verified command, and the clean clone was fast-forwarded to that commit; `make seed`, `/health`, admin HTTP 200 and `git status --short` were rechecked there with no tracked changes.
 - Pixel_6 booted with the required `-no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu host` command. `flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:3000` exited 0 (Gradle 66.0 s). `adb -s emulator-5554 install -r ...` succeeded, and `am start` opened `com.tvkhieu98.sogiaohang/.MainActivity`. Android showed “System UI isn't responding”; a screenshot located “Wait”, which was selected. `mCurrentFocus` was then the project app before every app tap and screenshot. The app's connection screen showed “Đã kết nối máy chủ” and version 0.1.0.
+
+## T058 — full quickstart rerun, review pending
+
+All commands below ran on the isolated clean clone `phase0_t057b` unless noted. The clone's tracked worktree was clean after probes and shutdown. `/tmp/phase0-t058-*.log` and screenshots hold local run artifacts, not committed data.
+
+| # | Actual command/action | Actual result |
+|---|---|---|
+| 1 | `cp backend/.env.example backend/.env; COMPOSE_PROJECT_NAME=phase0_t057b make up; curl -fsS http://localhost:3000/health` | Exit 0; HTTP 200, `status: ok`, `database: up`, version 0.1.0. First startup used a new isolated Compose volume. |
+| 2 | `docker compose ... stop postgres`, curl `/health`, then `up -d postgres --wait` and curl again | HTTP 503 with `database: down`; after restart HTTP 200 with `database: up`. |
+| 3 | `make down`; temporarily removed `APP_ENV=` from `.env`; `make up`; inspected backend logs; restored `.env` and restarted | `make up` exited 2; backend log named `Missing required environment variable: APP_ENV`; restored stack exited 0. |
+| 4 | `make seed` three times, then PostgreSQL `select count(*) from users` | All three exited 0; count 2. |
+| 5 | `docker compose ... exec -T -e APP_ENV=production backend node dist/seed/seed.js` and count before/after | Exit 1, `Seed is disabled in production`; count stayed 2. |
+| 6 | `make down; make up`; PostgreSQL count and `/health` | Restart exited 0; count remained 2; health HTTP 200. |
+| 7 | `flutter run -d web-server --web-port=8090 --dart-define=API_BASE_URL=http://localhost:3000`; opened in Chrome | HTTP 200 on 8090; browser screenshot showed “Đã kết nối máy chủ” and version 0.1.0. |
+| 8 | `flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:3000`; `adb -s emulator-5554 install -r ...`; `am start`; opened connection screen | APK built and installed; Pixel_6 focus was the project app; screenshot showed connected and version 0.1.0. |
+| 9 | `make down`; reloaded admin and reopened mobile connection screen; pressed retry while down, then `make up` and pressed retry again | Both showed Vietnamese “Mất kết nối tới máy chủ” and retry; both stayed responsive. After backend recovery, both showed connected/version 0.1.0. Mobile focus was checked before every tap and screenshot; tap coordinates came from screenshots. |
+| 10 | `flutter test` in `apps/mobile`; debug APK build; app open on Pixel_6 | 14/14 tests passed; APK built; app displayed its delivery screen. |
+| 11 | `make check`; `bash scripts/test-check.sh`; temporary analyzer warning probe | Clean check exited 0. Four intentional failing tests made check exit 2 and name the correct package; probes were removed. An unused-local warning made check exit 2 with `FAIL mobile`; warning probe was removed. |
+| 12 | Gitleaks step of final `make check` | Full reachable history: 29 commits scanned; no leaks found. No allowlist. |
+| 13 | `bash scripts/test-startup.sh` occupied-port scenario | Exit 0; temporary server on port 3000 caused `make up` to report occupied port promptly. The script stopped only its own server. |
+| 14 | `bash scripts/test-startup.sh` invalid-migration scenario | Exit 0; backend container exited nonzero and server accepted no connection. Temporary migration and isolated volume were removed. |
+
+Final source-branch `make check` exited **0 in 54 seconds**: PASS secrets, pub, mobile (14 tests), admin (1), core (16), backend (6 suites, 14 tests), lint and build. `gitleaks git` reported 29 commits scanned, no leaks. `bash scripts/test-startup.sh` exited 0. The Pixel_6 emulator was shut down with `adb -s emulator-5554 emu kill`, then `make down` ran; `adb -s emulator-5554 get-state` subsequently reported device not found. Only project-owned processes were stopped.
+
+### Constitution quality gates at T058
+
+1. **Static analysis:** met locally. `make check` ran `flutter analyze --no-fatal-infos` in mobile, admin, core; all passed. An injected warning failed the check, while info messages were allowed.
+2. **Tests:** met locally. Mobile 14, admin 1, core 16, backend 14 passed. Phase 0 has no login or financial backend API; their later-phase role and money cases are outside this phase.
+3. **Acceptance and device:** all 14 quickstart scenarios were exercised. Pixel_6 app and Chrome admin were observed. T049 measured connection/disconnection timing; T058 reconfirmed both states without a new precise latency measurement.
+4. **Documentation:** **not yet confirmed**. `README.md` and `MEMORY.md` now match the verified startup paths, but `plan.md` still describes `backend/prisma/` as containing `seed`; the source is `backend/src/seed/seed.ts` as required by the later review and corrected in `tasks.md`. The user instructed us to stop and report document inconsistencies rather than change them without review.
+5. **Owner approval:** pending. No merge or push was performed.
+
+T058 remains unchecked because gates 4 and 5 are pending review. CI workflow has not run on GitHub.
