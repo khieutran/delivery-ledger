@@ -1,24 +1,8 @@
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
-import { ApiError } from '../common/api-error';
-import type { client_app } from '../generated/prisma/client';
 import type { AuthenticatedRequest } from './auth.guard';
 import { AuthService } from './auth.service';
 import { AllowTemporaryPassword, Authenticated, Public } from './decorators';
-
-interface LoginBody {
-  phone: string;
-  password: string;
-  app: client_app;
-}
-
-function parseLoginBody(body: unknown): LoginBody {
-  const { phone, password, app } = (body ?? {}) as Record<string, unknown>;
-  const validApp = app === 'ADMIN_WEB' || app === 'COURIER_APP';
-  if (typeof phone !== 'string' || !phone || typeof password !== 'string' || !password || !validApp) {
-    throw new ApiError(400, 'VALIDATION_ERROR', 'Dữ liệu đăng nhập không hợp lệ');
-  }
-  return { phone, password, app };
-}
+import { parseLoginDto } from './dto/login.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -28,7 +12,7 @@ export class AuthController {
   @HttpCode(200)
   @Post('login')
   login(@Body() body: unknown) {
-    const { phone, password, app } = parseLoginBody(body);
+    const { phone, password, app } = parseLoginDto(body);
     return this.auth.login(phone, password, app);
   }
 

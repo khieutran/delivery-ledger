@@ -4,11 +4,11 @@ import { AuthModule } from './auth/auth.module';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
-import { MeModule } from './me/me.module';
+import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, MeModule],
+  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule {}

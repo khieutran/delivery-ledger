@@ -4,9 +4,9 @@ import { ApiError } from '../common/api-error';
 import type { client_app, user_role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityLogService } from '../security-log/security-log.service';
+import { toUserResponse, type UserResponse } from '../users/dto/user-response.dto';
 import { hashPassword, verifyPassword } from './password';
 import { SessionService } from './session.service';
-import { toUserResponse, type UserResponse } from './user-response';
 import { normalizePhone } from './validation';
 
 const MAX_FAILED_LOGINS = 5;
