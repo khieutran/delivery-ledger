@@ -32,3 +32,7 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 ## T006 — compiled SessionService integration tests (RED)
 
 - `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/session-service.e2e-spec.ts` — exit 1; 5/5 tests failed. The child Node process reported `Cannot find module './dist/auth/session.service.js'`. The tests invoke compiled code in a separate process against the isolated PostgreSQL test database and cover SHA-256-only token storage, both inactivity limits, lookup refresh, one-session revocation, and revoking all except a current token. No SessionService implementation existed.
+
+## T007 — compiled security log tests (RED)
+
+- `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/security-log.e2e-spec.ts` — exit 1; 2/2 tests failed because the child process could not load missing `./dist/security-log/security-log.service.js`. The tests use PostgreSQL and assert event type, actor, target, timestamp, no secret-bearing columns, and null target for an unknown login. No log implementation existed.
