@@ -119,3 +119,17 @@ Applied `docs/structure-standard.md` before T045. Moves and deletions only, no b
 - GREEN: backend 138/138, core 54, admin 11, mobile 20; analyze has no errors or warnings; lint clean.
 - `permission-matrix.e2e-spec.ts` now covers every route in FR-010, and `temporary-password.e2e-spec.ts` checks `PASSWORD_CHANGE_REQUIRED` on a real route.
 - `StaffFormDialog` is a separate widget in `features/staff/presentation/widgets/` to keep `staff_page.dart` under the size limit.
+
+## T063–T066 — real runs for US3, US4
+
+Admin was a release web build in Chrome on port 8090. Mobile was `Pixel_6`, cold boot, focus checked before each action.
+
+- Scenario 9: admin created `Nhân Viên Mới` on the staff page; the temporary password appeared once. Mobile sign-in with it opened the forced password screen, which also survived leaving and reopening the app. After the change the app reached the delivery screen and `mustChangePassword` was false.
+- Scenario 10: locking the account through the API signed the app out 9.3 s later, with `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại`. The wait depends on the 60 s check, so it can be up to 60 s; a resume checks at once. Locked login returned 401.
+- Scenario 11: after unlock the same account signed in again on the app.
+- Scenario 12: reset revoked the old session (401), the old password failed (401), the temporary password worked (200).
+- Scenario 13: with the backend down for 75 s the app stayed signed in on the delivery screen.
+- Scenario 14: `make reset-admin-password PHONE=0900000001` printed a temporary password, revoked the session, and required a change. Without `PHONE` it prints usage and fails. The sample password was restored afterwards.
+- Scenario 15: the sample, new, and temporary passwords were not found in a `pg_dump` or in the backend log. The log covers the container started after scenario 13, not earlier ones. Session tokens appear only as hashes. `security_events` had 31 rows of the expected types.
+- SC-006 was not timed cleanly because the emulator boot fell in between; the steps in the app took about a minute.
+- A stray Back key press left the app during scenario 9. The focus check stopped the script before any tap went elsewhere.

@@ -149,15 +149,15 @@
 - [x] T060 [US3] Viết trang nhân viên trong `apps/admin/lib/features/staff/presentation/screens/staff_page.dart` và nối vào `apps/admin/lib/features/home/presentation/screens/home_page.dart`
 - [x] T061 [US3] Viết `SessionWatcher` trong `packages/core/lib/src/auth/session_watcher.dart` và dùng ở cổng đăng nhập của cả hai ứng dụng
 - [x] T062 [US3] Viết `backend/src/cli/reset-admin-password.ts` và `make reset-admin-password` trong `Makefile`
-- [ ] T063 [US3] Chạy kịch bản 9 đến 14 trong `quickstart.md`, đo SC-004, SC-006, ghi vào `specs/002-auth-roles/verification.md`
+- [x] T063 [US3] Chạy kịch bản 9 đến 14 trong `quickstart.md`, đo SC-004, SC-006, ghi vào `specs/002-auth-roles/verification.md`
 
 ---
 
 ## Phase 7: Polish
 
-- [ ] T064 Bổ sung vào `scripts/test-startup.sh` một kiểm tra `/health` vẫn công khai và `/me` trả 401 khi chạy bằng Docker
-- [ ] T065 [P] Cập nhật `README.md` và `MEMORY.md`: tài khoản mẫu, đăng nhập, quản lý nhân viên, lệnh đặt lại mật khẩu
-- [ ] T066 Chạy kịch bản 15: tìm mật khẩu mẫu và mật khẩu tạm trong dump cơ sở dữ liệu và log backend, ghi vào `specs/002-auth-roles/verification.md`
+- [x] T064 Bổ sung vào `scripts/test-startup.sh` một kiểm tra `/health` vẫn công khai và `/me` trả 401 khi chạy bằng Docker
+- [x] T065 [P] Cập nhật `README.md` và `MEMORY.md`: tài khoản mẫu, đăng nhập, quản lý nhân viên, lệnh đặt lại mật khẩu
+- [x] T066 Chạy kịch bản 15: tìm mật khẩu mẫu và mật khẩu tạm trong dump cơ sở dữ liệu và log backend, ghi vào `specs/002-auth-roles/verification.md`
 - [ ] T067 Chạy `make check`, `bash scripts/test-startup.sh`, `bash scripts/test-check.sh`, toàn bộ `quickstart.md` của Phase 1 và kịch bản 7, 8, 9 của Phase 0
 - [ ] T068 Đối chiếu 5 cổng chất lượng và trình chủ dự án duyệt
 
