@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:so_giao_hang_admin/features/orders/presentation/screens/orders_page.dart';
+import 'package:so_giao_hang_admin/features/orders/presentation/widgets/order_labels.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
+
+import '../../../../support/fake_orders.dart';
+
+void main() {
+  late FakeOrders orders;
+
+  Future<void> show(WidgetTester tester, {Size size = const Size(1280, 900), double textScale = 1}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: Scaffold(
+              body: OrdersPage(repository: orders, onImport: () {}, onCreate: () {}, onOpen: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  setUp(() => orders = FakeOrders());
+
+  testWidgets('hiện từng đơn với mã, khách, quận, ngày giờ, giá và trạng thái', (tester) async {
+    await show(tester);
+    expect(find.text('DH000001'), findsOneWidget);
+    expect(find.text('chị Lan'), findsOneWidget);
+    expect(find.text('08/11/2026 09:00'), findsWidgets);
+    expect(find.text('1.990.000đ'), findsOneWidget);
+    expect(find.widgetWithText(OrderStatusChip, 'Hủy'), findsOneWidget);
+    expect(find.widgetWithText(OrderStatusChip, 'Mới'), findsNWidgets(2));
+    expect(find.text('3 đơn'), findsOneWidget);
+  });
+
+  testWidgets('chip quận có số đơn, bấm thì lọc theo quận', (tester) async {
+    await show(tester);
+    expect(find.text('Thủ Đức 2', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Thủ Đức 2', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(orders.filters.last.districts, {'Thủ Đức'});
+    expect(find.text('chị Lan'), findsNothing);
+    expect(find.text('anh Minh'), findsOneWidget);
+  });
+
+  testWidgets('lọc trạng thái và tìm kiếm gửi đúng bộ lọc', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(const Key('status-CANCELLED')));
+    await tester.pumpAndSettle();
+    expect(orders.filters.last.status, 'CANCELLED');
+    await tester.enterText(find.byKey(const Key('orders-search')), 'DH000002');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(orders.filters.last.query, 'DH000002');
+  });
+
+  testWidgets('chọn nhiều đơn thấy số đơn và tổng giá', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(const Key('select-o1')));
+    await tester.tap(find.byKey(const Key('select-o2')));
+    await tester.pump();
+    expect(find.text('Đã chọn 2 đơn'), findsOneWidget);
+    expect(find.text('Tổng 2.989.000đ'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('select-all')));
+    await tester.pump();
+    expect(find.text('Đã chọn 3 đơn'), findsOneWidget);
+  });
+
+  testWidgets('bấm Bỏ chọn thì thanh đơn đang chọn biến mất', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(const Key('select-o1')));
+    await tester.pump();
+    expect(find.byKey(const Key('selection-bar')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('clear-selection')));
+    await tester.pump();
+    expect(find.byKey(const Key('selection-bar')), findsNothing);
+    final box = tester.widget<Checkbox>(find.byKey(const Key('select-o1')));
+    expect(box.value, isFalse);
+  });
+
+  testWidgets('dưới ngày cúng có ngày âm lịch', (tester) async {
+    await show(tester);
+    expect(find.text('30/9 âm'), findsWidgets);
+  });
+
+  List<OrderSummary> many(int count) => [
+    for (var i = 1; i <= count; i++)
+      sampleOrder(id: 'm$i', code: 'DH${i.toString().padLeft(6, '0')}', name: 'khách $i'),
+  ];
+
+  testWidgets('tiêu đề, bộ lọc và nút Tạo đơn nằm cùng một hàng trên màn rộng', (tester) async {
+    await show(tester, size: const Size(2200, 900));
+    final title = tester.getCenter(find.text('Đơn hàng')).dy;
+    final search = tester.getCenter(find.byKey(const Key('orders-search'))).dy;
+    final create = tester.getCenter(find.byKey(const Key('open-create'))).dy;
+    expect((search - title).abs(), lessThan(12));
+    expect((create - title).abs(), lessThan(12));
+  });
+
+  testWidgets('chip quận đang chọn có chữ trắng trên nền lam', (tester) async {
+    await show(tester);
+    final label = tester.widget<Text>(find.text('Mọi quận'));
+    expect(label.style?.color, Colors.white);
+  });
+
+  testWidgets('mỗi trang 20 đơn, bấm trang sau thấy phần còn lại', (tester) async {
+    orders.orders = many(25);
+    await show(tester);
+    expect(find.text('25 đơn'), findsOneWidget);
+    expect(find.text('Trang 1/2'), findsOneWidget);
+    expect(find.text('DH000001'), findsOneWidget);
+    expect(find.text('DH000021', skipOffstage: false), findsNothing);
+    await tester.tap(find.byKey(const Key('page-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Trang 2/2'), findsOneWidget);
+    expect(find.text('DH000021'), findsOneWidget);
+    expect(find.text('DH000001', skipOffstage: false), findsNothing);
+    await tester.tap(find.byKey(const Key('page-prev')));
+    await tester.pumpAndSettle();
+    expect(find.text('Trang 1/2'), findsOneWidget);
+  });
+
+  testWidgets('đơn đã chọn vẫn giữ khi chuyển trang', (tester) async {
+    orders.orders = many(25);
+    await show(tester);
+    await tester.tap(find.byKey(const Key('select-m1')));
+    await tester.tap(find.byKey(const Key('page-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('select-m21')));
+    await tester.pump();
+    expect(find.text('Đã chọn 2 đơn'), findsOneWidget);
+  });
+
+  testWidgets('trang không cuộn, chỉ danh sách trong bảng cuộn', (tester) async {
+    orders.orders = many(20);
+    await show(tester);
+    final before = tester.getTopLeft(find.byKey(const Key('orders-search')));
+    await tester.drag(find.byKey(const Key('orders-scroll')), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(const Key('orders-search'))), before);
+    expect(find.byKey(const Key('page-next')), findsOneWidget);
+    expect(find.text('DH000020'), findsOneWidget);
+  });
+
+  testWidgets('sang trang mới thì danh sách cuộn lại từ đầu', (tester) async {
+    orders.orders = many(40);
+    await show(tester);
+    await tester.drag(find.byKey(const Key('orders-scroll')), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('page-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('DH000021'), findsOneWidget);
+  });
+
+  testWidgets('không có đơn thì có trạng thái trống', (tester) async {
+    orders.orders = [];
+    await show(tester);
+    expect(find.text('Chưa có đơn nào'), findsOneWidget);
+  });
+
+  testWidgets('tải lỗi thì báo và thử lại được', (tester) async {
+    orders.failure = const ApiException('NETWORK', 'Mất mạng', 0);
+    await show(tester);
+    expect(find.text('Mất mạng'), findsOneWidget);
+    orders.failure = null;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('chị Lan'), findsOneWidget);
+  });
+
+  testWidgets('màn hẹp và chữ 1,5 lần không tràn', (tester) async {
+    await show(tester, size: const Size(390, 844), textScale: 1.5);
+    expect(tester.takeException(), isNull);
+    expect(find.text('chị Lan'), findsOneWidget);
+  });
+}

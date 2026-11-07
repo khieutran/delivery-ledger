@@ -1,0 +1,49 @@
+import { invalidInput } from '../../common/input';
+import type { order_status } from '../../generated/prisma/client';
+import { type District, isDistrict } from '../districts';
+
+export const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface OrderQuery {
+  districts: District[];
+  from?: string;
+  to?: string;
+  status?: order_status;
+  q?: string;
+  sort: 'date' | 'district' | 'price';
+  order: 'asc' | 'desc';
+}
+
+function list(value: unknown): string[] {
+  if (value === undefined) return [];
+  return (Array.isArray(value) ? value : [value]).map(String);
+}
+
+function date(value: unknown, label: string): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (typeof value !== 'string' || !DATE.test(value) || Number.isNaN(Date.parse(value))) {
+    throw invalidInput(`${label} phải có dạng YYYY-MM-DD`);
+  }
+  return value;
+}
+
+export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
+  const districts = list(query.district);
+  if (!districts.every(isDistrict)) throw invalidInput('Quận/huyện không hợp lệ');
+  const status = query.status;
+  if (status !== undefined && status !== 'NEW' && status !== 'CANCELLED') throw invalidInput('Trạng thái không hợp lệ');
+  const sort = query.sort ?? 'date';
+  if (sort !== 'date' && sort !== 'district' && sort !== 'price') throw invalidInput('Cách sắp xếp không hợp lệ');
+  const order = query.order ?? 'asc';
+  if (order !== 'asc' && order !== 'desc') throw invalidInput('Chiều sắp xếp không hợp lệ');
+  const q = typeof query.q === 'string' && query.q.trim() ? query.q.trim() : undefined;
+  return {
+    districts: districts as District[],
+    from: date(query.from, 'Từ ngày'),
+    to: date(query.to, 'Đến ngày'),
+    status,
+    q,
+    sort,
+    order,
+  };
+}

@@ -1,5 +1,7 @@
 import { startServer } from './start-server';
-import { clearAuthTestData, createAuthUser, loginToken, TEST_PASSWORD } from './support/api';
+import { Pool } from 'pg';
+import { clearAuthTestData, clearOrderTestData, createAuthUser, loginToken, TEST_PASSWORD } from './support/api';
+import { insertOrders } from './support/orders';
 
 type Actor = 'anonymous' | 'courier' | 'admin';
 
@@ -11,17 +13,46 @@ interface Case {
 }
 
 // Bảng quyền FR-010. `:id` là nhân viên giao được tạo trong beforeEach.
+const ORDER_INPUT = {
+  customerName: 'chị Quyền',
+  phones: ['0900000521'],
+  district: 'Quận 1',
+  address: '1 Đường Mẫu',
+  ceremonyDate: '2026-11-20',
+  packageName: 'Gói 1',
+  priceVnd: 999000,
+  source: 'MANUAL',
+  items: [],
+};
+
+// `:package`, `:template`, `:order` được tạo trong beforeEach.
 const MATRIX: Case[] = [
-  { method: 'GET', path: '/health', expected: { anonymous: 200, courier: 200, admin: 200 } },
-  { method: 'GET', path: '/me', expected: { anonymous: 401, courier: 200, admin: 200 } },
-  { method: 'POST', path: '/auth/logout', expected: { anonymous: 401, courier: 204, admin: 204 } },
+  {
+    method: 'GET',
+    path: '/health',
+    expected: { anonymous: 200, courier: 200, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/me',
+    expected: { anonymous: 401, courier: 200, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/auth/logout',
+    expected: { anonymous: 401, courier: 204, admin: 204 },
+  },
   {
     method: 'POST',
     path: '/me/password',
     body: { currentPassword: TEST_PASSWORD, newPassword: 'NewPass@123' },
     expected: { anonymous: 401, courier: 204, admin: 204 },
   },
-  { method: 'GET', path: '/staff', expected: { anonymous: 401, courier: 403, admin: 200 } },
+  {
+    method: 'GET',
+    path: '/staff',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
   {
     method: 'POST',
     path: '/staff',
@@ -34,26 +65,133 @@ const MATRIX: Case[] = [
     body: { fullName: 'Tên Mới' },
     expected: { anonymous: 401, courier: 403, admin: 200 },
   },
-  { method: 'POST', path: '/staff/:id/lock', expected: { anonymous: 401, courier: 403, admin: 204 } },
-  { method: 'POST', path: '/staff/:id/unlock', expected: { anonymous: 401, courier: 403, admin: 204 } },
+  {
+    method: 'POST',
+    path: '/staff/:id/lock',
+    expected: { anonymous: 401, courier: 403, admin: 204 },
+  },
+  {
+    method: 'POST',
+    path: '/staff/:id/unlock',
+    expected: { anonymous: 401, courier: 403, admin: 204 },
+  },
   {
     method: 'POST',
     path: '/staff/:id/reset-password',
     expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/packages',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/packages',
+    body: { name: 'Gói Quyền', priceVnd: 1000 },
+    expected: { anonymous: 401, courier: 403, admin: 201 },
+  },
+  {
+    method: 'PATCH',
+    path: '/packages/:package',
+    body: { priceVnd: 2000 },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/templates',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/templates',
+    body: { name: 'Mẫu Quyền', items: [] },
+    expected: { anonymous: 401, courier: 403, admin: 201 },
+  },
+  {
+    method: 'PATCH',
+    path: '/templates/:template',
+    body: { items: [] },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/orders',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/orders/:order',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/orders',
+    body: ORDER_INPUT,
+    expected: { anonymous: 401, courier: 403, admin: 201 },
+  },
+  {
+    method: 'PATCH',
+    path: '/orders/:order',
+    body: { address: '2 Đường Mẫu' },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/orders/:order/cancel',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/orders/import/check',
+    body: { rows: [{ phone: '0900000521', ceremonyDate: '2026-11-20' }] },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/orders/import',
+    body: {
+      fileName: 'quyen.xlsx',
+      rowCount: 1,
+      rows: [{ ...ORDER_INPUT, source: 'EXCEL' }],
+    },
+    expected: { anonymous: 401, courier: 403, admin: 201 },
   },
 ];
 
 describe('permission matrix', () => {
   let server: Awaited<ReturnType<typeof startServer>>;
   let courierId: string;
+  const ids: Record<string, string> = {};
 
-  beforeAll(async () => { server = await startServer(); });
-  afterAll(async () => server?.stop());
+  beforeAll(async () => {
+    server = await startServer();
+  });
+  afterAll(async () => {
+    await clearOrderTestData();
+    await server?.stop();
+  });
 
   beforeEach(async () => {
     await clearAuthTestData();
+    await clearOrderTestData();
     courierId = await createAuthUser({ phone: '0900000501', role: 'COURIER' });
-    await createAuthUser({ phone: '0900000502', role: 'ADMIN' });
+    const adminId = await createAuthUser({
+      phone: '0900000502',
+      role: 'ADMIN',
+    });
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    try {
+      ids.package = (
+        await pool.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Có Sẵn', 999000) RETURNING id")
+      ).rows[0].id;
+      ids.template = (
+        await pool.query("INSERT INTO ceremony_templates (name) VALUES ('Mẫu Có Sẵn') RETURNING id")
+      ).rows[0].id;
+    } finally {
+      await pool.end();
+    }
+    [ids.order] = await insertOrders(adminId, [{ name: 'chị Có Sẵn' }]);
   });
 
   async function tokenFor(actor: Actor): Promise<string | null> {
@@ -68,7 +206,12 @@ describe('permission matrix', () => {
 
   it.each(cases)('%s %s as %s returns %i', async (method, path, actor, status, body) => {
     const token = await tokenFor(actor);
-    const response = await fetch(`${server.url}${path.replace(':id', courierId)}`, {
+    const url = path
+      .replace(':id', courierId)
+      .replace(':package', ids.package)
+      .replace(':template', ids.template)
+      .replace(':order', ids.order);
+    const response = await fetch(`${server.url}${url}`, {
       method,
       headers: {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -84,11 +227,16 @@ describe('permission matrix', () => {
     const response = await fetch(`${server.url}/staff`, {
       headers: { authorization: `Bearer ${token}` },
     });
-    expect(await response.json()).toEqual({ code: 'FORBIDDEN', message: expect.any(String) });
+    expect(await response.json()).toEqual({
+      code: 'FORBIDDEN',
+      message: expect.any(String),
+    });
   });
 
   it.each(['not-a-token', 'Bearer', 'Basic abc'])('rejects authorization header %j', async (header) => {
-    const response = await fetch(`${server.url}/me`, { headers: { authorization: header } });
+    const response = await fetch(`${server.url}/me`, {
+      headers: { authorization: header },
+    });
     expect(response.status).toBe(401);
   });
 });

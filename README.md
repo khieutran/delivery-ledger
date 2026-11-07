@@ -90,3 +90,7 @@ Chi tiết kiểm chứng Phase 0 nằm trong `specs/001-monorepo-foundation/ver
 ## Đóng góp code
 
 Cấu trúc thư mục và cách đặt tên theo [docs/structure-standard.md](docs/structure-standard.md).
+
+## Nhập đơn từ Excel
+
+Trang quản lý, mục Đơn hàng, nút Nhập Excel. File theo mẫu `specs/005-order-intake/don-hang-mau.xlsx`, tối đa 500 dòng. Sau khi thêm plugin cho web, build sạch bằng cách xóa `apps/admin/.dart_tool/flutter_build`.

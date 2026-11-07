@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import 'app/app.dart';
-import 'features/staff/data/staff_repository.dart';
 
 void main() {
   final baseUrl = ApiConfig.resolve();
@@ -12,8 +11,8 @@ void main() {
   runApp(
     AdminApp(
       session: session,
+      api: api,
       check: HealthClient(baseUrl: baseUrl).check,
-      staffRepository: StaffRepository(api: api, token: () => session.token),
     ),
   );
 }

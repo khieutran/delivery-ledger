@@ -5,6 +5,55 @@ import { PrismaClient, user_role } from '../generated/prisma/client';
 /** Mật khẩu của tài khoản giả, chỉ dùng cho dữ liệu mẫu. */
 const SAMPLE_PASSWORD = '123456';
 
+const SAMPLE_PACKAGES: Array<[string, number]> = [
+  ['Gói 1', 999000],
+  ['Gói 2', 1990000],
+  ['Gói Mụ cao cấp', 2450000],
+  ['Gói Đầy tháng cao cấp', 3290000],
+  ['Gói Thần tài', 1490000],
+  ['Gói Nhà mới', 2890000],
+  ['Gói Xe', 790000],
+];
+
+type SampleItem = [name: string, unit: string, quantity: number];
+
+const BABY: SampleItem[] = [
+  ['Xôi gấc', 'dĩa', 1],
+  ['Chè đậu trắng', 'chén', 12],
+  ['Gà luộc', 'con', 1],
+  ['Trái cây', 'mâm', 1],
+  ['Hoa cúng', 'bình', 2],
+  ['Nhang đèn', 'bộ', 1],
+];
+
+const SAMPLE_TEMPLATES: Array<[string, SampleItem[]]> = [
+  ['Đầy tháng bé gái', BABY],
+  ['Đầy tháng bé trai', BABY],
+  ['Thôi nôi bé gái', [...BABY, ['Bộ đồ chơi thôi nôi', 'bộ', 1]]],
+  ['Thôi nôi bé trai', [...BABY, ['Bộ đồ chơi thôi nôi', 'bộ', 1]]],
+  ['Cúng mụ bé gái', [...BABY, ['Hài giấy', 'đôi', 12]]],
+  ['Cúng mụ bé trai', [...BABY, ['Hài giấy', 'đôi', 12]]],
+  ['Thần tài thổ địa', [['Heo quay', 'miếng', 1], ['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 2], ['Nhang đèn', 'bộ', 1]]],
+  ['Nhà mới', [['Gà luộc', 'con', 1], ['Xôi', 'dĩa', 1], ['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 2], ['Nhang đèn', 'bộ', 1]]],
+  ['Cúng xe mới', [['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 1], ['Nhang đèn', 'bộ', 1]]],
+];
+
+/** Chỉ tạo khi chưa có, không ghi đè giá hoặc hàng hóa quản lý đã sửa. */
+async function seedCatalog(prisma: PrismaClient): Promise<void> {
+  for (const [index, [name, priceVnd]] of SAMPLE_PACKAGES.entries()) {
+    await prisma.package.upsert({ where: { name }, create: { name, priceVnd, sortOrder: index + 1 }, update: {} });
+  }
+  for (const [name, items] of SAMPLE_TEMPLATES) {
+    if (await prisma.ceremonyTemplate.findUnique({ where: { name } })) continue;
+    await prisma.ceremonyTemplate.create({
+      data: {
+        name,
+        items: { create: items.map(([itemName, unit, quantity], position) => ({ name: itemName, unit, quantity, position })) },
+      },
+    });
+  }
+}
+
 async function main(): Promise<void> {
   if (process.env.APP_ENV === 'production') {
     throw new Error('Seed is disabled in production');
@@ -31,6 +80,7 @@ async function main(): Promise<void> {
         });
       }
     }
+    await seedCatalog(prisma);
   } finally {
     await prisma.$disconnect();
   }

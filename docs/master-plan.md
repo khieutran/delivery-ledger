@@ -58,8 +58,8 @@ Mỗi phase là một vòng `specify -> plan -> tasks (TDD) -> analyze -> implem
 |---|---|---|---|
 | 0 | Nền tảng: nâng Flutter, monorepo, backend, CI, môi trường, thiết kế dữ liệu lõi | Hai ứng dụng trống chạy được, CI chạy test | - |
 | 1 | Đăng nhập, vai trò, hồ sơ nhân viên | Quản lý tạo tài khoản, nhân viên đăng nhập, phân quyền đúng | 0 |
-| 2 | Gói, bảng giá, tạo đơn, chuyển bộ đọc tin nhắn | Quản lý tạo đơn trên web, gồm cả dán tin nhắn | 1 |
-| 3 | Chia đơn, thông báo đẩy, xem đơn, đã gọi/chưa gọi | Đơn tới đúng nhân viên kèm thông báo | 2 |
+| 2 | Gói, bảng giá, tạo đơn, chuyển bộ đọc tin nhắn, nhập đơn từ Excel, danh sách đơn lọc theo quận/huyện | Quản lý tạo đơn trên web bằng nhập tay, dán tin nhắn hoặc file Excel, lọc đơn theo quận/huyện | 1 |
+| 3 | Chia đơn từ danh sách đã lọc, thông báo đẩy, xem đơn, đã gọi/chưa gọi | Đơn tới đúng nhân viên kèm thông báo | 2 |
 | 4 | Bản đồ, sắp tuyến, thời gian dự kiến, chốt tuyến | Nhân viên chốt được tuyến trong ngày | 3 |
 | 5 | Xuất phát, chỉ đường, tới nơi, km, ảnh có vị trí, cảnh báo trễ | Chạy được một chuyến giao thật | 4 |
 | 6 | Ảnh báo cáo, tiền mặt, VietQR, hoàn thành, tính tiền | Một đơn đi trọn luồng, ra đúng số tiền | 5 |

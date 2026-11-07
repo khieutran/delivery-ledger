@@ -22,9 +22,7 @@ class LoginPage extends StatelessWidget {
       backgroundColor: AppPalette.surface,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return constraints.maxWidth >= _wideBreakpoint
-              ? _buildWide()
-              : _buildNarrow(context);
+          return constraints.maxWidth >= _wideBreakpoint ? _buildWide() : _buildNarrow(context);
         },
       ),
     );
@@ -52,9 +50,7 @@ class LoginPage extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppPalette.surface,
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x14102A43), blurRadius: 32, offset: Offset(0, 12)),
-                      ],
+                      boxShadow: const [BoxShadow(color: Color(0x14102A43), blurRadius: 32, offset: Offset(0, 12))],
                     ),
                     child: _form(),
                   ),
@@ -79,10 +75,7 @@ class LoginPage extends StatelessWidget {
             child: SizedBox(
               height: _narrowHeaderHeight,
               child: Center(
-                child: Text(
-                  title.toUpperCase(),
-                  style: brandSerif(fontSize: 36, color: Colors.white),
-                ),
+                child: Text(title.toUpperCase(), style: brandSerif(fontSize: 36, color: Colors.white)),
               ),
             ),
           ),
@@ -94,10 +87,7 @@ class LoginPage extends StatelessWidget {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
               child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: _form(),
-                ),
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: _form()),
               ),
             ),
           ),

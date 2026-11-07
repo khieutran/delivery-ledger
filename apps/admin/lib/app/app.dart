@@ -2,26 +2,107 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../features/auth/presentation/widgets/auth_gate.dart';
+import '../features/catalog/data/catalog_repository.dart';
+import '../features/catalog/presentation/screens/catalog_page.dart';
+import '../features/orders/data/orders_repository.dart';
+import '../features/orders/presentation/controllers/orders_controller.dart';
+import '../features/orders/presentation/screens/import_page.dart';
+import '../features/orders/presentation/screens/order_form_page.dart';
+import '../features/orders/data/order_models.dart';
+import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/staff/data/staff_repository.dart';
+import '../features/staff/presentation/screens/staff_page.dart';
+import 'admin_shell.dart';
+import 'admin_theme.dart';
 
-class AdminApp extends StatelessWidget {
-  const AdminApp({
-    super.key,
-    required this.session,
-    required this.check,
-    required this.staffRepository,
-  });
+class AdminApp extends StatefulWidget {
+  const AdminApp({super.key, required this.session, required this.api, required this.check});
 
   final SessionController session;
+  final ApiClient api;
   final HealthCheck check;
-  final StaffRepository staffRepository;
+
+  @override
+  State<AdminApp> createState() => _AdminAppState();
+}
+
+class _AdminAppState extends State<AdminApp> {
+  late final _staff = StaffRepository(api: widget.api, token: _token);
+  late final _catalog = CatalogRepository(api: widget.api, token: _token);
+  late final _orders = OrdersRepository(api: widget.api, token: _token);
+  late final _ordersController = OrdersController(_orders);
+
+  @override
+  void dispose() {
+    _ordersController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openForm(BuildContext context, [OrderSummary? order]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => OrderFormPage(orders: _orders, catalog: _catalog, order: order),
+      ),
+    );
+    if (saved == true) await _ordersController.load();
+  }
+
+  Future<void> _openImport(BuildContext context) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ImportPage(orders: _orders, catalog: _catalog),
+      ),
+    );
+    if (saved != true) return;
+    await _ordersController.load();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu các đơn từ file')));
+    }
+  }
+
+  String? _token() => widget.session.token;
+
+  Widget _home(BuildContext context) {
+    final session = widget.session;
+    return AdminShell(
+      userName: session.user?.fullName ?? '',
+      check: widget.check,
+      onProfile: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: session))),
+      onLogout: session.logout,
+      sections: [
+        AdminSection(
+          label: 'Đơn hàng',
+          icon: Icons.receipt_long_outlined,
+          builder: (context) => OrdersPage(
+            repository: _orders,
+            controller: _ordersController,
+            onImport: () => _openImport(context),
+            onCreate: () => _openForm(context),
+            onOpen: (order) => _openForm(context, order),
+          ),
+        ),
+        AdminSection(
+          label: 'Bảng giá',
+          icon: Icons.sell_outlined,
+          builder: (_) => CatalogPage(repository: _catalog),
+        ),
+        AdminSection(
+          label: 'Nhân viên',
+          icon: Icons.badge_outlined,
+          builder: (_) => StaffPage(repository: _staff),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Sổ Giao Hàng',
       debugShowCheckedModeBanner: false,
-      home: AuthGate(controller: session, check: check, staffRepository: staffRepository),
+      theme: adminTheme(),
+      home: AuthGate(controller: widget.session, home: _home),
     );
   }
 }
