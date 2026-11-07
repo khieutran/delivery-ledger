@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:so_giao_hang/data/local/database_service.dart';
 import 'package:so_giao_hang/data/models/order_model.dart';
 import 'package:so_giao_hang/data/repositories/delivery_repository.dart';
+import 'package:so_giao_hang/data/repositories/order_repository.dart';
 import 'package:so_giao_hang/features/orders/presentation/controllers/delivery_viewmodel.dart';
 
 void main() {
@@ -138,5 +139,33 @@ void main() {
     final income = await repository.getIncomeBreakdown(date);
     expect(income.orderCount, 1);
     expect(income.totalIncome, 145000);
+  });
+
+  test('cập nhật đơn không làm mất tên khách, số điện thoại và tin nhắn gốc', () async {
+    await addOrder('a', '6:15 A.M');
+    await db.ordersBox.put('a', db.ordersBox.get('a')!.copyWith(rawText: 'tin nhắn gốc'));
+    await viewModel.loadOrders();
+
+    await viewModel.startDeliveries();
+
+    final saved = db.ordersBox.get('a')!;
+    expect(saved.snapshotCustomerName, 'Khách a');
+    expect(saved.snapshotPhoneNumber, '0900000000');
+    expect(saved.rawText, 'tin nhắn gốc');
+    expect(viewModel.customerNameOf(viewModel.orders.single), 'Khách a');
+  });
+
+  test('hoàn thành đơn hoặc đổi tiền cọc không làm mất tên khách', () async {
+    final order = await addOrder('a', '6:15 A.M');
+    await viewModel.loadOrders();
+
+    await viewModel.completeDelivery(order: order, distanceKm: 1);
+    await OrderRepository().updateDeposit('a', 100000);
+
+    final saved = db.ordersBox.get('a')!;
+    expect(saved.status, OrderModel.statusDelivered);
+    expect(saved.deposit, 100000);
+    expect(saved.snapshotCustomerName, 'Khách a');
+    expect(saved.snapshotPhoneNumber, '0900000000');
   });
 }

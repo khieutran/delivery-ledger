@@ -303,23 +303,8 @@ class OrderRepository {
       throw ArgumentError('Order phải có ID để cập nhật');
     }
     
-    final updatedOrder = OrderModel(
-      id: order.id,
-      customerId: order.customerId,
-      ceremonyTemplateId: order.ceremonyTemplateId,
-      snapshotTemplateName: order.snapshotTemplateName,
-      ceremonyDate: order.ceremonyDate,
-      ceremonyTime: order.ceremonyTime,
-      ceremonyAddress: order.ceremonyAddress,
-      totalPrice: order.totalPrice,
-      discount: order.discount,
-      deposit: order.deposit,
-      remaining: order.remaining,
-      importantNote: order.importantNote,
-      status: order.status,
-      createdAt: order.createdAt,
-      updatedAt: DateTime.now(),
-    );
+    // copyWith giữ đủ các trường, kể cả tên và số điện thoại lưu kèm đơn.
+    final updatedOrder = order.copyWith();
     
     await _db.ordersBox.put(order.id, updatedOrder);
     print('📝 Updated order: ${order.id}');
@@ -333,23 +318,8 @@ class OrderRepository {
       throw ArgumentError('Không tìm thấy order với ID: $orderId');
     }
     
-    final updated = OrderModel(
-      id: order.id,
-      customerId: order.customerId,
-      ceremonyTemplateId: order.ceremonyTemplateId,
-      snapshotTemplateName: order.snapshotTemplateName,
-      ceremonyDate: order.ceremonyDate,
-      ceremonyTime: order.ceremonyTime,
-      ceremonyAddress: order.ceremonyAddress,
-      totalPrice: order.totalPrice,
-      discount: order.discount,
-      deposit: order.deposit,
-      remaining: order.remaining,
-      importantNote: order.importantNote,
-      status: newStatus,
-      createdAt: order.createdAt,
-      updatedAt: DateTime.now(),
-    );
+    // copyWith giữ đủ các trường, kể cả tên và số điện thoại lưu kèm đơn.
+    final updated = order.copyWith(status: newStatus);
     
     await _db.ordersBox.put(orderId, updated);
     return updated;
@@ -374,23 +344,7 @@ class OrderRepository {
     
     final newRemaining = order.totalPrice - order.discount - newDeposit;
     
-    final updated = OrderModel(
-      id: order.id,
-      customerId: order.customerId,
-      ceremonyTemplateId: order.ceremonyTemplateId,
-      snapshotTemplateName: order.snapshotTemplateName,
-      ceremonyDate: order.ceremonyDate,
-      ceremonyTime: order.ceremonyTime,
-      ceremonyAddress: order.ceremonyAddress,
-      totalPrice: order.totalPrice,
-      discount: order.discount,
-      deposit: newDeposit,
-      remaining: newRemaining,
-      importantNote: order.importantNote,
-      status: order.status,
-      createdAt: order.createdAt,
-      updatedAt: DateTime.now(),
-    );
+    final updated = order.copyWith(deposit: newDeposit, remaining: newRemaining);
     
     await _db.ordersBox.put(orderId, updated);
     return updated;

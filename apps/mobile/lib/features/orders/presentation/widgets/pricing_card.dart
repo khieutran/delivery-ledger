@@ -75,9 +75,11 @@ class PricingCard extends StatelessWidget {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppPalette.ink),
                 ),
               ),
-              Flexible(
+              Expanded(
+                flex: 3,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
                   child: Text(
                     FeeCalculator.formatCurrency(orderFee + distanceFee + tip),
                     style: brandSerif(fontSize: 30, color: CourierColors.money),

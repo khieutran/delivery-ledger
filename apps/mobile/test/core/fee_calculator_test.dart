@@ -14,9 +14,6 @@ void main() {
   });
 
   test('tổng thu nhập gồm tiền đơn, tiền km và tip', () {
-    expect(
-      FeeCalculator.calculateTotalIncome(orderSequence: 1, distanceKm: 20, tip: 50000),
-      195000,
-    );
+    expect(FeeCalculator.calculateTotalIncome(orderSequence: 1, distanceKm: 20, tip: 50000), 195000);
   });
 }

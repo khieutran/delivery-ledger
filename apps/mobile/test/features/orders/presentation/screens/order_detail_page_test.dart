@@ -139,5 +139,6 @@ void main() {
 
     expect(find.text('Địa chỉ mới'), findsOneWidget);
     expect(db.ordersBox.get('a')!.ceremonyAddress, 'Địa chỉ mới');
+    expect(db.ordersBox.get('a')!.snapshotCustomerName, 'Khách a');
   });
 }
