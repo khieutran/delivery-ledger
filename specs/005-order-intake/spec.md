@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-07
 
-**Status**: Draft
+**Status**: Đã duyệt
 
 **Input**: Phase 2. Quản lý tạo đơn bằng nhập tay, dán tin nhắn, hoặc nhập file Excel theo mẫu đơn cũ (cột Khu vực là quận/huyện). Danh sách đơn lọc và sắp theo quận/huyện, ngày, trạng thái, sẵn chọn nhiều đơn cho Phase 3 chia đơn. Bảng giá mẫu do chủ dự án đưa. Đơn lưu giá lúc tạo. Bộ đọc tin nhắn dùng chung, sửa lỗi đọc giờ "2h chiều".
 
@@ -120,7 +120,7 @@ Chỉ quản lý được xem và thay đổi đơn, gói, mẫu, bảng giá.
 - **FR-001**: Nhập file Excel theo đúng cột của mẫu đơn cũ: STT, Nhân viên, Khách hàng, Khu vực, Mẫu cúng, Ngày đặt, Ngày cúng, Giờ, Địa chỉ, SĐT, Ghi chú, Giá.
 - **FR-002**: Có bước xem trước trước khi lưu: đánh dấu dòng lỗi, dòng trùng, dòng cảnh báo, sửa hoặc bỏ được từng dòng.
 - **FR-003**: Đọc được giá dạng `1.990.000 đ`, `2450000đ`, `2,890,000`, `999.000đ`; giờ dạng `9h cúng`, `10h30`, `2h chiều`, `9:00`, `16h`; tiền cọc từ ghi chú như "đã cọc 500k", "cọc 200K"; tên gói từ ghi chú.
-- **FR-004**: Quận/huyện chuẩn hóa theo danh sách quận/huyện cũ của TP.HCM, cộng thêm "Khác" và "Chưa rõ".
+- **FR-004**: Quận/huyện chuẩn hóa theo danh sách quận/huyện cũ của TP.HCM, cộng thêm "Khác" và "Chưa rõ". Tên không nhận ra ra "Chưa rõ", "Khác" chỉ chọn tay.
 - **FR-005**: Mỗi đơn có mã đơn tự sinh, không trùng.
 - **FR-006**: Đơn lưu lại tên gói, giá, tên mẫu và bảng hàng hóa lúc tạo. Đổi bảng giá hoặc mẫu không làm đổi đơn đã có.
 - **FR-007**: Danh sách đơn lọc theo quận/huyện, khoảng ngày, trạng thái, tìm theo khách, số điện thoại, mã đơn; sắp theo ngày giờ, quận/huyện, giá; chọn nhiều đơn và thấy tổng.
