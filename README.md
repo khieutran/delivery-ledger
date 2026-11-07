@@ -1,4 +1,4 @@
-# Sổ Giao Hàng — Phase 0
+# Sổ Giao Hàng
 
 Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Phase này có kiểm tra kết nối và dữ liệu người dùng giả; chưa có đăng nhập.
 
@@ -26,6 +26,23 @@ make seed
 `/health` trả HTTP 200 với `status: ok` và `database: up` khi backend và PostgreSQL sẵn sàng. `make seed` nạp một quản lý và một nhân viên **giả**, chạy lại không tạo trùng. Seed từ chối chạy khi `APP_ENV=production`. `make down` dừng stack và giữ Docker volume dữ liệu. Muốn chạy riêng test backend: `make test-backend`; lệnh này tự chuẩn bị PostgreSQL test và dừng container test sau khi xong.
 
 Nếu cổng 3000 trên máy đang bận, sửa `HOST_PORT` trong `backend/.env`, ví dụ `HOST_PORT=33000`, rồi chạy `make up`. `PORT` vẫn là cổng **bên trong** container. Khi đổi `HOST_PORT`, dùng cùng cổng mới trong URL của admin và app nhân viên.
+
+## Tài khoản mẫu
+
+`make seed` tạo hai tài khoản giả, cùng mật khẩu `SoGiaoHang@2026`:
+
+| Vai trò | Số điện thoại | Dùng ở |
+|---|---|---|
+| Quản lý | `0900000001` | Trang quản lý |
+| Nhân viên giao | `0900000002` | App nhân viên |
+
+Quản lý tạo nhân viên ở mục **Nhân viên** trên trang quản lý. Mật khẩu tạm chỉ hiện một lần, nhân viên phải đổi ở lần đăng nhập đầu.
+
+Quản lý quên mật khẩu thì chạy lệnh sau khi backend đang chạy, lệnh in ra mật khẩu tạm:
+
+```sh
+make reset-admin-password PHONE=0900000001
+```
 
 ## Trang quản lý
 
@@ -69,3 +86,7 @@ make check
 Lệnh này quét bí mật trong toàn bộ lịch sử git, phân tích tĩnh và chạy test của cả ba gói Dart, lint và build backend, rồi chạy test backend với PostgreSQL thật. Cuối lệnh có tổng kết từng phần; lỗi hoặc warning (trừ info của Flutter analyzer) làm lệnh thất bại. `make check` không cần `backend/.env` vì test dùng giá trị **giả** trong `backend/.env.example`.
 
 Chi tiết kiểm chứng Phase 0 nằm trong `specs/001-monorepo-foundation/verification.md`.
+
+## Đóng góp code
+
+Cấu trúc thư mục và cách đặt tên theo [docs/structure-standard.md](docs/structure-standard.md).

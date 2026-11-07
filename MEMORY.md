@@ -1,4 +1,4 @@
-# Ghi nhớ dự án — Phase 0
+# Ghi nhớ dự án
 
 ## Cấu trúc hiện tại
 
@@ -20,6 +20,10 @@ Admin và màn hình kiểm tra kết nối của mobile gọi `/health` qua pac
 
 App nhân viên vẫn giữ các màn hình giao hàng, thu nhập và thêm đơn từ trước Phase 0. Dữ liệu của các màn hình đó nằm cục bộ trong Hive qua `apps/mobile/lib/data/local/database_service.dart`; backend Phase 0 chưa nhận hoặc đồng bộ dữ liệu nghiệp vụ. Các lớp hiện hữu gồm model và repository ở `apps/mobile/lib/data/`, màn hình và viewmodel ở `apps/mobile/lib/presentation/`, cùng tiện ích và theme ở `apps/mobile/lib/core/`. Các adapter `*.g.dart` vẫn được theo dõi trong git.
 
+## Chuẩn cấu trúc
+
+Code mới theo [docs/structure-standard.md](docs/structure-standard.md). Thư mục cũ trong `apps/mobile/lib` là phần đóng băng.
+
 ## Chạy và kiểm chứng
 
 - `make up`, `make down`, `make seed`: chạy backend và dữ liệu mẫu; cấu hình cục bộ trong `backend/.env`, sao chép từ `.env.example`.
@@ -30,6 +34,12 @@ App nhân viên vẫn giữ các màn hình giao hàng, thu nhập và thêm đ�
 
 Lệnh chi tiết để bắt đầu từ một bản clone nằm trong [README.md](README.md). Kết quả và giới hạn kiểm chứng nằm trong [verification.md](specs/001-monorepo-foundation/verification.md).
 
-## Chưa có trong Phase 0
+## Đăng nhập và phân quyền
 
-Đăng nhập, phân quyền cho API nghiệp vụ, đồng bộ dữ liệu Hive với backend, và triển khai lên VM chưa được làm. iOS chưa được build lại trên máy phát triển này vì thiếu Xcode.
+Đăng nhập bằng số điện thoại và mật khẩu. Phiên lưu ở backend, chỉ giữ SHA-256 của mã phiên, nên thu hồi được ngay. `AuthGuard` mặc định từ chối: mỗi handler phải khai báo `@Public`, `@Authenticated` hoặc `@Roles`. Quản lý chỉ dùng trang web, nhân viên chỉ dùng app. Mật khẩu tạm bị chặn mọi chức năng trừ `/me`, `/me/password`, `/auth/logout`.
+
+App kiểm tra phiên khi mở, khi quay lại app và mỗi 60 giây, mất mạng thì giữ phiên.
+
+## Chưa có
+
+Tính năng đơn hàng trên backend, đồng bộ dữ liệu Hive, triển khai lên VM, HTTPS. iOS chưa được kiểm chứng. Giao diện web và các màn hình đăng nhập mới còn mộc, sẽ làm đẹp sau Phase 1.

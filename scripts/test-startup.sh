@@ -55,6 +55,15 @@ make up >"$temp_dir/healthy.log" 2>&1 || {
 }
 curl --silent --max-time 3 "http://localhost:${host_port}/" >"$temp_dir/root-response"
 echo 'PASS: healthy stack starts'
+
+# Chạy bằng Docker thì /health vẫn công khai, còn chức năng khác phải yêu cầu đăng nhập.
+health_status="$(curl --silent --max-time 3 -o /dev/null -w '%{http_code}' "http://localhost:${host_port}/health")"
+me_status="$(curl --silent --max-time 3 -o /dev/null -w '%{http_code}' "http://localhost:${host_port}/me")"
+if [[ "$health_status" != 200 || "$me_status" != 401 ]]; then
+  echo "FAIL: expected /health 200 and /me 401, got ${health_status} and ${me_status}" >&2
+  exit 1
+fi
+echo 'PASS: /health is public and /me requires a session'
 backend_id="$(docker compose --env-file backend/.env -f backend/docker-compose.yml ps -q backend)"
 python3 - "$backend_id" <<'PY'
 import subprocess

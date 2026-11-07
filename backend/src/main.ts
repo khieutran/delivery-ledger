@@ -10,6 +10,8 @@ async function bootstrap(): Promise<void> {
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {
       callback(null, !origin || config.corsOrigins.includes(origin));
     },
+    methods: ['GET', 'POST', 'PATCH'],
+    allowedHeaders: ['authorization', 'content-type'],
   });
   app.enableShutdownHooks();
   await app.listen(config.port);

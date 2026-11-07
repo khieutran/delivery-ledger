@@ -1,0 +1,65 @@
+import { Injectable } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import type { client_app, User } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+const HOUR_MS = 60 * 60 * 1000;
+const INACTIVITY_LIMIT_MS: Record<client_app, number> = {
+  ADMIN_WEB: 12 * HOUR_MS,
+  COURIER_APP: 30 * 24 * HOUR_MS,
+};
+
+export interface ActiveSession {
+  id: string;
+  userId: string;
+  app: client_app;
+  user: User;
+}
+
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+@Injectable()
+export class SessionService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Trả mã phiên một lần. Cơ sở dữ liệu chỉ giữ SHA-256 của mã. */
+  async createSession(userId: string, app: client_app): Promise<string> {
+    const token = randomBytes(32).toString('base64url');
+    await this.prisma.session.create({ data: { userId, app, tokenHash: hashToken(token) } });
+    return token;
+  }
+
+  async findActiveSession(token: string): Promise<ActiveSession | null> {
+    const session = await this.prisma.session.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { user: true },
+    });
+    if (!session || session.revokedAt || !session.user.isActive) return null;
+
+    const idleMs = Date.now() - session.lastUsedAt.getTime();
+    if (idleMs > INACTIVITY_LIMIT_MS[session.app]) return null;
+
+    await this.prisma.session.update({ where: { id: session.id }, data: { lastUsedAt: new Date() } });
+    return { id: session.id, userId: session.userId, app: session.app, user: session.user };
+  }
+
+  async revokeSession(token: string): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: { tokenHash: hashToken(token), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async revokeUserSessions(userId: string, exceptToken?: string): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(exceptToken ? { tokenHash: { not: hashToken(exceptToken) } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+  }
+}

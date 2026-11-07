@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../../../core/constants/colors.dart';
 import '../../../data/models/order_model.dart';
-import '../connection/connection_check_screen.dart';
+import '../../../features/connection/presentation/screens/connection_check_screen.dart';
 import 'delivery_viewmodel.dart';
 import 'widgets/add_order_dialog.dart';
 import 'widgets/edit_order_dialog.dart';
@@ -75,7 +75,11 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
           // App title
           Row(
             children: [
-              const SizedBox(width: 48),
+              IconButton(
+                tooltip: 'Hồ sơ',
+                icon: const Icon(Icons.person_outline),
+                onPressed: _showProfile,
+              ),
               const Expanded(
                 child: Text(
                   'SỔ GIAO HÀNG',
@@ -290,6 +294,14 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
         ),
       );
     }
+  }
+
+  void _showProfile() {
+    final session = context.read<SessionController>();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ProfileScreen(controller: session)),
+    );
   }
 
   void _showConnectionCheck() {
