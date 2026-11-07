@@ -1,0 +1,2 @@
+# Báo nhầm: bảng ký tự sinh mật khẩu tạm, không phải bí mật
+8839f7b664ee4073d9e631c8246cb8fed8394a98:backend/src/auth/validation.ts:generic-api-key:5

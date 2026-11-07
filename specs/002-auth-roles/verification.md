@@ -83,3 +83,8 @@ US2 tests:
 - T042 RED: `does not reflect arbitrary request headers` failed; 1 of 82. GREEN after explicit `methods` and `allowedHeaders`: 82/82.
 - T040 and T041 passed on first run because the guard was built in Foundational, so they had no RED. Mutation check instead: removing `@Authenticated()` from `GET /me` failed the route scan, the permission matrix and the session tests, and `/me` was denied rather than exposed. Restored; 82/82.
 - T040 uses `ModulesContainer` rather than `DiscoveryService`, to avoid adding a module only for a test.
+
+## Final checks through T044
+
+- `make check` first failed on `gitleaks`: `generic-api-key` at `backend/src/auth/validation.ts:5`. That line is the character set for temporary passwords, not a secret. `.gitleaksignore` lists that single finding by exact fingerprint; scan rules were not loosened.
+- `make check` after the fix and `bash scripts/test-startup.sh` — see the commit that adds this note.
