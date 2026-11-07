@@ -70,8 +70,8 @@ apps/
 packages/
 └── core/               # HealthClient, màn hình trạng thái kết nối dùng chung
 backend/
-├── src/                # health, cấu hình môi trường, kết nối Prisma
-├── prisma/             # schema, migrations, seed
+├── src/                # health, cấu hình môi trường, kết nối Prisma, seed
+├── prisma/             # schema, migrations
 ├── test/               # test tích hợp
 ├── Dockerfile
 ├── docker-compose.yml

@@ -17,7 +17,8 @@ jobs:
 
       - name: Read Flutter version
         id: versions
-        run: echo "flutter=$(awk '$1 == \"flutter\" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "flutter=$(awk '$1 == "flutter" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:

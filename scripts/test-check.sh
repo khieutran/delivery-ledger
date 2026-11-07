@@ -47,7 +47,7 @@ EOF
     tail -n 30 "$log_dir/$part.log" >&2
     exit 1
   fi
-  if ! rg -q "FAIL[[:space:]]+$part([[:space:]]|$)" "$log_dir/$part.log"; then
+  if ! grep -Eq "FAIL[[:space:]]+$part([[:space:]]|$)" "$log_dir/$part.log"; then
     echo "FAIL $part: make check did not identify the failed package" >&2
     tail -n 30 "$log_dir/$part.log" >&2
     exit 1
