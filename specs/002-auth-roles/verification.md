@@ -99,3 +99,9 @@ Applied `docs/structure-standard.md` before T045. Moves and deletions only, no b
 - `apps/mobile`: moved `auth` and `connection` to `features/`. Removed unused `delivery_screen.dart`, `order_card.dart`, `order_card_v2.dart`, `section_card.dart`, `status_badge.dart`, `widgets.dart`.
 - Remaining tasks in `tasks.md` and `plan.md` now point to the new paths.
 - Test counts did not change: backend 82, core 40, admin 3, mobile 17.
+
+## CI fix for route scan
+
+- `backend/test/route-permissions.e2e-spec.ts` failed only on CI with an empty error: CI has no `backend/.env`, so `PORT` was missing, `validateEnv` refused to start, and `logger: false` hid the reason.
+- RED, reproduced locally by removing `backend/.env`: `make test-backend` failed with the same `Route scan exited 1`.
+- GREEN: the test now passes `PORT` and uses `abortOnError: false` so a startup error appears in the failure. 82/82 with and without `backend/.env`.

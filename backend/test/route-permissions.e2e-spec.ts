@@ -10,7 +10,7 @@ const { NestFactory, ModulesContainer } = require('@nestjs/core');
 const { AppModule } = require('./dist/app.module.js');
 const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
 (async () => {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
   const routes = [];
   for (const module of app.get(ModulesContainer).values()) {
     for (const { metatype } of module.controllers.values()) {
@@ -34,7 +34,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
 function routes(): Route[] {
   const run = spawnSync('node', ['-e', script], {
     cwd: join(__dirname, '..'),
-    env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL },
+    env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, PORT: '3000' },
     encoding: 'utf8',
     timeout: 20000,
   });
