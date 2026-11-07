@@ -1,13 +1,68 @@
-# Sổ Giao Hàng
+# Sổ Giao Hàng — Phase 0
 
-Ứng dụng Flutter giúp nhân viên giao hàng ghi đơn và tính thu nhập. Dữ liệu lưu cục bộ bằng Hive.
+Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Phase này có kiểm tra kết nối và dữ liệu người dùng giả; chưa có đăng nhập.
 
-## Chạy dự án
+## Công cụ cần có
 
+- Docker Engine hoặc Docker Desktop đang chạy, kèm Docker Compose v2 và `make`.
+- Node.js **24.18.0** và npm; phiên bản được ghi trong `.tool-versions`.
+- Flutter **3.38.10** đặt tại `$HOME/flutter-3.38.10` (không dùng `$HOME/flutter`).
+- Gitleaks **8.30.1** để chạy `make check`.
+- Để chạy app: Android SDK với máy ảo `Pixel_6`, `adb`, và Chrome cho trang quản lý.
+
+Nếu chưa có Flutter, cài riêng bằng `git clone --depth 1 --branch 3.38.10 https://github.com/flutter/flutter.git "$HOME/flutter-3.38.10"`, rồi kiểm tra bằng `"$HOME/flutter-3.38.10/bin/flutter" doctor`. Trên macOS 13 Intel, các bản Flutter đã thử từ 3.41.9 trở lên yêu cầu macOS 14; 3.38.10 đã được build thử cho Android.
+
+## Backend và dữ liệu giả
+
+Từ thư mục gốc của bản clone:
+
+```sh
+cp backend/.env.example backend/.env
+make up
+curl -i http://localhost:3000/health
+make seed
 ```
-flutter pub get
-flutter run
-flutter test
+
+`/health` trả HTTP 200 với `status: ok` và `database: up` khi backend và PostgreSQL sẵn sàng. `make seed` nạp một quản lý và một nhân viên **giả**, chạy lại không tạo trùng. Seed từ chối chạy khi `APP_ENV=production`. `make down` dừng stack và giữ Docker volume dữ liệu. Muốn chạy riêng test backend: `make test-backend`; lệnh này tự chuẩn bị PostgreSQL test và dừng container test sau khi xong.
+
+Nếu cổng 3000 trên máy đang bận, sửa `HOST_PORT` trong `backend/.env`, ví dụ `HOST_PORT=33000`, rồi chạy `make up`. `PORT` vẫn là cổng **bên trong** container. Khi đổi `HOST_PORT`, dùng cùng cổng mới trong URL của admin và app nhân viên.
+
+## Trang quản lý
+
+Sau khi backend đã chạy, mở terminal khác:
+
+```sh
+cd apps/admin
+"$HOME/flutter-3.38.10/bin/flutter" run -d chrome --web-port=8090 --dart-define=API_BASE_URL=http://localhost:3000
 ```
 
-Tài liệu nội bộ về kiến trúc và nghiệp vụ nằm trong `MEMORY.md`.
+Mở `http://localhost:8090`. Trang hiện trạng thái kết nối và phiên bản backend. Cổng 8080 không dùng cho dự án này.
+
+## App nhân viên trên máy ảo Android
+
+Khởi động đúng máy ảo `Pixel_6` trong terminal riêng:
+
+```sh
+emulator -avd Pixel_6 -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu host
+```
+
+Sau khi máy ảo sẵn sàng, từ terminal khác:
+
+```sh
+cd apps/mobile
+"$HOME/flutter-3.38.10/bin/flutter" run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3000
+```
+
+Trong app, mở màn hình kiểm tra kết nối để xem trạng thái và phiên bản backend. `10.0.2.2` là địa chỉ máy chủ nhìn từ Android Emulator. Khi dùng `HOST_PORT` khác, thay `3000` trong `API_BASE_URL` tương ứng.
+
+## Kiểm tra toàn repo
+
+Từ thư mục gốc:
+
+```sh
+make check
+```
+
+Lệnh này quét bí mật trong toàn bộ lịch sử git, phân tích tĩnh và chạy test của cả ba gói Dart, lint và build backend, rồi chạy test backend với PostgreSQL thật. Cuối lệnh có tổng kết từng phần; lỗi hoặc warning (trừ info của Flutter analyzer) làm lệnh thất bại. `make check` không cần `backend/.env` vì test dùng giá trị **giả** trong `backend/.env.example`.
+
+Chi tiết kiểm chứng Phase 0 nằm trong `specs/001-monorepo-foundation/verification.md`.

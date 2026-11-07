@@ -225,3 +225,8 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 
 - Scenario 11: `make check` exited 0 in **47 seconds** (measured with `date +%s` before and after), below SC-006's 10-minute limit. Summary: PASS secrets, pub, mobile, admin, core, backend. Backend: 6 suites, 14 tests passed. The intentionally failing test run from T050 was repeated for each of four packages: every `make check` exited 2 and named its failed package.
 - Scenario 12: the Gitleaks step in that `make check` scanned **23 commits** across the full reachable git history and reported `no leaks found`; exit 0. No allowlist was needed.
+
+## T055 — README
+
+- Rewrote README in Vietnamese for the monorepo and exact tool versions. It documents backend startup and seed, `HOST_PORT`, admin on 8090, mobile with `API_BASE_URL=http://10.0.2.2:3000`, and `make check`.
+- `rg -n 'Docker|Node|Flutter|Gitleaks|make up|make seed|web-port=8090|10.0.2.2:3000|make check|HOST_PORT|make down' README.md` found every requested instruction. `git diff --check` exited 0. Runtime verification from a clean clone is reserved for T057.
