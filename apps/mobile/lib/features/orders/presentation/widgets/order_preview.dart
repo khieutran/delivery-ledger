@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../core/utils/fee_calculator.dart';
-import '../../../../core/utils/text_parser.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../../../../shared/formatters.dart';
 import 'info_row.dart';
 

@@ -5,9 +5,8 @@ import '../../../../data/models/order_model.dart';
 import '../../../../data/repositories/delivery_repository.dart';
 import '../../../../data/repositories/order_repository.dart';
 import '../../../../data/repositories/customer_repository.dart';
-import '../../../../core/utils/text_parser.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-// ParsedOrderData is defined in text_parser.dart
 
 /// DeliveryViewModel - Manages state for Delivery Screen
 class DeliveryViewModel extends BaseViewModel {

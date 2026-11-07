@@ -14,3 +14,8 @@ export 'src/intro/intro_scene.dart' show IntroScene, appCopyright;
 export 'src/network/api_client.dart';
 export 'src/network/api_config.dart';
 export 'src/theme/app_palette.dart';
+export 'src/orders/districts.dart';
+export 'src/orders/order_draft.dart';
+export 'src/orders/order_text_parser.dart';
+export 'src/orders/vnd.dart';
+export 'src/orders/order_table_row.dart';
