@@ -28,3 +28,7 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 ## T005 — auth validation tests (RED)
 
 - `npm test -- --runTestsByPath src/auth/validation.spec.ts` — exit 1; 3/3 tests failed because `./validation` did not yet exist. The tests require a Vietnamese reason for weak/reused/phone passwords, phone normalization, and distinct 12-character temporary passwords without confusing characters.
+
+## T006 — compiled SessionService integration tests (RED)
+
+- `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/session-service.e2e-spec.ts` — exit 1; 5/5 tests failed. The child Node process reported `Cannot find module './dist/auth/session.service.js'`. The tests invoke compiled code in a separate process against the isolated PostgreSQL test database and cover SHA-256-only token storage, both inactivity limits, lookup refresh, one-session revocation, and revoking all except a current token. No SessionService implementation existed.
