@@ -2,7 +2,7 @@
 library;
 
 export 'src/auth/change_password_screen.dart';
-export 'src/auth/login_screen.dart';
+export 'src/auth/login_form.dart';
 export 'src/auth/profile_view.dart';
 export 'src/auth/session_controller.dart';
 export 'src/auth/session_gate.dart';
@@ -12,3 +12,4 @@ export 'src/health/connection_status_view.dart';
 export 'src/health/health_client.dart';
 export 'src/network/api_client.dart';
 export 'src/network/api_config.dart';
+export 'src/theme/app_palette.dart';

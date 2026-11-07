@@ -24,7 +24,7 @@ class FakeApi implements ApiClient {
 }
 
 Widget host(SessionController controller) {
-  return MaterialApp(home: LoginScreen(controller: controller, title: 'Sổ Giao Hàng'));
+  return MaterialApp(home: Scaffold(body: SingleChildScrollView(child: LoginForm(controller: controller))));
 }
 
 void main() {
@@ -84,13 +84,38 @@ void main() {
     expect(after.onPressed, isNotNull);
   });
 
+  testWidgets('bấm nút mắt thì hiện rồi ẩn mật khẩu', (tester) async {
+    await tester.pumpWidget(host(controller));
+    bool obscured() => tester.widget<TextField>(find.byKey(const Key('login-password'))).obscureText;
+
+    expect(obscured(), isTrue);
+    await tester.tap(find.byTooltip('Hiện mật khẩu'));
+    await tester.pump();
+    expect(obscured(), isFalse);
+    await tester.tap(find.byTooltip('Ẩn mật khẩu'));
+    await tester.pump();
+    expect(obscured(), isTrue);
+  });
+
+  testWidgets('có nhãn hiển thị và hỗ trợ trình quản lý mật khẩu', (tester) async {
+    await tester.pumpWidget(host(controller));
+    expect(find.text('Số điện thoại'), findsOneWidget);
+    expect(find.text('Mật khẩu'), findsOneWidget);
+    expect(find.byType(AutofillGroup), findsOneWidget);
+    final phone = tester.widget<TextField>(find.byKey(const Key('login-phone')));
+    final password = tester.widget<TextField>(find.byKey(const Key('login-password')));
+    expect(phone.autofillHints, contains(AutofillHints.telephoneNumber));
+    expect(password.autofillHints, contains(AutofillHints.password));
+  });
+
   testWidgets('hiện lời giải thích khi phiên hết hạn', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: LoginScreen(
-          controller: controller,
-          title: 'Sổ Giao Hàng',
-          notice: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+        home: Scaffold(
+          body: LoginForm(
+            controller: controller,
+            notice: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+          ),
         ),
       ),
     );

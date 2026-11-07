@@ -49,8 +49,8 @@ void main() {
     final controller = SessionController(api: FakeApi(), store: FakeStore(), app: 'COURIER_APP');
     await controller.start();
     await tester.pumpWidget(gate(controller));
-    await tester.pump();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('intro-start')), findsOneWidget);
     expect(find.text('màn hình làm việc'), findsNothing);
   });
 
@@ -62,7 +62,7 @@ void main() {
     );
     await controller.start();
     await tester.pumpWidget(gate(controller));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.text('màn hình làm việc'), findsNothing);
   });
@@ -75,8 +75,8 @@ void main() {
     );
     await controller.start();
     await tester.pumpWidget(gate(controller));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('màn hình làm việc'), findsOneWidget);
-    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byKey(const Key('intro-start')), findsNothing);
   });
 }

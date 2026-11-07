@@ -53,6 +53,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('mở'));
     await tester.pumpAndSettle();
     expect(find.text('màn hình chồng'), findsOneWidget);
@@ -62,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('màn hình chồng'), findsNothing);
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(LoginForm), findsOneWidget);
     expect(find.text('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'), findsOneWidget);
   });
 }

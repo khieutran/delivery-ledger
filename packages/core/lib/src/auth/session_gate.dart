@@ -1,44 +1,50 @@
 import 'package:flutter/material.dart';
 
+import '../intro/intro_overlay.dart';
 import 'change_password_screen.dart';
-import 'login_screen.dart';
 import 'session_controller.dart';
 import 'session_watcher.dart';
 
-/// Chỉ dựng [signedIn] khi đã đăng nhập, còn lại hiện màn hình đăng nhập.
+/// Chỉ dựng [signedIn] khi đã đăng nhập. Màn mở đầu phủ lên trên cho tới khi hoạt ảnh xong.
 class SessionGate extends StatefulWidget {
   const SessionGate({
     super.key,
     required this.controller,
     required this.title,
     required this.signedIn,
+    this.copyright = '© 2026 - kiotran98',
   });
 
   final SessionController controller;
   final String title;
   final WidgetBuilder signedIn;
+  final String copyright;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
 }
 
 class _SessionGateState extends State<SessionGate> {
+  bool _introVisible = true;
+  bool _hasEntered = false;
+
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_closeOpenScreens);
+    widget.controller.addListener(_onSessionChanged);
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_closeOpenScreens);
+    widget.controller.removeListener(_onSessionChanged);
     super.dispose();
   }
 
-  /// Màn hình mở chồng nằm trên cổng này, nên phải đóng để lộ màn hình đăng nhập.
-  void _closeOpenScreens() {
+  void _onSessionChanged() {
     if (widget.controller.status != SessionStatus.signedOut || !mounted) return;
+    // Màn hình mở chồng nằm trên cổng này, nên phải đóng để lộ màn mở đầu.
     Navigator.of(context).popUntil((route) => route.isFirst);
+    if (!_introVisible) setState(() => _introVisible = true);
   }
 
   @override
@@ -47,24 +53,29 @@ class _SessionGateState extends State<SessionGate> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        return switch (controller.status) {
-          SessionStatus.unknown => const Scaffold(body: Center(child: CircularProgressIndicator())),
-          SessionStatus.signedOut => LoginScreen(
-              controller: controller,
-              title: widget.title,
-              notice: controller.signedOutReason == SignedOutReason.sessionExpired
-                  ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'
-                  : null,
-            ),
-          SessionStatus.mustChangePassword => SessionWatcher(
-              onRefresh: controller.refresh,
-              child: ChangePasswordScreen(controller: controller, forced: true),
-            ),
-          SessionStatus.signedIn => SessionWatcher(
-              onRefresh: controller.refresh,
-              child: widget.signedIn(context),
-            ),
-        };
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (controller.status == SessionStatus.signedIn)
+              SessionWatcher(onRefresh: controller.refresh, child: widget.signedIn(context)),
+            if (controller.status == SessionStatus.mustChangePassword)
+              SessionWatcher(
+                onRefresh: controller.refresh,
+                child: ChangePasswordScreen(controller: controller, forced: true),
+              ),
+            if (_introVisible)
+              IntroOverlay(
+                controller: controller,
+                title: widget.title,
+                copyright: widget.copyright,
+                skipEntrance: _hasEntered,
+                onFinished: () => setState(() {
+                  _introVisible = false;
+                  _hasEntered = true;
+                }),
+              ),
+          ],
+        );
       },
     );
   }

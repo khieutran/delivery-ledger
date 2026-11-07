@@ -49,8 +49,8 @@ void main() {
     final controller = SessionController(api: FakeApi(), store: FakeStore(), app: 'ADMIN_WEB');
     await controller.start();
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
-    await tester.pump();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('intro-start')), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
   });
 
@@ -62,7 +62,7 @@ void main() {
     );
     await controller.start();
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
   });
@@ -75,12 +75,11 @@ void main() {
     );
     await controller.start();
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Đăng xuất'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('intro-start')), findsOneWidget);
   });
 }
