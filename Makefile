@@ -1,8 +1,9 @@
 COMPOSE = docker compose --env-file backend/.env -f backend/docker-compose.yml
 TEST_ENV_FILE = $(if $(wildcard backend/.env),backend/.env,backend/.env.example)
 TEST_COMPOSE = docker compose --env-file $(TEST_ENV_FILE) -f backend/docker-compose.yml
+FLUTTER = $(HOME)/flutter-3.38.10/bin/flutter
 
-.PHONY: up down seed test-backend
+.PHONY: up down seed test-backend check
 
 up:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
@@ -37,3 +38,16 @@ test-backend:
 	  cd backend; \
 	  DATABASE_URL="$$test_url" node ./node_modules/prisma/build/index.js migrate deploy; \
 	  TEST_DATABASE_URL="$$test_url" npm test
+
+check:
+	@set +e; result=0; summary=''; \
+	  run_part() { label="$$1"; shift; echo "==> $$label"; "$$@"; code=$$?; \
+	    if [ "$$code" -eq 0 ]; then summary="$$summary\nPASS $$label"; \
+	    else summary="$$summary\nFAIL $$label (exit $$code)"; result=1; fi; }; \
+	  run_part secrets gitleaks git --redact=100 .; \
+	  run_part pub $(FLUTTER) pub get; \
+	  run_part mobile bash -c 'cd apps/mobile; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
+	  run_part admin bash -c 'cd apps/admin; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
+	  run_part core bash -c 'cd packages/core; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
+	  run_part backend bash -c 'cd backend; npm run lint; lint=$$?; npm run build; build=$$?; cd ..; make test-backend; tests=$$?; test $$lint -eq 0 -a $$build -eq 0 -a $$tests -eq 0'; \
+	  printf '\nCheck summary:%b\n' "$$summary"; exit $$result

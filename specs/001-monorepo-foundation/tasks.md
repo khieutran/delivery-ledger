@@ -147,12 +147,12 @@ Test của story này là bộ test sẵn có của app: phải pass trước kh
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T050 [US5] Viết `scripts/test-check.sh` tạm làm hỏng từng phần một (mobile, admin, core, backend) rồi xác nhận `make check` trả mã lỗi và nêu đúng phần bị lỗi, luôn khôi phục lại khi kết thúc
+- [x] T050 [US5] Viết `scripts/test-check.sh` tạm làm hỏng từng phần một (mobile, admin, core, backend) rồi xác nhận `make check` trả mã lỗi và nêu đúng phần bị lỗi, luôn khôi phục lại khi kết thúc
 
 ### Implementation
 
-- [ ] T051 [US5] Thêm `make check` chạy `gitleaks`, `flutter analyze --no-fatal-infos`, test Dart, lint, bật profile `test` cho test backend rồi tắt, tổng kết phần nào lỗi, trong `Makefile`
-- [ ] T052 [US5] Tạo `.gitleaks.toml` và chạy quét toàn bộ lịch sử git, không chỉ cây thư mục hiện tại
+- [x] T051 [US5] Thêm `make check` chạy `gitleaks`, `flutter analyze --no-fatal-infos`, test Dart, lint, bật profile `test` cho test backend rồi tắt, tổng kết phần nào lỗi, trong `Makefile`
+- [x] T052 [US5] Tạo `.gitleaks.toml` và chạy quét toàn bộ lịch sử git, không chỉ cây thư mục hiện tại
 - [ ] T053 [US5] Tạo `.github/workflows/ci.yml` chạy cùng các bước với `make check`, có PostgreSQL cho test, dùng phiên bản trong `.tool-versions`
 - [ ] T054 [US5] Chạy kịch bản 11, 12 trong `quickstart.md`, đo thời gian theo SC-006, ghi vào `specs/001-monorepo-foundation/verification.md`
 

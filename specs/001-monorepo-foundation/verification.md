@@ -206,3 +206,10 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 - Scenario 9, mobile: with the backend stopped, disconnected message and retry were on screen in the first sample, 1.3 s after the tap, and stayed stable. After `make up`, retry returned to connected.
 - Scenario 9 retry on mobile: connected state was already on screen in the first sample, 1.2 s after the tap.
 - SC-002: met, about 1.4 s on admin and within 1.2 s on mobile after the screen was open. Mobile cold-start first frames were slower, 11–14 s in a debug build on a freshly booted emulator. SC-003: met on both, under 2 s against a 10 s limit. No fatal exceptions.
+
+## T050–T052 — whole-repo check
+
+- T050 RED: `bash scripts/test-check.sh` exited 1 while only the mobile probe was present: `make: *** No rule to make target 'check'. Stop.` The test script reported `FAIL mobile: make check did not identify the failed package`. Its exit trap removed the temporary probe; `git status --short` showed only the newly written `scripts/test-check.sh`.
+- T051 first GREEN: `make check` exited 0. Summary: PASS secrets, pub, mobile, admin, core, backend. It ran `flutter analyze --no-fatal-infos` and `flutter test` in all three Dart packages, plus backend lint, build, `make test-backend` (6 suites, 14 tests). The test PostgreSQL container was stopped by `make test-backend`.
+- T050 GREEN: `bash scripts/test-check.sh` exited 0. For each of mobile, admin, core, and backend in turn, it created one intentionally failing test; `make check` exited 2 and printed `FAIL <package>` for that package. The script removed each probe and its temporary logs. `git status --short` after it finished showed only intended work in progress (`Makefile`, `scripts/test-check.sh`), with no probe file.
+- T052: `gitleaks git --redact=100 .` exited 0; scanned all 21 reachable commits and about 1.16 MB, found no leaks. `.gitleaks.toml` extends the default rules without an allowlist; the sample `.env.example` caused no false positive.
