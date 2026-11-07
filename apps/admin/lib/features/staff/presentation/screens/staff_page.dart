@@ -81,12 +81,7 @@ class _StaffPageState extends State<StaffPage> {
             SelectableText(password),
           ],
         ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Đã ghi lại'),
-          ),
-        ],
+        actions: [ElevatedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Đã ghi lại'))],
       ),
     );
   }
@@ -165,11 +160,7 @@ class _StaffPageState extends State<StaffPage> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                tooltip: 'Sửa',
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _edit(member),
-              ),
+              IconButton(tooltip: 'Sửa', icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(member)),
               IconButton(
                 tooltip: 'Đặt lại mật khẩu',
                 icon: const Icon(Icons.key_outlined),

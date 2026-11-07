@@ -1,19 +1,14 @@
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 class StaffMember {
-  const StaffMember({
-    required this.id,
-    required this.fullName,
-    required this.phone,
-    required this.isActive,
-  });
+  const StaffMember({required this.id, required this.fullName, required this.phone, required this.isActive});
 
   factory StaffMember.fromJson(Map<String, dynamic> json) => StaffMember(
-        id: json['id'] as String,
-        fullName: json['fullName'] as String,
-        phone: json['phone'] as String,
-        isActive: json['isActive'] as bool,
-      );
+    id: json['id'] as String,
+    fullName: json['fullName'] as String,
+    phone: json['phone'] as String,
+    isActive: json['isActive'] as bool,
+  );
 
   final String id;
   final String fullName;
@@ -29,9 +24,7 @@ class CreatedStaff {
 }
 
 class StaffRepository {
-  StaffRepository({required ApiClient api, required String? Function() token})
-      : _api = api,
-        _token = token;
+  StaffRepository({required ApiClient api, required String? Function() token}) : _api = api, _token = token;
 
   final ApiClient _api;
   final String? Function() _token;
@@ -42,12 +35,9 @@ class StaffRepository {
   }
 
   Future<CreatedStaff> create(String fullName, String phone) async {
-    final result = await _api.request(
-      'POST',
-      '/staff',
-      token: _token(),
-      body: {'fullName': fullName, 'phone': phone},
-    ) as Map<String, dynamic>;
+    final result =
+        await _api.request('POST', '/staff', token: _token(), body: {'fullName': fullName, 'phone': phone})
+            as Map<String, dynamic>;
     return CreatedStaff(
       member: StaffMember.fromJson(result['user'] as Map<String, dynamic>),
       temporaryPassword: result['temporaryPassword'] as String,
@@ -55,12 +45,7 @@ class StaffRepository {
   }
 
   Future<void> update(String id, String fullName, String phone) async {
-    await _api.request(
-      'PATCH',
-      '/staff/$id',
-      token: _token(),
-      body: {'fullName': fullName, 'phone': phone},
-    );
+    await _api.request('PATCH', '/staff/$id', token: _token(), body: {'fullName': fullName, 'phone': phone});
   }
 
   Future<void> lock(String id) async {
@@ -72,11 +57,7 @@ class StaffRepository {
   }
 
   Future<String> resetPassword(String id) async {
-    final result = await _api.request(
-      'POST',
-      '/staff/$id/reset-password',
-      token: _token(),
-    ) as Map<String, dynamic>;
+    final result = await _api.request('POST', '/staff/$id/reset-password', token: _token()) as Map<String, dynamic>;
     return result['temporaryPassword'] as String;
   }
 }

@@ -88,14 +88,14 @@ describe('order intake database constraints', () => {
 
   it('rejects a duplicate package name and a negative package price', async () => {
     await inTransaction(async (client) => {
-      await client.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Thử', 999000)");
+      await client.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Kiểm Tra Ràng Buộc', 999000)");
       await expect(
-        client.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Thử', 1000)"),
+        client.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Kiểm Tra Ràng Buộc', 1000)"),
       ).rejects.toMatchObject({ code: '23505' });
     });
     await inTransaction(async (client) => {
       await expect(
-        client.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Âm', -1)"),
+        client.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Kiểm Tra Âm', -1)"),
       ).rejects.toMatchObject({ code: '23514' });
     });
   });
@@ -103,7 +103,7 @@ describe('order intake database constraints', () => {
   it('requires item quantity of at least one', async () => {
     await inTransaction(async (client) => {
       const template = await client.query<{ id: string }>(
-        "INSERT INTO ceremony_templates (name) VALUES ('Mẫu Thử') RETURNING id",
+        "INSERT INTO ceremony_templates (name) VALUES ('Mẫu Kiểm Tra Ràng Buộc') RETURNING id",
       );
       await expect(
         client.query(

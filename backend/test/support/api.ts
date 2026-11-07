@@ -76,3 +76,32 @@ export async function loginToken(
   if (response.status !== 200) throw new Error(`Login failed with ${response.status}`);
   return ((await response.json()) as { token: string }).token;
 }
+
+/** Xóa dữ liệu đơn hàng và danh mục giữa các test. */
+export async function clearOrderTestData(): Promise<void> {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) throw new Error('TEST_DATABASE_URL is required for order integration tests');
+  const pool = new Pool({ connectionString: url });
+  try {
+    await pool.query(
+      'TRUNCATE TABLE order_items, orders, order_imports, customers, template_items, ceremony_templates, packages CASCADE',
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+/** Gọi API bằng token của một người dùng. */
+export function apiCaller(baseUrl: string, token: () => string) {
+  return async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token()}`, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    // Test đọc nhiều dạng body khác nhau, kiểu chặt được kiểm bằng expect.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: response.status, body: text ? (JSON.parse(text) as any) : null };
+  };
+}

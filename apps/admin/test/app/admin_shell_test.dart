@@ -29,9 +29,17 @@ void main() {
               onProfile: () => profiles++,
               onLogout: () => logouts++,
               sections: [
-                AdminSection(label: 'Đơn hàng', icon: Icons.receipt_long_outlined, builder: (_) => const Text('trang đơn')),
+                AdminSection(
+                  label: 'Đơn hàng',
+                  icon: Icons.receipt_long_outlined,
+                  builder: (_) => const Text('trang đơn'),
+                ),
                 AdminSection(label: 'Bảng giá', icon: Icons.sell_outlined, builder: (_) => const Text('trang giá')),
-                AdminSection(label: 'Nhân viên', icon: Icons.badge_outlined, builder: (_) => const Text('trang nhân viên')),
+                AdminSection(
+                  label: 'Nhân viên',
+                  icon: Icons.badge_outlined,
+                  builder: (_) => const Text('trang nhân viên'),
+                ),
               ],
             ),
           ),

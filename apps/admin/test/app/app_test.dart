@@ -4,7 +4,13 @@ import 'package:so_giao_hang_admin/app/admin_shell.dart';
 import 'package:so_giao_hang_admin/app/app.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-const _admin = AuthUser(id: 'a1', fullName: 'Quản Lý Mẫu', phone: '0900000001', role: 'ADMIN', mustChangePassword: false);
+const _admin = AuthUser(
+  id: 'a1',
+  fullName: 'Quản Lý Mẫu',
+  phone: '0900000001',
+  role: 'ADMIN',
+  mustChangePassword: false,
+);
 
 class _Store implements SessionStore {
   StoredSession? value = const StoredSession(token: 't', user: _admin);

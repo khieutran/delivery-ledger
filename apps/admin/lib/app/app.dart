@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../features/auth/presentation/widgets/auth_gate.dart';
+import '../features/catalog/data/catalog_repository.dart';
+import '../features/catalog/presentation/screens/catalog_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
 import 'admin_shell.dart';
@@ -19,6 +21,7 @@ class AdminApp extends StatefulWidget {
 
 class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
+  late final _catalog = CatalogRepository(api: widget.api, token: _token);
 
   String? _token() => widget.session.token;
 
@@ -27,9 +30,8 @@ class _AdminAppState extends State<AdminApp> {
     return AdminShell(
       userName: session.user?.fullName ?? '',
       check: widget.check,
-      onProfile: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: session)),
-      ),
+      onProfile: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: session))),
       onLogout: session.logout,
       sections: [
         AdminSection(
@@ -40,7 +42,7 @@ class _AdminAppState extends State<AdminApp> {
         AdminSection(
           label: 'Bảng giá',
           icon: Icons.sell_outlined,
-          builder: (_) => const Center(child: Text('Bảng giá')),
+          builder: (_) => CatalogPage(repository: _catalog),
         ),
         AdminSection(
           label: 'Nhân viên',

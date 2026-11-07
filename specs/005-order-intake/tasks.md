@@ -26,10 +26,10 @@
 
 **Independent Test**: Đổi giá gói, đơn cũ không đổi.
 
-- [ ] T012 [US4] Viết test e2e `backend/test/catalog.e2e-spec.ts`: liệt kê, tạo, sửa, ngừng dùng gói; tạo, sửa mẫu và thay hàng hóa; tên trùng 409; giá âm 400
-- [ ] T013 [US4] Viết `backend/src/catalog/` gồm dto, `packages.controller.ts`, `packages.service.ts`, `templates.controller.ts`, `templates.service.ts`, `catalog.module.ts`, nối vào `app.module.ts`
-- [ ] T014 [P] [US4] Viết test widget `apps/admin/test/features/catalog/presentation/screens/catalog_page_test.dart`
-- [ ] T015 [US4] Viết `apps/admin/lib/features/catalog/data/catalog_repository.dart` và `presentation/screens/catalog_page.dart`, `presentation/widgets/`
+- [x] T012 [US4] Viết test e2e `backend/test/catalog.e2e-spec.ts`: liệt kê, tạo, sửa, ngừng dùng gói; tạo, sửa mẫu và thay hàng hóa; tên trùng 409; giá âm 400
+- [x] T013 [US4] Viết `backend/src/catalog/` gồm dto, `packages.controller.ts`, `packages.service.ts`, `templates.controller.ts`, `templates.service.ts`, `catalog.module.ts`, nối vào `app.module.ts`
+- [x] T014 [P] [US4] Viết test widget `apps/admin/test/features/catalog/presentation/screens/catalog_page_test.dart`
+- [x] T015 [US4] Viết `apps/admin/lib/features/catalog/data/catalog_repository.dart` và `presentation/screens/catalog_page.dart`, `presentation/widgets/`
 
 ## Phase 4: User Story 2 - Danh sách đơn (P1)
 

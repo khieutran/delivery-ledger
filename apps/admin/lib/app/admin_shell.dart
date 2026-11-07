@@ -106,11 +106,7 @@ class _AdminShellState extends State<AdminShell> {
               ),
               const SizedBox(height: 28),
               for (final (index, section) in widget.sections.indexed)
-                _RailItem(
-                  section: section,
-                  selected: index == _index,
-                  onTap: () => setState(() => _index = index),
-                ),
+                _RailItem(section: section, selected: index == _index, onTap: () => setState(() => _index = index)),
               const Spacer(),
               _ConnectionBadge(check: widget.check),
               const SizedBox(height: 12),
@@ -235,8 +231,8 @@ class _ConnectionBadgeState extends State<_ConnectionBadge> {
     final color = result == null
         ? Colors.white70
         : connected
-            ? const Color(0xFF7CE38B)
-            : const Color(0xFFFFB4A9);
+        ? const Color(0xFF7CE38B)
+        : const Color(0xFFFFB4A9);
     final tooltip = connected && result?.version != null ? 'Máy chủ phiên bản ${result!.version}' : 'Kiểm tra lại';
     return Tooltip(
       message: tooltip,

@@ -60,9 +60,7 @@ void main() {
 
   testWidgets('nền thương hiệu dùng gradient của màn mở đầu', (tester) async {
     await show(tester, const Size(1440, 900));
-    final box = tester.widget<DecoratedBox>(
-      find.descendant(of: brand, matching: find.byType(DecoratedBox)).first,
-    );
+    final box = tester.widget<DecoratedBox>(find.descendant(of: brand, matching: find.byType(DecoratedBox)).first);
     final gradient = (box.decoration as BoxDecoration).gradient! as LinearGradient;
     expect(gradient.colors, [AppPalette.skyTop, AppPalette.skyBottom]);
   });

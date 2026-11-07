@@ -80,11 +80,7 @@ class _StaffFormDialogState<T> extends State<StaffFormDialog<T>> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Hủy')),
-        ElevatedButton(
-          key: const Key('staff-save'),
-          onPressed: _saving ? null : _save,
-          child: const Text('Lưu'),
-        ),
+        ElevatedButton(key: const Key('staff-save'), onPressed: _saving ? null : _save, child: const Text('Lưu')),
       ],
     );
   }

@@ -42,11 +42,14 @@ class TemporaryApi extends FakeApi {
 class LoginApi extends FakeApi {
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
-    if (path == '/auth/login') return {'token': 'new', 'user': {...admin.toJson(), 'isActive': true}};
+    if (path == '/auth/login')
+      return {
+        'token': 'new',
+        'user': {...admin.toJson(), 'isActive': true},
+      };
     return super.request(method, path, token: token, body: body);
   }
 }
-
 
 class AdminHome extends StatelessWidget {
   const AdminHome({super.key});
@@ -59,7 +62,11 @@ void main() {
   testWidgets('chưa đăng nhập chỉ thấy màn hình đăng nhập', (tester) async {
     final controller = SessionController(api: FakeApi(), store: FakeStore(), app: 'ADMIN_WEB');
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, home: (_) => const AdminHome())));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(controller: controller, home: (_) => const AdminHome()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(LoginForm), findsOneWidget);
     expect(find.byKey(const Key('login-brand')), findsOneWidget);
@@ -74,7 +81,11 @@ void main() {
       app: 'ADMIN_WEB',
     );
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, home: (_) => const AdminHome())));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(controller: controller, home: (_) => const AdminHome()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
@@ -87,7 +98,11 @@ void main() {
       app: 'ADMIN_WEB',
     );
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, home: (_) => const AdminHome())));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(controller: controller, home: (_) => const AdminHome()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
 
@@ -100,7 +115,11 @@ void main() {
   testWidgets('đăng nhập xong vào thẳng màn chính, không có hoạt ảnh', (tester) async {
     final controller = SessionController(api: LoginApi(), store: FakeStore(), app: 'ADMIN_WEB');
     await controller.start();
-    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, home: (_) => const AdminHome())));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(controller: controller, home: (_) => const AdminHome()),
+      ),
+    );
     await tester.pump();
     await tester.enterText(find.byKey(const Key('login-phone')), '0900000001');
     await tester.enterText(find.byKey(const Key('login-password')), 'SoGiaoHang@2026');
