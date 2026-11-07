@@ -1,0 +1,4 @@
+title = "Sổ Giao Hàng secret scan"
+
+[extend]
+useDefault = true

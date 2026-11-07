@@ -1,0 +1,51 @@
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { Pool } from 'pg';
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+if (!testDatabaseUrl) throw new Error('TEST_DATABASE_URL is required for seed integration tests');
+const pool = new Pool({ connectionString: testDatabaseUrl });
+const seedPath = join(__dirname, '../dist/seed/seed.js');
+
+function runSeed(appEnv = 'development') {
+  return spawnSync('node', [seedPath], {
+    cwd: join(__dirname, '..'),
+    env: { ...process.env, DATABASE_URL: testDatabaseUrl, APP_ENV: appEnv },
+    encoding: 'utf8',
+  });
+}
+
+async function users() {
+  const result = await pool.query<{ phone: string; role: string }>(
+    'SELECT phone, role FROM users ORDER BY phone',
+  );
+  return result.rows;
+}
+
+beforeEach(async () => { await pool.query('TRUNCATE users'); });
+afterAll(async () => { await pool.end(); });
+
+describe('seed with real PostgreSQL', () => {
+  it('creates exactly one ADMIN and one COURIER and stays idempotent after three runs', async () => {
+    for (let index = 0; index < 3; index++) {
+      const run = runSeed();
+      expect(run.status).toBe(0);
+      expect(await users()).toEqual([
+        { phone: '0900000001', role: 'ADMIN' },
+        { phone: '0900000002', role: 'COURIER' },
+      ]);
+    }
+  });
+
+  it('rejects production and leaves existing data unchanged', async () => {
+    await pool.query(
+      'INSERT INTO users (full_name, phone, role) VALUES ($1, $2, $3)',
+      ['Người Kiểm Tra', '0900000099', 'ADMIN'],
+    );
+    const before = await users();
+    const run = runSeed('production');
+    expect(run.status).not.toBe(0);
+    expect(run.stderr + run.stdout).toMatch(/production/i);
+    expect(await users()).toEqual(before);
+  });
+});
