@@ -98,12 +98,19 @@ void main() {
       sampleOrder(id: 'm$i', code: 'DH${i.toString().padLeft(6, '0')}', name: 'khách $i'),
   ];
 
-  testWidgets('không còn tiêu đề trang, nút Nhập Excel và Tạo đơn nằm cùng thanh lọc', (tester) async {
-    await show(tester);
-    expect(find.text('Đơn hàng'), findsNothing);
+  testWidgets('tiêu đề, bộ lọc và nút Tạo đơn nằm cùng một hàng trên màn rộng', (tester) async {
+    await show(tester, size: const Size(2200, 900));
+    final title = tester.getCenter(find.text('Đơn hàng')).dy;
     final search = tester.getCenter(find.byKey(const Key('orders-search'))).dy;
     final create = tester.getCenter(find.byKey(const Key('open-create'))).dy;
-    expect((search - create).abs(), lessThan(24));
+    expect((search - title).abs(), lessThan(12));
+    expect((create - title).abs(), lessThan(12));
+  });
+
+  testWidgets('chip quận đang chọn có chữ trắng trên nền lam', (tester) async {
+    await show(tester);
+    final label = tester.widget<Text>(find.text('Mọi quận'));
+    expect(label.style?.color, Colors.white);
   });
 
   testWidgets('mỗi trang 20 đơn, bấm trang sau thấy phần còn lại', (tester) async {

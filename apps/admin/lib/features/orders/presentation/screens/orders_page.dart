@@ -77,6 +77,7 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget _toolbar() {
     return OrdersFilterBar(
       controller: _controller,
+      leading: Text('Đơn hàng', maxLines: 1, style: brandSerif(fontSize: 46, color: AdminColors.lamDeep)),
       actions: [
         OutlinedButton.icon(
           key: const Key('open-import'),

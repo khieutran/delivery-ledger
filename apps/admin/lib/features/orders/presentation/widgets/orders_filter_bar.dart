@@ -8,9 +8,12 @@ import 'order_labels.dart';
 
 /// Lọc theo quận/huyện, ngày, trạng thái; tìm kiếm; sắp xếp.
 class OrdersFilterBar extends StatefulWidget {
-  const OrdersFilterBar({super.key, required this.controller, this.actions = const []});
+  const OrdersFilterBar({super.key, required this.controller, this.leading, this.actions = const []});
 
   final OrdersController controller;
+
+  /// Tiêu đề đặt đầu hàng lọc.
+  final Widget? leading;
 
   /// Nút đặt cuối hàng lọc, ví dụ Nhập Excel và Tạo đơn.
   final List<Widget> actions;
@@ -58,6 +61,12 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
     );
   }
 
+  /// Chip đang chọn nền lam đậm nên chữ phải trắng mới đủ tương phản.
+  TextStyle _chipText(bool selected) => TextStyle(
+    color: selected ? Colors.white : AdminColors.ink,
+    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+  );
+
   /// Mỗi ô lọc không rộng hơn khung, màn hẹp thì thu nhỏ thay vì tràn.
   Widget _fit(double width, Widget child) {
     return ConstrainedBox(
@@ -74,6 +83,7 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
     String dateLabel,
   ) {
     final filters = Wrap(
+      alignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -166,22 +176,34 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
       runSpacing: 8,
       children: [for (final action in widget.actions) _fit(width, action)],
     );
-    final wide = width >= 1100;
+    // Đủ rộng: tiêu đề trái, bộ lọc giữa, nút phải trên cùng một hàng.
+    // Hẹp hơn: tiêu đề và nút một hàng, bộ lọc xuống hàng dưới.
+    final wide = width >= 1240;
+    final head = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        if (widget.leading != null) Flexible(child: widget.leading!),
+        const SizedBox(width: 16),
+        Flexible(child: actions),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (wide)
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ?widget.leading,
+              const SizedBox(width: 24),
               Expanded(child: filters),
-              const SizedBox(width: 16),
+              const SizedBox(width: 24),
               actions,
             ],
           )
         else ...[
-          if (widget.actions.isNotEmpty) ...[actions, const SizedBox(height: 12)],
-          filters,
+          head,
+          const SizedBox(height: 12),
+          Align(alignment: Alignment.centerLeft, child: filters),
         ],
         const SizedBox(height: 12),
         Wrap(
@@ -189,7 +211,7 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
           runSpacing: 8,
           children: [
             FilterChip(
-              label: const Text('Mọi quận'),
+              label: Text('Mọi quận', style: _chipText(filter.districts.isEmpty)),
               showCheckmark: false,
               selected: filter.districts.isEmpty,
               onSelected: (_) => _controller.clearDistricts(),
@@ -199,10 +221,14 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
                 label: Text.rich(
                   TextSpan(
                     text: '$district ',
+                    style: _chipText(filter.districts.contains(district)),
                     children: [
                       TextSpan(
                         text: '${counts[district] ?? 0}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: AdminColors.lam),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: filter.districts.contains(district) ? AdminColors.kimLight : AdminColors.lam,
+                        ),
                       ),
                     ],
                   ),
