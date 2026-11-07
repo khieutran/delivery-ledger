@@ -24,3 +24,7 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 
 - `npm test -- --runTestsByPath src/auth/password.spec.ts` — exit 1; 5/5 tests failed because `./password` did not yet exist. Tests cover correct/incorrect password, random salt, stored format without plaintext, and malformed hash returning false. No password implementation had been written.
 - `npm run lint` — exit 0 for the new test file.
+
+## T005 — auth validation tests (RED)
+
+- `npm test -- --runTestsByPath src/auth/validation.spec.ts` — exit 1; 3/3 tests failed because `./validation` did not yet exist. The tests require a Vietnamese reason for weak/reused/phone passwords, phone normalization, and distinct 12-character temporary passwords without confusing characters.
