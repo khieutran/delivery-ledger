@@ -7,13 +7,14 @@ import '../auth/login_form.dart';
 import '../auth/session_controller.dart';
 import '../theme/app_palette.dart';
 import 'intro_scene.dart';
+import 'paper_tear.dart';
 
 enum _Phase { entering, ready, leaving, opening }
 
 const _wideBreakpoint = 840.0;
 const _offscreenShift = 0.8;
 
-/// Trình tự mở đầu: xe vào giữa, nút Đăng nhập, form, xe ra, màn hình tách đôi.
+/// Trình tự mở đầu: xe vào giữa, nút Đăng nhập, form, xe ra, màn hình bị xé.
 class IntroOverlay extends StatefulWidget {
   const IntroOverlay({
     super.key,
@@ -41,7 +42,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
   late final _button = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
   late final _form = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
   late final _leave = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
-  late final _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
+  late final _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
   _Phase _phase = _Phase.entering;
   bool _formVisible = false;
@@ -152,7 +153,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
                 children: [
                   const AbsorbPointer(child: SizedBox.expand()),
                   if (_phase == _Phase.opening)
-                    _buildHalves(constraints.maxHeight)
+                    _buildPieces(constraints.biggest)
                   else
                     _buildScene(constraints.maxWidth),
                   if (_formVisible) _buildForm(constraints),
@@ -190,25 +191,19 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
     );
   }
 
-  Widget _buildHalves(double height) {
-    final scene = IntroScene(title: widget.title, copyright: widget.copyright, showBike: false);
+  Widget _buildPieces(Size size) {
+    final pieces = tearPieces(size);
+    final scene = ExcludeSemantics(
+      child: IntroScene(title: widget.title, copyright: widget.copyright, showBike: false),
+    );
     return AnimatedBuilder(
       animation: _open,
       builder: (context, _) {
-        final travel = Curves.easeInOutCubic.transform(_open.value) * height / 2;
         return Stack(
           fit: StackFit.expand,
           children: [
-            Transform.translate(
-              key: const Key('intro-half-top'),
-              offset: Offset(0, -travel),
-              child: ClipRect(clipper: const _HalfClipper(top: true), child: scene),
-            ),
-            Transform.translate(
-              key: const Key('intro-half-bottom'),
-              offset: Offset(0, travel),
-              child: ClipRect(clipper: const _HalfClipper(top: false), child: scene),
-            ),
+            for (final piece in pieces)
+              TearPieceView(piece: piece, size: size, progress: _open.value, child: scene),
           ],
         );
       },
@@ -303,19 +298,4 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
       ),
     );
   }
-}
-
-class _HalfClipper extends CustomClipper<Rect> {
-  const _HalfClipper({required this.top});
-
-  final bool top;
-
-  @override
-  Rect getClip(Size size) {
-    final half = size.height / 2;
-    return Rect.fromLTWH(0, top ? 0 : half, size.width, half);
-  }
-
-  @override
-  bool shouldReclip(_HalfClipper oldClipper) => oldClipper.top != top;
 }

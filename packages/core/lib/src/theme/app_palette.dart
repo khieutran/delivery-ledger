@@ -12,6 +12,8 @@ class AppPalette {
   static const muted = Color(0xFF4F6275);
   static const border = Color(0xFF7B8FA1);
   static const surface = Colors.white;
+  static const paperEdge = Color(0xFFF2F7FB);
+  static const tearShadow = Color(0x33061B2E);
   static const errorText = Color(0xFFB3261E);
   static const errorSurface = Color(0xFFFDECEA);
   static const noticeText = Color(0xFF7A4300);

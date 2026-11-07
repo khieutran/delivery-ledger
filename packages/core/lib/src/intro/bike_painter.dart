@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 
 /// Xe nét đen theo thiết kế của chủ dự án. Vẽ trên khung 300 x 220.
 class BikePainter extends CustomPainter {
-  const BikePainter({required this.wheelTurns, required this.speed});
+  const BikePainter({required this.wheelTurns, required this.speed, this.lineWidth = 5});
 
   /// Số vòng bánh xe đã quay.
   final double wheelTurns;
 
   /// Từ 0 đến 1, độ dài các vệt gió phía sau xe.
   final double speed;
+
+  /// Độ dày nét trên khung 300 x 220. Icon ứng dụng cần nét dày hơn.
+  final double lineWidth;
 
   static const aspectRatio = 300 / 220;
   static const _rear = Offset(62, 170);
@@ -24,7 +27,7 @@ class BikePainter extends CustomPainter {
     final line = Paint()
       ..color = Colors.black
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = lineWidth
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
@@ -82,6 +85,8 @@ class BikePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BikePainter oldDelegate) {
-    return oldDelegate.wheelTurns != wheelTurns || oldDelegate.speed != speed;
+    return oldDelegate.wheelTurns != wheelTurns ||
+        oldDelegate.speed != speed ||
+        oldDelegate.lineWidth != lineWidth;
   }
 }

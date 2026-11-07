@@ -12,7 +12,7 @@ class SessionGate extends StatefulWidget {
     required this.controller,
     required this.title,
     required this.signedIn,
-    this.copyright = '© 2026 - kiotran98',
+    this.copyright = '© 2026 - kiotrrandev',
   });
 
   final SessionController controller;

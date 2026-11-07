@@ -100,6 +100,7 @@ void main() {
     expect(find.text('SỔ'), findsOneWidget);
     expect(find.text('GIAO'), findsOneWidget);
     expect(find.text('HÀNG'), findsOneWidget);
+    expect(find.text('© 2026 - kiotrrandev'), findsOneWidget);
   });
 
   testWidgets('bấm Đăng nhập thì form bật lên, chưa bấm thì chưa có', (tester) async {
@@ -141,18 +142,28 @@ void main() {
     expect(find.byKey(const Key('intro-scene')), findsNothing);
   });
 
-  testWidgets('màn hình tách làm hai nửa khi mở', (tester) async {
+  testWidgets('màn hình xé thành nhiều mảnh, các mảnh rời đi so le', (tester) async {
     await show(tester);
     await openForm(tester);
     await submit(tester);
-    var sawHalves = false;
-    for (var i = 0; i < 60 && !sawHalves; i++) {
+    final pieces = find.byKey(const Key('intro-tear-piece'));
+    var sawPieces = false;
+    var sawStagger = false;
+    for (var i = 0; i < 80 && !sawStagger; i++) {
       await tester.pump(const Duration(milliseconds: 50));
-      sawHalves = find.byKey(const Key('intro-half-top')).evaluate().isNotEmpty &&
-          find.byKey(const Key('intro-half-bottom')).evaluate().isNotEmpty;
+      if (pieces.evaluate().isEmpty) continue;
+      sawPieces = true;
+      expect(pieces.evaluate().length, greaterThan(6));
+      final shifts = tester
+          .widgetList<Transform>(pieces)
+          .map((piece) => piece.transform.getTranslation().y.abs().round())
+          .toSet();
+      sawStagger = shifts.length > 3;
     }
-    expect(sawHalves, isTrue);
+    expect(sawPieces, isTrue);
+    expect(sawStagger, isTrue);
     await tester.pumpAndSettle();
+    expect(pieces, findsNothing);
   });
 
   testWidgets('đang có phiên thì không hiện nút, tự vào màn chính', (tester) async {

@@ -17,7 +17,7 @@ Giữ gu của màn StartApp: nền xanh gradient, chữ serif cao mảnh xếp 
 1. **Given** chưa đăng nhập, **When** mở ứng dụng, **Then** xe chạy từ trái vào giữa màn hình rồi nút Đăng nhập hiện ra.
 2. **Given** nút đã hiện, **When** bấm Đăng nhập, **Then** form đăng nhập bật lên. Điện thoại là tấm trượt từ dưới, màn rộng là thẻ ở giữa.
 3. **Given** form đang mở, **When** bấm ra ngoài hoặc phím Back, **Then** form đóng lại.
-4. **Given** form đang mở, **When** đăng nhập thành công, **Then** form đóng, xe chạy từ giữa sang phải ra khỏi màn hình, màn hình tách đôi ở giữa, nửa trên chạy lên, nửa dưới chạy xuống, lộ màn chính.
+4. **Given** form đang mở, **When** đăng nhập thành công, **Then** form đóng, xe chạy từ giữa sang phải ra khỏi màn hình, màn hình bị xé theo đường răng cưa ở giữa thành nhiều mảnh so le, mảnh trên bay lên, mảnh dưới bay xuống lần lượt, lộ màn chính.
 5. **Given** đang có phiên đăng nhập, **When** mở ứng dụng, **Then** xe chạy vào rồi chạy ra và mở màn chính, không hiện nút.
 6. **Given** phiên hết hạn hoặc đăng xuất, **When** đang ở bất kỳ màn nào, **Then** về màn mở đầu; phiên hết hạn thì form tự mở kèm lời giải thích.
 7. **Given** còn mật khẩu tạm, **When** đăng nhập thành công, **Then** hoạt ảnh mở ra màn đổi mật khẩu.
@@ -43,6 +43,6 @@ Danh sách đơn, chi tiết đơn, thêm đơn. Chỉ chốt spec sau khi chủ
 
 ## Assumptions
 
-- "Từng mảnh" hiểu là hai nửa trên và dưới. Muốn nhiều mảnh hơn thì chỉnh ở vòng duyệt.
-- Dòng bản quyền giữ đúng theo thiết kế: `© 2026 - kiotran98`.
+- "Từng mảnh" là nhiều mảnh so le giống xé giấy, theo góp ý của chủ dự án ở vòng duyệt.
+- Dòng bản quyền theo chủ dự án: `© 2026 - kiotrrandev`.
 - Theo `docs/structure-standard.md`, màn đăng nhập mới đặt trong `packages/core`.

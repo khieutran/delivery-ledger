@@ -2,7 +2,14 @@
 
 - RED: `flutter test test/intro` trong `packages/core` — exit 1, chưa có code.
 - GREEN: core 71, admin 11, mobile 19, analyze không có error hay warning.
-- Chrome, bản release, viewport 390x844: xe vào giữa, nút hiện, form bật lên, đăng nhập thật với backend Docker, xe sang phải kèm vệt gió, tách đôi, lộ màn chính.
+- Chrome, bản release, viewport 390x844: xe vào giữa, nút hiện, form bật lên, đăng nhập thật với backend Docker, xe sang phải kèm vệt gió, lộ màn chính.
 - Android, `Pixel_6`, khởi động lạnh, xác nhận đúng app trước mỗi thao tác: màn mở đầu, form, bàn phím, đăng nhập thật vào màn chính, không có crash.
 - Sửa khi soi: vạch bánh xe chỉ hiện lúc chạy; thanh trạng thái Android có lớp phủ tối, đã đặt trong suốt.
 - Chờ chủ dự án duyệt hoạt ảnh bằng mắt (T009, SC-003).
+
+## Vòng duyệt 1
+
+- RED rồi GREEN: `packages/core/test/intro` đỏ khi chưa có `paper_tear.dart`, core 84 test pass, `make check` đạt.
+- Chrome 390x844: đường rách răng cưa có viền giấy, mảnh rời đi so le, lộ màn chính (`screens/web-tear-early.png`, `screens/web-tear-late.png`).
+- Android `Pixel_6`: icon mới hiện đúng ở ngăn ứng dụng và màn chờ hệ thống, đăng nhập `0900000002` vào màn giao hàng, không có crash. Chưa chụp được khung hình xé trên Android.
+- Icon iOS đã bỏ kênh alpha, chưa build thử vì máy chưa có Xcode.
