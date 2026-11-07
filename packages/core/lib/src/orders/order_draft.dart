@@ -121,4 +121,35 @@ class OrderDraft {
   final int depositVnd;
   final String note;
   final String staffLabel;
+
+  OrderDraft copyWith({
+    String? customerName,
+    List<String>? phones,
+    String? district,
+    String? address,
+    String? templateName,
+    DateTime? ceremonyDate,
+    String? ceremonyTime,
+    bool clearTime = false,
+    String? packageName,
+    int? priceVnd,
+    int? depositVnd,
+    String? note,
+  }) {
+    return OrderDraft(
+      customerName: customerName ?? this.customerName,
+      phones: phones ?? this.phones,
+      district: district ?? this.district,
+      address: address ?? this.address,
+      templateName: templateName ?? this.templateName,
+      orderDate: orderDate,
+      ceremonyDate: ceremonyDate ?? this.ceremonyDate,
+      ceremonyTime: clearTime ? null : ceremonyTime ?? this.ceremonyTime,
+      packageName: packageName ?? this.packageName,
+      priceVnd: priceVnd ?? this.priceVnd,
+      depositVnd: depositVnd ?? this.depositVnd,
+      note: note ?? this.note,
+      staffLabel: staffLabel,
+    );
+  }
 }

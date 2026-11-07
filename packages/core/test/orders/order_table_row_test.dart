@@ -81,4 +81,18 @@ void main() {
     expect(p.parse(first, rowNumber: 2).isDuplicate, isFalse);
     expect(p.parse(first, rowNumber: 3).isDuplicate, isTrue);
   });
+
+  test('kiểm tra lại dòng đã sửa: sửa hết lỗi thì hợp lệ, gói đổi thì tính lại chênh lệch', () {
+    final p = parser();
+    final broken = [...first];
+    broken[8] = '';
+    final row = p.parse(broken, rowNumber: 2);
+    expect(row.isValid, isFalse);
+
+    final fixed = p.evaluate(row.draft.copyWith(address: '12 Đường Mẫu', packageName: 'Gói 2'), rowNumber: 2);
+    expect(fixed.isValid, isTrue);
+    expect(fixed.isDuplicate, isFalse);
+    expect(fixed.priceDifferenceVnd, 999000 - 1990000);
+    expect(fixed.draft.address, '12 Đường Mẫu');
+  });
 }

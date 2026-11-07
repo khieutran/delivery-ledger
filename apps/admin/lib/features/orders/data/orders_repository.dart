@@ -26,4 +26,31 @@ class OrdersRepository {
 
   Future<OrderSummary> get(String id) async =>
       OrderSummary.fromJson(await call('GET', '/orders/$id') as Map<String, dynamic>);
+
+  static String day(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  /// Chỉ số các dòng trùng đơn còn mở trên máy chủ.
+  Future<List<int>> checkDuplicates(List<({String phone, DateTime date})> rows) async {
+    final result =
+        await call('POST', '/orders/import/check', {
+              'rows': [
+                for (final row in rows) {'phone': row.phone, 'ceremonyDate': day(row.date)},
+              ],
+            })
+            as Map<String, dynamic>;
+    return (result['duplicates'] as List<dynamic>).cast<int>();
+  }
+
+  /// Lưu các dòng đã chọn trong một lần. Trả về số đơn đã lưu.
+  Future<int> importOrders({
+    required String fileName,
+    required int rowCount,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final result =
+        await call('POST', '/orders/import', {'fileName': fileName, 'rowCount': rowCount, 'rows': rows})
+            as Map<String, dynamic>;
+    return result['saved'] as int;
+  }
 }

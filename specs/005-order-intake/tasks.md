@@ -46,12 +46,12 @@
 
 - [x] T020 [P] [US1] Viết test `packages/core/test/orders/order_table_row_test.dart`: 12 cột thành OrderDraft, dòng thiếu trường có lý do lỗi, tiền cọc lớn hơn giá báo lỗi, ngày đã qua là cảnh báo, ô có hai số điện thoại giữ cả hai và số đầu là số chính, gói hoặc mẫu không có trong danh mục được đánh dấu, giá khác giá gói hiện hành ra số chênh lệch, hai dòng trùng nhau trong cùng file thì dòng sau bị đánh dấu trùng
 - [x] T021 [US1] Viết `packages/core/lib/src/orders/order_table_row.dart`
-- [ ] T022 [P] [US1] Viết test `apps/admin/test/features/orders/data/xlsx_reader_test.dart` đọc chính file `specs/005-order-intake/don-hang-mau.xlsx`: 28 dòng, ô ngày dạng chữ và dạng số, bỏ dòng trống, quá 500 dòng báo lỗi
-- [ ] T023 [US1] Viết `apps/admin/lib/features/orders/data/xlsx_reader.dart`
-- [ ] T024 [US1] Viết test e2e `backend/test/order-import.e2e-spec.ts`: kiểm tra trùng với đơn có sẵn, lưu các dòng chọn trong một giao dịch, một dòng sai thì không lưu dòng nào, tạo hoặc dùng lại khách theo số chính, ghi `order_imports`
-- [ ] T025 [US1] Viết `backend/src/orders/order-import.service.ts`, `dto/order-input.dto.ts`, route `POST /orders/import/check` và `POST /orders/import`
-- [ ] T026 [P] [US1] Viết test widget `apps/admin/test/features/orders/presentation/screens/import_page_test.dart`: xem trước, sửa dòng lỗi, bỏ dòng, dòng trùng mặc định không chọn, dòng có gói hoặc mẫu lạ cho chọn lại hoặc giữ nguyên, hiện chênh lệch giá, lưu xong về danh sách
-- [ ] T027 [US1] Viết `apps/admin/lib/features/orders/presentation/screens/import_page.dart` và widget bảng xem trước
+- [x] T022 [P] [US1] Viết test `apps/admin/test/features/orders/data/xlsx_reader_test.dart` đọc chính file `specs/005-order-intake/don-hang-mau.xlsx`: 28 dòng, ô ngày dạng chữ và dạng số, bỏ dòng trống, quá 500 dòng báo lỗi
+- [x] T023 [US1] Viết `apps/admin/lib/features/orders/data/xlsx_reader.dart`
+- [x] T024 [US1] Viết test e2e `backend/test/order-import.e2e-spec.ts`: kiểm tra trùng với đơn có sẵn, lưu các dòng chọn trong một giao dịch, một dòng sai thì không lưu dòng nào, tạo hoặc dùng lại khách theo số chính, ghi `order_imports`
+- [x] T025 [US1] Viết `backend/src/orders/order-import.service.ts`, `dto/order-input.dto.ts`, route `POST /orders/import/check` và `POST /orders/import`
+- [x] T026 [P] [US1] Viết test widget `apps/admin/test/features/orders/presentation/screens/import_page_test.dart`: xem trước, sửa dòng lỗi, bỏ dòng, dòng trùng mặc định không chọn, dòng có gói hoặc mẫu lạ cho chọn lại hoặc giữ nguyên, hiện chênh lệch giá, lưu xong về danh sách
+- [x] T027 [US1] Viết `apps/admin/lib/features/orders/presentation/screens/import_page.dart` và widget bảng xem trước
 
 ## Phase 6: User Story 3 - Tạo, sửa, hủy đơn (P2)
 

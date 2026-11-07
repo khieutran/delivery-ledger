@@ -40,67 +40,74 @@ class OrderTableRowParser {
 
   OrderTableRow parse(List<Object?> cells, {required int rowNumber}) {
     String cell(int index) => index < cells.length ? (cells[index]?.toString() ?? '').trim() : '';
+    final note = cell(10);
+    final draft = OrderDraft(
+      customerName: cell(2),
+      phones: RegExp(r'0\d{9}').allMatches(cell(9)).map((match) => match.group(0)!).toList(),
+      district: Districts.normalize(cell(3)),
+      address: cell(8),
+      templateName: cell(4),
+      orderDate: _date(cells.length > 5 ? cells[5] : null),
+      ceremonyDate: _date(cells.length > 6 ? cells[6] : null),
+      ceremonyTime: OrderTextParser.parseTime(cell(7)),
+      packageName: _packageName(note),
+      priceVnd: _price(cells.length > 11 ? cells[11] : null),
+      depositVnd: Vnd.depositFromNote(note),
+      note: note,
+      staffLabel: cell(1),
+    );
+    final checked = evaluate(draft, rowNumber: rowNumber);
+    final key = draft.ceremonyDate == null || draft.phones.isEmpty
+        ? null
+        : '${draft.phones.first}|${draft.ceremonyDate!.toIso8601String()}';
+    return OrderTableRow(
+      rowNumber: rowNumber,
+      draft: draft,
+      errors: [if (cells.length < 12) 'Thiếu cột dữ liệu', ...checked.errors],
+      warnings: checked.warnings,
+      isDuplicate: key != null && !_seen.add(key),
+      unknownPackage: checked.unknownPackage,
+      unknownTemplate: checked.unknownTemplate,
+      priceDifferenceVnd: checked.priceDifferenceVnd,
+    );
+  }
+
+  /// Kiểm tra một đơn đã đọc hoặc đã sửa tay. Không xét trùng.
+  OrderTableRow evaluate(OrderDraft draft, {required int rowNumber}) {
     final errors = <String>[];
     final warnings = <String>[];
-    if (cells.length < 12) errors.add('Thiếu cột dữ liệu');
-    final customer = cell(2);
-    if (customer.isEmpty) errors.add('Thiếu khách hàng');
-    final district = Districts.normalize(cell(3));
-    if (district == 'Chưa rõ') warnings.add('Chưa rõ quận/huyện');
-    final template = cell(4);
-    if (template.isEmpty) warnings.add('Thiếu mẫu cúng');
-    final orderDate = _date(cells.length > 5 ? cells[5] : null);
-    final ceremonyDate = _date(cells.length > 6 ? cells[6] : null);
+    if (draft.customerName.trim().isEmpty) errors.add('Thiếu khách hàng');
+    if (draft.district == 'Chưa rõ') warnings.add('Chưa rõ quận/huyện');
+    if (draft.templateName.trim().isEmpty) warnings.add('Thiếu mẫu cúng');
+    final ceremonyDate = draft.ceremonyDate;
     if (ceremonyDate == null) errors.add('Thiếu ngày cúng hoặc ngày không hợp lệ');
     if (ceremonyDate != null && ceremonyDate.isBefore(DateTime(now.year, now.month, now.day))) {
       warnings.add('Ngày cúng đã qua');
     }
-    final time = OrderTextParser.parseTime(cell(7));
-    if (time == null) warnings.add('Giờ không đọc được');
-    final address = cell(8);
-    if (address.isEmpty) errors.add('Thiếu địa chỉ');
-    final phones = RegExp(r'0\d{9}').allMatches(cell(9)).map((match) => match.group(0)!).toList();
-    if (phones.isEmpty) errors.add('Thiếu số điện thoại hợp lệ');
-    final note = cell(10);
-    final packageName = _packageName(note);
-    final price = _price(cells.length > 11 ? cells[11] : null);
+    if (draft.ceremonyTime == null) warnings.add('Giờ không đọc được');
+    if (draft.address.trim().isEmpty) errors.add('Thiếu địa chỉ');
+    if (draft.phones.isEmpty) errors.add('Thiếu số điện thoại hợp lệ');
+    final price = draft.priceVnd;
     if (price == null) errors.add('Thiếu giá hoặc giá không đọc được');
-    final deposit = Vnd.depositFromNote(note);
-    if (price != null && deposit > price) errors.add('Tiền cọc lớn hơn giá');
+    if (price != null && draft.depositVnd > price) errors.add('Tiền cọc lớn hơn giá');
+    final packageName = draft.packageName;
     final knownPrice = packagePrices.entries
         .where((entry) => entry.key.toLowerCase() == packageName?.toLowerCase())
         .firstOrNull
         ?.value;
     final unknownPackage = packageName != null && knownPrice == null;
+    final template = draft.templateName.trim();
     final unknownTemplate =
         template.isNotEmpty && !templateNames.any((name) => name.toLowerCase() == template.toLowerCase());
     if (unknownPackage) warnings.add('Gói chưa có trong danh mục');
     if (unknownTemplate) warnings.add('Mẫu chưa có trong danh mục');
     if (knownPrice != null && price != null && knownPrice != price) warnings.add('Giá khác bảng giá hiện hành');
-
-    final draft = OrderDraft(
-      customerName: customer,
-      phones: phones,
-      district: district,
-      address: address,
-      templateName: template,
-      orderDate: orderDate,
-      ceremonyDate: ceremonyDate,
-      ceremonyTime: time,
-      packageName: packageName,
-      priceVnd: price,
-      depositVnd: deposit,
-      note: note,
-      staffLabel: cell(1),
-    );
-    final key = ceremonyDate == null || phones.isEmpty ? null : '${phones.first}|${ceremonyDate.toIso8601String()}';
-    final duplicate = key != null && !_seen.add(key);
     return OrderTableRow(
       rowNumber: rowNumber,
       draft: draft,
       errors: errors,
       warnings: warnings,
-      isDuplicate: duplicate,
+      isDuplicate: false,
       unknownPackage: unknownPackage,
       unknownTemplate: unknownTemplate,
       priceDifferenceVnd: knownPrice == null || price == null ? null : price - knownPrice,

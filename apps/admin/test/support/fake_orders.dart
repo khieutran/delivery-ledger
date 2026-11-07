@@ -55,6 +55,23 @@ class FakeOrders implements OrdersRepository {
   @override
   Future<OrderSummary> get(String id) async => orders.firstWhere((order) => order.id == id);
 
+  /// Chỉ số dòng máy chủ coi là trùng.
+  List<int> serverDuplicates = [];
+  final imported = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<int>> checkDuplicates(List<({String phone, DateTime date})> rows) async => serverDuplicates;
+
+  @override
+  Future<int> importOrders({
+    required String fileName,
+    required int rowCount,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    imported.add({'fileName': fileName, 'rowCount': rowCount, 'rows': rows});
+    return rows.length;
+  }
+
   @override
   Future<dynamic> call(String method, String path, [Object? body]) => throw UnimplementedError();
 }

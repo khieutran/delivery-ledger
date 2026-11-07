@@ -5,6 +5,8 @@ import '../features/auth/presentation/widgets/auth_gate.dart';
 import '../features/catalog/data/catalog_repository.dart';
 import '../features/catalog/presentation/screens/catalog_page.dart';
 import '../features/orders/data/orders_repository.dart';
+import '../features/orders/presentation/controllers/orders_controller.dart';
+import '../features/orders/presentation/screens/import_page.dart';
 import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
@@ -25,6 +27,26 @@ class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
   late final _catalog = CatalogRepository(api: widget.api, token: _token);
   late final _orders = OrdersRepository(api: widget.api, token: _token);
+  late final _ordersController = OrdersController(_orders);
+
+  @override
+  void dispose() {
+    _ordersController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openImport(BuildContext context) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ImportPage(orders: _orders, catalog: _catalog),
+      ),
+    );
+    if (saved != true) return;
+    await _ordersController.load();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu các đơn từ file')));
+    }
+  }
 
   String? _token() => widget.session.token;
 
@@ -40,7 +62,13 @@ class _AdminAppState extends State<AdminApp> {
         AdminSection(
           label: 'Đơn hàng',
           icon: Icons.receipt_long_outlined,
-          builder: (_) => OrdersPage(repository: _orders, onImport: () {}, onCreate: () {}, onOpen: (_) {}),
+          builder: (context) => OrdersPage(
+            repository: _orders,
+            controller: _ordersController,
+            onImport: () => _openImport(context),
+            onCreate: () {},
+            onOpen: (_) {},
+          ),
         ),
         AdminSection(
           label: 'Bảng giá',

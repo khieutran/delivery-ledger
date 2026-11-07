@@ -28,7 +28,7 @@ Mọi route dưới đây: `@Roles('ADMIN')`. Nhân viên nhận 403, chưa đă
 | PATCH | `/orders/:id` | OrderInput một phần | 200; 409 `ORDER_LOCKED` nếu không còn `NEW` |
 | POST | `/orders/:id/cancel` | | 200 |
 | POST | `/orders/import/check` | `{ rows: [{ phone, ceremonyDate }] }` | `{ duplicates: [chỉ số dòng] }` |
-| POST | `/orders/import` | `{ fileName, rowCount, rows: OrderInput[] }` | 201 `{ importId, saved }`; một dòng sai thì không lưu dòng nào, trả 400 kèm `row` |
+| POST | `/orders/import` | `{ fileName, rowCount, rows: OrderInput[] }` | 201 `{ importId, saved }`; một dòng sai thì không lưu dòng nào, trả 400 `{ code, message: "Dòng N: ...", row }` với `row` tính từ 0 |
 
 OrderInput: `customerName`, `phones[]`, `district`, `address`, `ceremonyDate` (`YYYY-MM-DD`), `ceremonyTime?` (`HH:mm`), `packageId?`, `packageName`, `priceVnd`, `templateId?`, `templateName?`, `depositVnd`, `gifts?`, `note?`, `staffLabel?`, `source`, `items[]`.
 
