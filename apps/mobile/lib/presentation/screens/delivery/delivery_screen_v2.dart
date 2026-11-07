@@ -75,7 +75,11 @@ class _DeliveryScreenV2State extends State<DeliveryScreenV2> {
           // App title
           Row(
             children: [
-              const SizedBox(width: 48),
+              IconButton(
+                tooltip: 'Đăng xuất',
+                icon: const Icon(Icons.logout),
+                onPressed: () => context.read<SessionController>().logout(),
+              ),
               const Expanded(
                 child: Text(
                   'SỔ GIAO HÀNG',

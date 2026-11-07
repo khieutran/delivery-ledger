@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:so_giao_hang_admin/auth_gate.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+const admin = AuthUser(
+  id: 'a1',
+  fullName: 'Quản Lý Mẫu',
+  phone: '0900000001',
+  role: 'ADMIN',
+  mustChangePassword: false,
+);
+
+class FakeStore implements SessionStore {
+  FakeStore([this.value]);
+  StoredSession? value;
+  @override
+  Future<StoredSession?> read() async => value;
+  @override
+  Future<void> write(StoredSession session) async => value = session;
+  @override
+  Future<void> clear() async => value = null;
+}
+
+class FakeApi implements ApiClient {
+  @override
+  void Function()? onUnauthorized;
+  @override
+  Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
+    if (path == '/me') return {...admin.toJson(), 'isActive': true};
+    return null;
+  }
+}
+
+Future<HealthResult> healthy() async => const HealthResult(HealthState.connected, version: '0.1.0');
+
+void main() {
+  testWidgets('chưa đăng nhập chỉ thấy màn hình đăng nhập', (tester) async {
+    final controller = SessionController(api: FakeApi(), store: FakeStore(), app: 'ADMIN_WEB');
+    await controller.start();
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
+    await tester.pump();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(ConnectionStatusView), findsNothing);
+  });
+
+  testWidgets('đã đăng nhập thấy tên và đăng xuất được', (tester) async {
+    final controller = SessionController(
+      api: FakeApi(),
+      store: FakeStore(const StoredSession(token: 't', user: admin)),
+      app: 'ADMIN_WEB',
+    );
+    await controller.start();
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy)));
+    await tester.pump();
+    expect(find.text('Quản Lý Mẫu'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Đăng xuất'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(LoginScreen), findsOneWidget);
+  });
+}

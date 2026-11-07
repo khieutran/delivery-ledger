@@ -63,24 +63,24 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T024 [US1] Viết test `POST /auth/login`: đúng trả token và hồ sơ khớp hợp đồng, không có `password_hash` trong phản hồi; sai mật khẩu, số không tồn tại, tài khoản khóa trả phản hồi giống hệt nhau; sai ứng dụng trả `WRONG_APP` chỉ khi mật khẩu đúng; số có dấu cách vẫn đăng nhập được; nhật ký có `LOGIN_SUCCESS`, `LOGIN_FAILURE`, trong `backend/test/auth-login.e2e-spec.ts`
-- [ ] T025 [US1] Viết test tạm khóa: sai 5 lần thì lần đúng vẫn bị từ chối; hết 15 phút đăng nhập được (chỉnh `locked_until` trong test); đăng nhập đúng xóa bộ đếm, trong `backend/test/auth-lockout.e2e-spec.ts`
-- [ ] T026 [US1] Viết test đăng xuất và phiên: mã cũ trả 401 sau đăng xuất; phiên quá hạn trả 401 với cả hai ứng dụng; hoạt động làm dài thời hạn, trong `backend/test/auth-session.e2e-spec.ts`
-- [ ] T027 [US1] Viết test `GET /me`: trả đúng hồ sơ khớp hợp đồng, không có dữ liệu băm, chưa đăng nhập trả 401, trong `backend/test/me-profile.e2e-spec.ts`
-- [ ] T028 [P] [US1] Viết widget test `LoginScreen`: kiểm tra ô trống, hiện lỗi từ backend, phân biệt lỗi kết nối, khóa nút khi đang gửi, hiện lời giải thích khi phiên hết hạn, trong `packages/core/test/login_screen_test.dart`
-- [ ] T029 [P] [US1] Viết widget test cổng đăng nhập admin: chưa đăng nhập chỉ thấy đăng nhập, đã đăng nhập thấy tên và nút đăng xuất, trong `apps/admin/test/auth_gate_test.dart`
-- [ ] T030 [P] [US1] Viết widget test cổng đăng nhập mobile: chưa đăng nhập không dựng `HomeScreen`, đã đăng nhập dựng `HomeScreen`, trong `apps/mobile/test/auth_gate_test.dart`
-- [ ] T031 [US1] Viết test seed trong `backend/test/seed.e2e-spec.ts`: 2 tài khoản đăng nhập được bằng mật khẩu mẫu, chạy lại không ghi đè mật khẩu đã đổi
+- [x] T024 [US1] Viết test `POST /auth/login`: đúng trả token và hồ sơ khớp hợp đồng, không có `password_hash` trong phản hồi; sai mật khẩu, số không tồn tại, tài khoản khóa trả phản hồi giống hệt nhau; sai ứng dụng trả `WRONG_APP` chỉ khi mật khẩu đúng; số có dấu cách vẫn đăng nhập được; nhật ký có `LOGIN_SUCCESS`, `LOGIN_FAILURE`, trong `backend/test/auth-login.e2e-spec.ts`
+- [x] T025 [US1] Viết test tạm khóa: sai 5 lần thì lần đúng vẫn bị từ chối; hết 15 phút đăng nhập được (chỉnh `locked_until` trong test); đăng nhập đúng xóa bộ đếm, trong `backend/test/auth-lockout.e2e-spec.ts`
+- [x] T026 [US1] Viết test đăng xuất và phiên: mã cũ trả 401 sau đăng xuất; phiên quá hạn trả 401 với cả hai ứng dụng; hoạt động làm dài thời hạn, trong `backend/test/auth-session.e2e-spec.ts`
+- [x] T027 [US1] Viết test `GET /me`: trả đúng hồ sơ khớp hợp đồng, không có dữ liệu băm, chưa đăng nhập trả 401, trong `backend/test/me-profile.e2e-spec.ts`
+- [x] T028 [P] [US1] Viết widget test `LoginScreen`: kiểm tra ô trống, hiện lỗi từ backend, phân biệt lỗi kết nối, khóa nút khi đang gửi, hiện lời giải thích khi phiên hết hạn, trong `packages/core/test/login_screen_test.dart`
+- [x] T029 [P] [US1] Viết widget test cổng đăng nhập admin: chưa đăng nhập chỉ thấy đăng nhập, đã đăng nhập thấy tên và nút đăng xuất, trong `apps/admin/test/auth_gate_test.dart`
+- [x] T030 [P] [US1] Viết widget test cổng đăng nhập mobile: chưa đăng nhập không dựng `HomeScreen`, đã đăng nhập dựng `HomeScreen`, trong `apps/mobile/test/auth_gate_test.dart`
+- [x] T031 [US1] Viết test seed trong `backend/test/seed.e2e-spec.ts`: 2 tài khoản đăng nhập được bằng mật khẩu mẫu, chạy lại không ghi đè mật khẩu đã đổi
 
 ### Implementation
 
-- [ ] T032 [US1] Viết `AuthService.login` theo `research.md`, chạy băm giả khi không có tài khoản, tăng bộ đếm sai bằng một lệnh nguyên tử, ghi nhật ký, trong `backend/src/auth/auth.service.ts`
-- [ ] T033 [US1] Viết `AuthController` backend cho `POST /auth/login` với `@Public` và `POST /auth/logout` với `@Authenticated`, cùng `AuthModule` trong `backend/src/auth/`, kiểm tra dữ liệu đầu vào theo hợp đồng
-- [ ] T034 [US1] Viết `MeController` với `GET /me` và `@Authenticated` trong `backend/src/me/`
-- [ ] T035 [US1] Viết `LoginScreen` tiếng Việt trong `packages/core/lib/src/login_screen.dart`
-- [ ] T036 [US1] Thêm cổng đăng nhập và nút đăng xuất cho admin trong `apps/admin/lib/main.dart`, `apps/admin/lib/auth_gate.dart` và `apps/admin/lib/home_page.dart`, giữ `ConnectionStatusView`, `app` là `ADMIN_WEB`
-- [ ] T037 [US1] Thêm cổng đăng nhập trong `apps/mobile/lib/presentation/screens/auth/auth_gate.dart`, nối vào `apps/mobile/lib/main.dart` sau splash, `app` là `COURIER_APP`
-- [ ] T038 [US1] Cập nhật seed đặt mật khẩu mẫu theo `research.md` trong `backend/src/seed/seed.ts`
+- [x] T032 [US1] Viết `AuthService.login` theo `research.md`, chạy băm giả khi không có tài khoản, tăng bộ đếm sai bằng một lệnh nguyên tử, ghi nhật ký, trong `backend/src/auth/auth.service.ts`
+- [x] T033 [US1] Viết `AuthController` backend cho `POST /auth/login` với `@Public` và `POST /auth/logout` với `@Authenticated`, cùng `AuthModule` trong `backend/src/auth/`, kiểm tra dữ liệu đầu vào theo hợp đồng
+- [x] T034 [US1] Viết `MeController` với `GET /me` và `@Authenticated` trong `backend/src/me/`
+- [x] T035 [US1] Viết `LoginScreen` tiếng Việt trong `packages/core/lib/src/login_screen.dart`
+- [x] T036 [US1] Thêm cổng đăng nhập và nút đăng xuất cho admin trong `apps/admin/lib/main.dart`, `apps/admin/lib/auth_gate.dart` và `apps/admin/lib/home_page.dart`, giữ `ConnectionStatusView`, `app` là `ADMIN_WEB`
+- [x] T037 [US1] Thêm cổng đăng nhập trong `apps/mobile/lib/presentation/screens/auth/auth_gate.dart`, nối vào `apps/mobile/lib/main.dart` sau splash, `app` là `COURIER_APP`
+- [x] T038 [US1] Cập nhật seed đặt mật khẩu mẫu theo `research.md` trong `backend/src/seed/seed.ts`
 - [ ] T039 [US1] Chạy kịch bản 1 đến 7 trong `quickstart.md`, ghi vào `specs/002-auth-roles/verification.md`
 
 **Checkpoint**: US1 kiểm chứng độc lập được

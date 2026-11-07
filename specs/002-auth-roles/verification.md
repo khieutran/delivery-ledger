@@ -56,3 +56,9 @@ Reviewed the Codex tests for T002–T010; they are strict and were kept. Leftove
 - `backend/test/seed.e2e-spec.ts` now uses `TRUNCATE users CASCADE` because `sessions` references `users`. Its assertions did not change.
 - `packages/core/test/api_client_test.dart` fixtures now use `http.Response.bytes(utf8.encode(...))`: `http.Response(...)` rejects Vietnamese text in the test itself before reaching the code. Assertions did not change.
 - `INTERNAL_ERROR` added to the error list in `contracts/auth.openapi.yaml`, as required by the T008 test.
+
+## T024–T038 — US1 login
+
+- RED: `make test-backend` — exit 2, 5 suites failed, 23 of 64 tests failed. `flutter test` in core, admin, mobile — each exit 1, widgets did not exist.
+- GREEN: `make test-backend` — 17 suites, 64/64 passed, including five simultaneous wrong passwords. core 40, admin 3, mobile 17 passed; analyze has no errors or warnings.
+- Added beyond tasks.md: a small `SessionGate` in core shared by both `AuthGate` widgets, and a logout button in the delivery header, because the mobile profile screen comes later in US4. The button has its own test.

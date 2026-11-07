@@ -1,22 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import 'home_page.dart';
+import 'auth_gate.dart';
 
 void main() {
-  runApp(const AdminApp());
+  final baseUrl = ApiConfig.resolve();
+  final session = SessionController(
+    api: HttpApiClient(baseUrl: baseUrl),
+    store: SecureSessionStore(),
+    app: 'ADMIN_WEB',
+  )..start();
+
+  runApp(AdminApp(session: session, check: HealthClient(baseUrl: baseUrl).check));
 }
 
 class AdminApp extends StatelessWidget {
-  const AdminApp({super.key});
+  const AdminApp({super.key, required this.session, required this.check});
+
+  final SessionController session;
+  final HealthCheck check;
 
   @override
   Widget build(BuildContext context) {
-    final client = HealthClient(baseUrl: ApiConfig.resolve());
     return MaterialApp(
       title: 'Sổ Giao Hàng',
       debugShowCheckedModeBanner: false,
-      home: HomePage(check: client.check),
+      home: AuthGate(controller: session, check: check),
     );
   }
 }
