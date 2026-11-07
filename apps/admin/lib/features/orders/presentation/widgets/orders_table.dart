@@ -18,6 +18,7 @@ class OrdersTable extends StatelessWidget {
     required this.onToggle,
     required this.onToggleAll,
     required this.onOpen,
+    this.scrollable = false,
   });
 
   final List<OrderSummary> orders;
@@ -26,6 +27,9 @@ class OrdersTable extends StatelessWidget {
   final ValueChanged<String> onToggle;
   final VoidCallback onToggleAll;
   final ValueChanged<OrderSummary> onOpen;
+
+  /// Bảng nằm trong vùng cao cố định: tiêu đề cột đứng yên, chỉ danh sách cuộn.
+  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
@@ -57,33 +61,49 @@ class OrdersTable extends StatelessWidget {
               ],
             ),
             const Divider(height: 1, color: AdminColors.lam),
-            for (final order in orders)
-              InkWell(
-                onTap: () => onOpen(order),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: AdminColors.line)),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: wide ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-                    children: [
-                      Checkbox(
-                        key: Key('select-${order.id}'),
-                        value: selected.contains(order.id),
-                        onChanged: (_) => onToggle(order.id),
-                        semanticLabel: 'Chọn ${order.code}',
-                      ),
-                      Expanded(
-                        child: wide ? _WideRow(order: order) : _NarrowRow(order: order),
-                      ),
-                    ],
+            if (scrollable)
+              Expanded(
+                // Trang mới thì danh sách mới, cuộn lại từ đầu.
+                child: KeyedSubtree(
+                  key: ValueKey(orders.isEmpty ? '' : orders.first.id),
+                  child: ListView.builder(
+                    key: const Key('orders-scroll'),
+                    itemCount: orders.length,
+                    itemBuilder: (context, index) => _row(orders[index], wide),
                   ),
                 ),
-              ),
+              )
+            else
+              for (final order in orders) _row(order, wide),
           ],
         );
       },
+    );
+  }
+
+  Widget _row(OrderSummary order, bool wide) {
+    return InkWell(
+      onTap: () => onOpen(order),
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AdminColors.line)),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          crossAxisAlignment: wide ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              key: Key('select-${order.id}'),
+              value: selected.contains(order.id),
+              onChanged: (_) => onToggle(order.id),
+              semanticLabel: 'Chọn ${order.code}',
+            ),
+            Expanded(
+              child: wide ? _WideRow(order: order) : _NarrowRow(order: order),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

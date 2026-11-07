@@ -15,12 +15,38 @@ class OrdersController extends ChangeNotifier {
   String? _error;
   bool _loading = false;
   final Set<String> _selected = {};
+  int _pageIndex = 0;
+
+  /// Số đơn mỗi trang của bảng.
+  static const pageSize = 20;
 
   OrderFilter get filter => _filter;
   OrderPage? get page => _page;
   String? get error => _error;
   bool get loading => _loading;
   Set<String> get selected => Set.unmodifiable(_selected);
+
+  int get pageIndex => _pageIndex;
+
+  int get pageCount {
+    final total = _page?.items.length ?? 0;
+    return total == 0 ? 1 : (total + pageSize - 1) ~/ pageSize;
+  }
+
+  /// Các đơn của trang đang xem.
+  List<OrderSummary> get visibleItems {
+    final items = _page?.items ?? const <OrderSummary>[];
+    final start = _pageIndex * pageSize;
+    if (start >= items.length) return const [];
+    return items.sublist(start, (start + pageSize).clamp(0, items.length));
+  }
+
+  void goToPage(int index) {
+    final next = index.clamp(0, pageCount - 1);
+    if (next == _pageIndex) return;
+    _pageIndex = next;
+    notifyListeners();
+  }
 
   List<OrderSummary> get selectedOrders =>
       (_page?.items ?? const <OrderSummary>[]).where((order) => _selected.contains(order.id)).toList();
@@ -38,6 +64,7 @@ class OrdersController extends ChangeNotifier {
     notifyListeners();
     try {
       _page = await _repository.list(_filter);
+      _pageIndex = 0;
       final visible = _page!.items.map((order) => order.id).toSet();
       _selected.retainAll(visible);
     } on Exception catch (error) {

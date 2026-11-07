@@ -47,35 +47,70 @@ class _OrdersPageState extends State<OrdersPage> {
     super.dispose();
   }
 
-  Widget _body() {
+  Widget _body({required bool scrollable}) {
     final page = _controller.page;
-    if (page == null) {
+    if (page == null || _controller.error != null) {
       return SizedBox(
-        height: 320,
-        child: LoadView(error: _controller.error, onRetry: _controller.load),
-      );
-    }
-    if (_controller.error != null) {
-      return SizedBox(
-        height: 240,
+        height: 280,
         child: LoadView(error: _controller.error, onRetry: _controller.load),
       );
     }
     if (page.items.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
+      return const SizedBox(
+        height: 200,
         child: Center(
           child: Text('Chưa có đơn nào', style: TextStyle(fontSize: 16, color: AdminColors.muted)),
         ),
       );
     }
     return OrdersTable(
-      orders: page.items,
+      orders: _controller.visibleItems,
       selected: _controller.selected,
       allSelected: _controller.allSelected,
       onToggle: _controller.toggleSelected,
       onToggleAll: _controller.toggleAll,
       onOpen: widget.onOpen,
+      scrollable: scrollable,
+    );
+  }
+
+  Widget _toolbar() {
+    return OrdersFilterBar(
+      controller: _controller,
+      actions: [
+        OutlinedButton.icon(
+          key: const Key('open-import'),
+          onPressed: widget.onImport,
+          icon: const Icon(Icons.upload_file_outlined),
+          label: const Text('Nhập Excel'),
+        ),
+        FilledButton.icon(
+          key: const Key('open-create'),
+          onPressed: widget.onCreate,
+          icon: const Icon(Icons.add),
+          label: const Text('Tạo đơn'),
+        ),
+      ],
+    );
+  }
+
+  Widget _panel({required bool fixed}) {
+    final table = _body(scrollable: fixed);
+    return AdminPanel(
+      child: Column(
+        mainAxisSize: fixed ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: 2, child: _controller.loading ? const LinearProgressIndicator(minHeight: 2) : null),
+          if (fixed) Expanded(child: table) else table,
+          _Pager(
+            total: _controller.page?.items.length ?? 0,
+            pageIndex: _controller.pageIndex,
+            pageCount: _controller.pageCount,
+            onPage: _controller.goToPage,
+          ),
+        ],
+      ),
     );
   }
 
@@ -84,64 +119,112 @@ class _OrdersPageState extends State<OrdersPage> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        final count = _controller.page?.items.length ?? 0;
         final selected = _controller.selected.length;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  PageHeader(
-                    title: 'Đơn hàng',
-                    subtitle: '$count đơn',
-                    actions: [
-                      OutlinedButton.icon(
-                        key: const Key('open-import'),
-                        onPressed: widget.onImport,
-                        icon: const Icon(Icons.upload_file_outlined),
-                        label: const Text('Nhập Excel'),
-                      ),
-                      FilledButton.icon(
-                        key: const Key('open-create'),
-                        onPressed: widget.onCreate,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Tạo đơn'),
-                      ),
-                    ],
+        return LayoutBuilder(
+          builder: (context, box) {
+            // Màn đủ lớn: trang đứng yên, chỉ danh sách trong bảng cuộn.
+            // Màn nhỏ: cả trang cuộn để thanh lọc không chiếm hết chỗ.
+            final fixed = box.maxWidth >= 700 && box.maxHeight >= 560;
+            const toolbarPadding = EdgeInsets.fromLTRB(28, 24, 28, 14);
+            const panelPadding = EdgeInsets.symmetric(horizontal: 24);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (fixed) ...[
+                  Padding(padding: toolbarPadding, child: _toolbar()),
+                  Expanded(
+                    child: Padding(padding: panelPadding, child: _panel(fixed: true)),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: AdminPanel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          OrdersFilterBar(controller: _controller),
-                          if (_controller.loading) const LinearProgressIndicator(minHeight: 2),
-                          _body(),
-                        ],
+                  if (selected == 0) const SizedBox(height: 20),
+                ] else
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      children: [
+                        Padding(padding: toolbarPadding, child: _toolbar()),
+                        Padding(padding: panelPadding, child: _panel(fixed: false)),
+                      ],
+                    ),
+                  ),
+                if (selected > 0)
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(28, 12, 28, 16),
+                      child: _SelectionBar(
+                        count: selected,
+                        total: _controller.selectedTotal,
+                        onClear: _controller.clearSelection,
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            if (selected > 0)
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 4, 28, 16),
-                  child: _SelectionBar(
-                    count: selected,
-                    total: _controller.selectedTotal,
-                    onClear: _controller.clearSelection,
-                  ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         );
       },
+    );
+  }
+}
+
+/// Số đơn và chuyển trang, nằm cuối bảng.
+class _Pager extends StatelessWidget {
+  const _Pager({required this.total, required this.pageIndex, required this.pageCount, required this.onPage});
+
+  final int total;
+  final int pageIndex;
+  final int pageCount;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = total == 0 ? 0 : pageIndex * OrdersController.pageSize + 1;
+    final last = ((pageIndex + 1) * OrdersController.pageSize).clamp(0, total);
+    return Container(
+      padding: const EdgeInsets.only(top: 10),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AdminColors.lam)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          Wrap(
+            spacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '$total đơn',
+                style: const TextStyle(fontWeight: FontWeight.w700, color: AdminColors.ink),
+              ),
+              if (total > 0) Text('Đang xem $first–$last', style: const TextStyle(color: AdminColors.muted)),
+            ],
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const Key('page-prev'),
+                  tooltip: 'Trang trước',
+                  onPressed: pageIndex > 0 ? () => onPage(pageIndex - 1) : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Text('Trang ${pageIndex + 1}/$pageCount', style: brandSerif(fontSize: 20, color: AdminColors.lamDeep)),
+                IconButton(
+                  key: const Key('page-next'),
+                  tooltip: 'Trang sau',
+                  onPressed: pageIndex < pageCount - 1 ? () => onPage(pageIndex + 1) : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

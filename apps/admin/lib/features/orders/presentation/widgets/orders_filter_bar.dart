@@ -8,9 +8,12 @@ import 'order_labels.dart';
 
 /// Lọc theo quận/huyện, ngày, trạng thái; tìm kiếm; sắp xếp.
 class OrdersFilterBar extends StatefulWidget {
-  const OrdersFilterBar({super.key, required this.controller});
+  const OrdersFilterBar({super.key, required this.controller, this.actions = const []});
 
   final OrdersController controller;
+
+  /// Nút đặt cuối hàng lọc, ví dụ Nhập Excel và Tạo đơn.
+  final List<Widget> actions;
 
   @override
   State<OrdersFilterBar> createState() => _OrdersFilterBarState();
@@ -70,97 +73,116 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
     Iterable<String> districts,
     String dateLabel,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final filters = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            SizedBox(
-              width: width < 300 ? width : 280,
-              child: TextField(
-                key: const Key('orders-search'),
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                onSubmitted: _controller.setQuery,
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: false,
-                  border: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 1.5)),
-                  enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 1.5)),
-                  focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 2.5)),
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: 'Tên khách, số điện thoại, mã đơn',
-                  suffixIcon: IconButton(
-                    tooltip: 'Xóa tìm kiếm',
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _search.clear();
-                      _controller.setQuery('');
-                    },
-                  ),
-                ),
-              ),
-            ),
-            _fit(
-              width,
-              OutlinedButton.icon(
-                onPressed: _pickDates,
-                icon: const Icon(Icons.date_range_outlined),
-                label: Text(dateLabel),
-              ),
-            ),
-            if (filter.from != null)
-              IconButton(
-                tooltip: 'Bỏ lọc ngày',
+        SizedBox(
+          width: width < 270 ? width : 260,
+          child: TextField(
+            key: const Key('orders-search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _controller.setQuery,
+            decoration: InputDecoration(
+              isDense: true,
+              filled: false,
+              border: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 1.5)),
+              enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 1.5)),
+              focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 2.5)),
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'Khách, SĐT, mã đơn',
+              suffixIcon: IconButton(
+                tooltip: 'Xóa tìm kiếm',
                 icon: const Icon(Icons.close),
-                onPressed: () => _controller.setDates(null, null),
-              ),
-            _fit(
-              width,
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: 'ALL',
-                    label: Text('Tất cả', key: Key('status-ALL')),
-                  ),
-                  ButtonSegment(
-                    value: 'NEW',
-                    label: Text('Mới', key: Key('status-NEW')),
-                  ),
-                  ButtonSegment(
-                    value: 'CANCELLED',
-                    label: Text('Đã hủy', key: Key('status-CANCELLED')),
-                  ),
-                ],
-                selected: {filter.status ?? 'ALL'},
-                onSelectionChanged: (value) => _controller.setStatus(value.first == 'ALL' ? null : value.first),
-              ),
-            ),
-            _fit(
-              width,
-              DropdownButton<String>(
-                value: '${filter.sort.name}-${filter.descending}',
-                underline: const SizedBox.shrink(),
-                items: const [
-                  DropdownMenuItem(value: 'date-false', child: Text('Ngày giờ: sớm trước')),
-                  DropdownMenuItem(value: 'date-true', child: Text('Ngày giờ: muộn trước')),
-                  DropdownMenuItem(value: 'district-false', child: Text('Quận/huyện: A → Z')),
-                  DropdownMenuItem(value: 'price-true', child: Text('Giá: cao trước')),
-                  DropdownMenuItem(value: 'price-false', child: Text('Giá: thấp trước')),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
-                  final parts = value.split('-');
-                  _controller.setSort(OrderSort.values.byName(parts[0]), descending: parts[1] == 'true');
+                onPressed: () {
+                  _search.clear();
+                  _controller.setQuery('');
                 },
               ),
             ),
-          ],
+          ),
         ),
+        _fit(
+          width,
+          OutlinedButton.icon(
+            onPressed: _pickDates,
+            icon: const Icon(Icons.date_range_outlined),
+            label: Text(dateLabel),
+          ),
+        ),
+        if (filter.from != null)
+          IconButton(
+            tooltip: 'Bỏ lọc ngày',
+            icon: const Icon(Icons.close),
+            onPressed: () => _controller.setDates(null, null),
+          ),
+        _fit(
+          width,
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: 'ALL',
+                label: Text('Tất cả', key: Key('status-ALL')),
+              ),
+              ButtonSegment(
+                value: 'NEW',
+                label: Text('Mới', key: Key('status-NEW')),
+              ),
+              ButtonSegment(
+                value: 'CANCELLED',
+                label: Text('Đã hủy', key: Key('status-CANCELLED')),
+              ),
+            ],
+            selected: {filter.status ?? 'ALL'},
+            onSelectionChanged: (value) => _controller.setStatus(value.first == 'ALL' ? null : value.first),
+          ),
+        ),
+        _fit(
+          width,
+          DropdownButton<String>(
+            value: '${filter.sort.name}-${filter.descending}',
+            underline: const SizedBox.shrink(),
+            items: const [
+              DropdownMenuItem(value: 'date-false', child: Text('Ngày giờ: sớm trước')),
+              DropdownMenuItem(value: 'date-true', child: Text('Ngày giờ: muộn trước')),
+              DropdownMenuItem(value: 'district-false', child: Text('Quận/huyện: A → Z')),
+              DropdownMenuItem(value: 'price-true', child: Text('Giá: cao trước')),
+              DropdownMenuItem(value: 'price-false', child: Text('Giá: thấp trước')),
+            ],
+            onChanged: (value) {
+              if (value == null) return;
+              final parts = value.split('-');
+              _controller.setSort(OrderSort.values.byName(parts[0]), descending: parts[1] == 'true');
+            },
+          ),
+        ),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      children: [for (final action in widget.actions) _fit(width, action)],
+    );
+    final wide = width >= 1100;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: filters),
+              const SizedBox(width: 16),
+              actions,
+            ],
+          )
+        else ...[
+          if (widget.actions.isNotEmpty) ...[actions, const SizedBox(height: 12)],
+          filters,
+        ],
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -190,11 +212,6 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
                 onSelected: (_) => _controller.toggleDistrict(district),
               ),
           ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          filter.districts.isEmpty ? '' : 'Đang lọc ${filter.districts.length} quận/huyện',
-          style: const TextStyle(color: AdminColors.muted, fontSize: 13),
         ),
       ],
     );

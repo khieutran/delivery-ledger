@@ -4,6 +4,8 @@ import 'package:so_giao_hang_admin/features/orders/presentation/screens/orders_p
 import 'package:so_giao_hang_admin/features/orders/presentation/widgets/order_labels.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
+
 import '../../../../support/fake_orders.dart';
 
 void main() {
@@ -89,6 +91,68 @@ void main() {
   testWidgets('dưới ngày cúng có ngày âm lịch', (tester) async {
     await show(tester);
     expect(find.text('30/9 âm'), findsWidgets);
+  });
+
+  List<OrderSummary> many(int count) => [
+    for (var i = 1; i <= count; i++)
+      sampleOrder(id: 'm$i', code: 'DH${i.toString().padLeft(6, '0')}', name: 'khách $i'),
+  ];
+
+  testWidgets('không còn tiêu đề trang, nút Nhập Excel và Tạo đơn nằm cùng thanh lọc', (tester) async {
+    await show(tester);
+    expect(find.text('Đơn hàng'), findsNothing);
+    final search = tester.getCenter(find.byKey(const Key('orders-search'))).dy;
+    final create = tester.getCenter(find.byKey(const Key('open-create'))).dy;
+    expect((search - create).abs(), lessThan(24));
+  });
+
+  testWidgets('mỗi trang 20 đơn, bấm trang sau thấy phần còn lại', (tester) async {
+    orders.orders = many(25);
+    await show(tester);
+    expect(find.text('25 đơn'), findsOneWidget);
+    expect(find.text('Trang 1/2'), findsOneWidget);
+    expect(find.text('DH000001'), findsOneWidget);
+    expect(find.text('DH000021', skipOffstage: false), findsNothing);
+    await tester.tap(find.byKey(const Key('page-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Trang 2/2'), findsOneWidget);
+    expect(find.text('DH000021'), findsOneWidget);
+    expect(find.text('DH000001', skipOffstage: false), findsNothing);
+    await tester.tap(find.byKey(const Key('page-prev')));
+    await tester.pumpAndSettle();
+    expect(find.text('Trang 1/2'), findsOneWidget);
+  });
+
+  testWidgets('đơn đã chọn vẫn giữ khi chuyển trang', (tester) async {
+    orders.orders = many(25);
+    await show(tester);
+    await tester.tap(find.byKey(const Key('select-m1')));
+    await tester.tap(find.byKey(const Key('page-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('select-m21')));
+    await tester.pump();
+    expect(find.text('Đã chọn 2 đơn'), findsOneWidget);
+  });
+
+  testWidgets('trang không cuộn, chỉ danh sách trong bảng cuộn', (tester) async {
+    orders.orders = many(20);
+    await show(tester);
+    final before = tester.getTopLeft(find.byKey(const Key('orders-search')));
+    await tester.drag(find.byKey(const Key('orders-scroll')), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(const Key('orders-search'))), before);
+    expect(find.byKey(const Key('page-next')), findsOneWidget);
+    expect(find.text('DH000020'), findsOneWidget);
+  });
+
+  testWidgets('sang trang mới thì danh sách cuộn lại từ đầu', (tester) async {
+    orders.orders = many(40);
+    await show(tester);
+    await tester.drag(find.byKey(const Key('orders-scroll')), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('page-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('DH000021'), findsOneWidget);
   });
 
   testWidgets('không có đơn thì có trạng thái trống', (tester) async {

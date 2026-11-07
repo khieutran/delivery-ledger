@@ -91,4 +91,5 @@ MVP là Foundational, US4, US2 và US1: nhập được file Excel và lọc the
 - [x] T038 Viết test con dấu trạng thái, hình mâm cúng, khung chỉ đôi, thanh chọn đơn vàng thếp trong `apps/admin/test/shared/widgets/men_lam_test.dart`, rồi viết `apps/admin/lib/shared/widgets/men_lam.dart` và màu trong `apps/admin/lib/app/admin_theme.dart`
 - [x] T039 Áp dụng men lam cho khung điều hướng, danh sách đơn (ngày âm, mâm cúng, con dấu, thanh chọn vàng có nút Bỏ chọn), bảng giá, nhập Excel, tạo đơn; đóng gói font Be Vietnam Pro trong `apps/admin/assets/fonts/`; cập nhật test cũ theo nhãn mới
 - [x] T040 Chạy `make check`, chạy thật trên Chrome, chụp ảnh vào `specs/005-order-intake/screens/`, trình chủ dự án duyệt
+- [x] T041 [US2] Màn đơn hàng bỏ tiêu đề trang; thanh lọc cùng hàng Nhập Excel, Tạo đơn; trang không cuộn, chỉ danh sách trong bảng cuộn; phân trang 20 đơn, giữ đơn đã chọn khi chuyển trang (`apps/admin/lib/features/orders/presentation/`, test `orders_page_test.dart`)
 
