@@ -40,3 +40,8 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 ## T008 — API error format tests (RED)
 
 - `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/error-format.e2e-spec.ts` — exit 1; 3/3 failed. Real HTTP unknown route returned Nest's old `{statusCode,message,error}` rather than `{code,message}`; compiled exception filter was absent (`MODULE_NOT_FOUND`). Tests also require the filter not to leak an internal error string and to preserve the Phase 0 health 503 body.
+
+## T009 — compiled AuthGuard tests (RED)
+
+- `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath src/auth/auth.guard.spec.ts` — exit 1; 5 guard cases failed because compiled `dist/auth/auth.guard.js` did not exist. The separate real HTTP `/health` test passed (200 and exact Phase 0 body). Tests cover undeclared handler 403, public route, authenticated session and attached user, role acceptance/rejection, and fake/malformed token 401.
+- `npm run lint` — exit 0.
