@@ -36,3 +36,7 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 ## T007 — compiled security log tests (RED)
 
 - `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/security-log.e2e-spec.ts` — exit 1; 2/2 tests failed because the child process could not load missing `./dist/security-log/security-log.service.js`. The tests use PostgreSQL and assert event type, actor, target, timestamp, no secret-bearing columns, and null target for an unknown login. No log implementation existed.
+
+## T008 — API error format tests (RED)
+
+- `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/error-format.e2e-spec.ts` — exit 1; 3/3 failed. Real HTTP unknown route returned Nest's old `{statusCode,message,error}` rather than `{code,message}`; compiled exception filter was absent (`MODULE_NOT_FOUND`). Tests also require the filter not to leak an internal error string and to preserve the Phase 0 health 503 body.
