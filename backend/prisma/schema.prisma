@@ -18,6 +18,17 @@ enum client_app {
   COURIER_APP
 }
 
+enum order_status {
+  NEW
+  CANCELLED
+}
+
+enum order_source {
+  MANUAL
+  MESSAGE
+  EXCEL
+}
+
 enum security_event_type {
   LOGIN_SUCCESS
   LOGIN_FAILURE
@@ -41,9 +52,11 @@ model User {
   failedLoginCount   Int       @default(0) @map("failed_login_count")
   lockedUntil        DateTime? @map("locked_until") @db.Timestamptz(6)
 
-  sessions     Session[]
-  actorEvents  SecurityEvent[] @relation("SecurityEventActor")
-  targetEvents SecurityEvent[] @relation("SecurityEventTarget")
+  sessions      Session[]
+  actorEvents   SecurityEvent[] @relation("SecurityEventActor")
+  targetEvents  SecurityEvent[] @relation("SecurityEventTarget")
+  createdOrders Order[]
+  orderImports  OrderImport[]
 
   @@map("users")
 }
@@ -74,4 +87,128 @@ model SecurityEvent {
   target User? @relation("SecurityEventTarget", fields: [targetUserId], references: [id])
 
   @@map("security_events")
+}
+
+model Package {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique @db.Text
+  priceVnd  Int      @map("price_vnd")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  orders Order[]
+
+  @@map("packages")
+}
+
+model CeremonyTemplate {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  items  TemplateItem[]
+  orders Order[]
+
+  @@map("ceremony_templates")
+}
+
+model TemplateItem {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId String @map("template_id") @db.Uuid
+  position   Int
+  name       String @db.Text
+  unit       String @db.Text
+  quantity   Int
+  note       String @default("") @db.Text
+
+  template CeremonyTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@map("template_items")
+}
+
+model Customer {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @db.Text
+  phones    String[] @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  orders Order[]
+
+  @@index([phones], type: Gin)
+  @@map("customers")
+}
+
+model Order {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number       Int          @unique @default(autoincrement())
+  customerId   String       @map("customer_id") @db.Uuid
+  customerName String       @map("customer_name") @db.Text
+  phones       String[]     @db.Text
+  district     String       @db.Text
+  address      String       @db.Text
+  ceremonyDate DateTime     @map("ceremony_date") @db.Date
+  ceremonyTime String?      @map("ceremony_time") @db.Text
+  packageId    String?      @map("package_id") @db.Uuid
+  packageName  String       @map("package_name") @db.Text
+  priceVnd     Int          @map("price_vnd")
+  templateId   String?      @map("template_id") @db.Uuid
+  templateName String       @default("") @map("template_name") @db.Text
+  depositVnd   Int          @default(0) @map("deposit_vnd")
+  gifts        String       @default("") @db.Text
+  note         String       @default("") @db.Text
+  staffLabel   String       @default("") @map("staff_label") @db.Text
+  source       order_source
+  status       order_status @default(NEW)
+  importId     String?      @map("import_id") @db.Uuid
+  createdById  String       @map("created_by_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer  Customer          @relation(fields: [customerId], references: [id])
+  package   Package?          @relation(fields: [packageId], references: [id])
+  template  CeremonyTemplate? @relation(fields: [templateId], references: [id])
+  import    OrderImport?      @relation(fields: [importId], references: [id])
+  createdBy User              @relation(fields: [createdById], references: [id])
+  items     OrderItem[]
+
+  @@index([ceremonyDate])
+  @@index([district])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId  String @map("order_id") @db.Uuid
+  position Int
+  name     String @db.Text
+  unit     String @db.Text
+  quantity Int
+  note     String @default("") @db.Text
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderImport {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileName     String   @map("file_name") @db.Text
+  createdById  String   @map("created_by_id") @db.Uuid
+  rowCount     Int      @map("row_count")
+  savedCount   Int      @map("saved_count")
+  skippedCount Int      @map("skipped_count")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  createdBy User    @relation(fields: [createdById], references: [id])
+  orders    Order[]
+
+  @@map("order_imports")
 }

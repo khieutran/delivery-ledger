@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.3 | 07/11/2026
+Phiên bản 1.4 | 07/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -38,7 +38,7 @@ Không thêm thư mục cấp gốc mới nếu chưa sửa chuẩn này.
 backend/src/
 ├── main.ts
 ├── app.module.ts
-├── <tinh-nang>/                  # auth, users, orders...
+├── <tinh-nang>/                  # auth, users, catalog (gói, mẫu), orders (đơn, nhập Excel)...
 │   ├── dto/
 │   │   └── create-order.dto.ts   # Dữ liệu vào và ra của API
 │   ├── <tinh-nang>.module.ts
@@ -99,6 +99,7 @@ packages/core/lib/
     ├── auth/                     # Phiên, đăng nhập, đổi mật khẩu, hồ sơ
     ├── health/                   # Kiểm tra kết nối
     ├── intro/                    # Màn mở đầu và hoạt ảnh vào app
+    ├── orders/                   # Đọc tin nhắn, đọc dòng bảng đơn, quận/huyện, tiền
     └── theme/                    # Màu và kiểu chữ dùng chung
 packages/core/test/               # Phản chiếu src/
 ```

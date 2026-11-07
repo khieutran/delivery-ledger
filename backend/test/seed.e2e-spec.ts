@@ -24,7 +24,9 @@ async function users() {
   return result.rows;
 }
 
-beforeEach(async () => { await pool.query('TRUNCATE users CASCADE'); });
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, packages, ceremony_templates CASCADE');
+});
 afterAll(async () => { await pool.end(); });
 
 describe('seed with real PostgreSQL', () => {
@@ -67,5 +69,39 @@ describe('seed with real PostgreSQL', () => {
     expect(run.status).not.toBe(0);
     expect(run.stderr + run.stdout).toMatch(/production/i);
     expect(await users()).toEqual(before);
+  });
+
+  it('creates the sample packages and templates once and keeps edited prices', async () => {
+    expect(runSeed().status).toBe(0);
+    const packages = await pool.query<{ name: string; price_vnd: number }>(
+      'SELECT name, price_vnd FROM packages ORDER BY sort_order',
+    );
+    expect(packages.rows).toEqual([
+      { name: 'Gói 1', price_vnd: 999000 },
+      { name: 'Gói 2', price_vnd: 1990000 },
+      { name: 'Gói Mụ cao cấp', price_vnd: 2450000 },
+      { name: 'Gói Đầy tháng cao cấp', price_vnd: 3290000 },
+      { name: 'Gói Thần tài', price_vnd: 1490000 },
+      { name: 'Gói Nhà mới', price_vnd: 2890000 },
+      { name: 'Gói Xe', price_vnd: 790000 },
+    ]);
+    const templates = await pool.query<{ name: string; items: number }>(
+      'SELECT t.name, count(i.id)::int AS items FROM ceremony_templates t ' +
+        'LEFT JOIN template_items i ON i.template_id = t.id GROUP BY t.name ORDER BY t.name',
+    );
+    expect(templates.rows.map((row) => row.name)).toEqual(
+      expect.arrayContaining(['Đầy tháng bé gái', 'Thôi nôi bé trai', 'Cúng mụ bé gái', 'Thần tài thổ địa', 'Nhà mới', 'Cúng xe mới']),
+    );
+    expect(templates.rows.length).toBe(9);
+    expect(templates.rows.every((row) => row.items >= 3)).toBe(true);
+
+    await pool.query("UPDATE packages SET price_vnd = 1000000 WHERE name = 'Gói 1'");
+    expect(runSeed().status).toBe(0);
+    const again = await pool.query<{ count: number; price: number }>(
+      "SELECT (SELECT count(*)::int FROM packages) AS count, " +
+        "(SELECT price_vnd FROM packages WHERE name = 'Gói 1') AS price",
+    );
+    expect(again.rows[0]).toEqual({ count: 7, price: 1000000 });
+    expect((await pool.query('SELECT count(*)::int AS n FROM ceremony_templates')).rows[0].n).toBe(9);
   });
 });

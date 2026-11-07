@@ -30,6 +30,8 @@ resolution: workspace
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  excel: 4.0.6
+  file_selector: 1.1.0
   flutter:
     sdk: flutter
   so_giao_hang_core:

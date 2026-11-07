@@ -3,25 +3,60 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../features/auth/presentation/widgets/auth_gate.dart';
 import '../features/staff/data/staff_repository.dart';
+import '../features/staff/presentation/screens/staff_page.dart';
+import 'admin_shell.dart';
 
-class AdminApp extends StatelessWidget {
-  const AdminApp({
-    super.key,
-    required this.session,
-    required this.check,
-    required this.staffRepository,
-  });
+class AdminApp extends StatefulWidget {
+  const AdminApp({super.key, required this.session, required this.api, required this.check});
 
   final SessionController session;
+  final ApiClient api;
   final HealthCheck check;
-  final StaffRepository staffRepository;
+
+  @override
+  State<AdminApp> createState() => _AdminAppState();
+}
+
+class _AdminAppState extends State<AdminApp> {
+  late final _staff = StaffRepository(api: widget.api, token: _token);
+
+  String? _token() => widget.session.token;
+
+  Widget _home(BuildContext context) {
+    final session = widget.session;
+    return AdminShell(
+      userName: session.user?.fullName ?? '',
+      check: widget.check,
+      onProfile: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: session)),
+      ),
+      onLogout: session.logout,
+      sections: [
+        AdminSection(
+          label: 'Đơn hàng',
+          icon: Icons.receipt_long_outlined,
+          builder: (_) => const Center(child: Text('Đơn hàng')),
+        ),
+        AdminSection(
+          label: 'Bảng giá',
+          icon: Icons.sell_outlined,
+          builder: (_) => const Center(child: Text('Bảng giá')),
+        ),
+        AdminSection(
+          label: 'Nhân viên',
+          icon: Icons.badge_outlined,
+          builder: (_) => StaffPage(repository: _staff),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Sổ Giao Hàng',
       debugShowCheckedModeBanner: false,
-      home: AuthGate(controller: session, check: check, staffRepository: staffRepository),
+      home: AuthGate(controller: widget.session, home: _home),
     );
   }
 }

@@ -6,21 +6,21 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Thêm `excel` 4.0.6 và `file_selector` 1.1.0 vào `apps/admin/pubspec.yaml`, chạy `flutter pub get` ở gốc
-- [ ] T002 Cập nhật `docs/structure-standard.md` mục 3 và 5: thêm `src/catalog`, `src/orders`, `packages/core/lib/src/orders/`; tăng phiên bản
+- [x] T001 Thêm `excel` 4.0.6 và `file_selector` 1.1.0 vào `apps/admin/pubspec.yaml`, chạy `flutter pub get` ở gốc
+- [x] T002 Cập nhật `docs/structure-standard.md` mục 3 và 5: thêm `src/catalog`, `src/orders`, `packages/core/lib/src/orders/`; tăng phiên bản
 
 ## Phase 2: Foundational
 
-- [ ] T003 Viết test schema trong `backend/test/order-schema.e2e-spec.ts`: bảng, ràng buộc tiền không âm, `number` tự tăng duy nhất, `phones` là mảng, mã hiển thị dạng `DH000123`
-- [ ] T004 Thêm model Package, CeremonyTemplate, TemplateItem, Customer, Order, OrderItem, OrderImport và enum `order_status`, `order_source` vào `backend/prisma/schema.prisma`, tạo migration `backend/prisma/migrations/<timestamp>_order_intake/`
+- [x] T003 Viết test schema trong `backend/test/order-schema.e2e-spec.ts`: bảng, ràng buộc tiền không âm, `number` tự tăng duy nhất, `phones` là mảng, mã hiển thị dạng `DH000123`
+- [x] T004 Thêm model Package, CeremonyTemplate, TemplateItem, Customer, Order, OrderItem, OrderImport và enum `order_status`, `order_source` vào `backend/prisma/schema.prisma`, tạo migration `backend/prisma/migrations/<timestamp>_order_intake/`
 - [ ] T005 [P] Viết test danh sách quận/huyện trong `backend/src/orders/districts.spec.ts` và `packages/core/test/orders/districts_test.dart`, cùng đọc bảng đối chiếu `specs/005-order-intake/contracts/districts.json`
 - [ ] T006 [P] Viết `backend/src/orders/districts.ts` và `packages/core/lib/src/orders/districts.dart` theo `contracts/districts.json`
-- [ ] T007 Viết test seed trong `backend/test/seed.e2e-spec.ts`: 7 gói đúng giá FR-011, các mẫu trong file mẫu, chạy lại không tạo trùng, không ghi đè giá đã sửa
-- [ ] T008 Thêm gói và mẫu vào `backend/src/seed/seed.ts`
+- [x] T007 Viết test seed trong `backend/test/seed.e2e-spec.ts`: 7 gói đúng giá FR-011, các mẫu trong file mẫu, chạy lại không tạo trùng, không ghi đè giá đã sửa
+- [x] T008 Thêm gói và mẫu vào `backend/src/seed/seed.ts`
 - [ ] T009 [P] Viết test đọc tiền và giờ trong `packages/core/test/orders/vnd_test.dart` và `packages/core/test/orders/order_text_parser_test.dart`: các dạng giá FR-003, "2h chiều" ra 14:00, "9h cúng", "10h30", "16h", giờ hỏng ra rỗng, cọc từ ghi chú
 - [ ] T010 Chuyển `apps/mobile/lib/core/utils/text_parser.dart` thành `packages/core/lib/src/orders/order_text_parser.dart`, `order_draft.dart`, `vnd.dart`, sửa lỗi giờ chiều, xuất qua `packages/core/lib/so_giao_hang_core.dart`; app nhân viên dùng bản trong core, xóa file cũ, test `apps/mobile` vẫn xanh
-- [ ] T011 Viết test khung điều hướng trong `apps/admin/test/app/admin_shell_test.dart`: ba mục Đơn hàng, Bảng giá, Nhân viên; tên quản lý, hồ sơ, đăng xuất và trạng thái kết nối ở đầu khung như màn chính hiện tại
-- [ ] T011b Viết `apps/admin/lib/app/admin_shell.dart`, nối vào `auth_gate.dart`, chuyển trạng thái kết nối từ `home_page.dart` vào khung rồi xóa `home_page.dart` và test của nó
+- [x] T011 Viết test khung điều hướng trong `apps/admin/test/app/admin_shell_test.dart`: ba mục Đơn hàng, Bảng giá, Nhân viên; tên quản lý, hồ sơ, đăng xuất và trạng thái kết nối ở đầu khung như màn chính hiện tại
+- [x] T011b Viết `apps/admin/lib/app/admin_shell.dart`, nối vào `auth_gate.dart`, chuyển trạng thái kết nối từ `home_page.dart` vào khung rồi xóa `home_page.dart` và test của nó
 
 ## Phase 3: User Story 4 - Gói, mẫu và bảng giá (P2, làm trước vì US1 và US3 cần danh mục)
 
