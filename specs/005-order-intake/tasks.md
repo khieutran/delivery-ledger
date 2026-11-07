@@ -13,12 +13,12 @@
 
 - [x] T003 Viết test schema trong `backend/test/order-schema.e2e-spec.ts`: bảng, ràng buộc tiền không âm, `number` tự tăng duy nhất, `phones` là mảng, mã hiển thị dạng `DH000123`
 - [x] T004 Thêm model Package, CeremonyTemplate, TemplateItem, Customer, Order, OrderItem, OrderImport và enum `order_status`, `order_source` vào `backend/prisma/schema.prisma`, tạo migration `backend/prisma/migrations/<timestamp>_order_intake/`
-- [ ] T005 [P] Viết test danh sách quận/huyện trong `backend/src/orders/districts.spec.ts` và `packages/core/test/orders/districts_test.dart`, cùng đọc bảng đối chiếu `specs/005-order-intake/contracts/districts.json`
-- [ ] T006 [P] Viết `backend/src/orders/districts.ts` và `packages/core/lib/src/orders/districts.dart` theo `contracts/districts.json`
+- [x] T005 [P] Viết test danh sách quận/huyện trong `backend/src/orders/districts.spec.ts` và `packages/core/test/orders/districts_test.dart`, cùng đọc bảng đối chiếu `specs/005-order-intake/contracts/districts.json`
+- [x] T006 [P] Viết `backend/src/orders/districts.ts` và `packages/core/lib/src/orders/districts.dart` theo `contracts/districts.json`
 - [x] T007 Viết test seed trong `backend/test/seed.e2e-spec.ts`: 7 gói đúng giá FR-011, các mẫu trong file mẫu, chạy lại không tạo trùng, không ghi đè giá đã sửa
 - [x] T008 Thêm gói và mẫu vào `backend/src/seed/seed.ts`
-- [ ] T009 [P] Viết test đọc tiền và giờ trong `packages/core/test/orders/vnd_test.dart` và `packages/core/test/orders/order_text_parser_test.dart`: các dạng giá FR-003, "2h chiều" ra 14:00, "9h cúng", "10h30", "16h", giờ hỏng ra rỗng, cọc từ ghi chú
-- [ ] T010 Chuyển `apps/mobile/lib/core/utils/text_parser.dart` thành `packages/core/lib/src/orders/order_text_parser.dart`, `order_draft.dart`, `vnd.dart`, sửa lỗi giờ chiều, xuất qua `packages/core/lib/so_giao_hang_core.dart`; app nhân viên dùng bản trong core, xóa file cũ, test `apps/mobile` vẫn xanh
+- [x] T009 [P] Viết test đọc tiền và giờ trong `packages/core/test/orders/vnd_test.dart` và `packages/core/test/orders/order_text_parser_test.dart`: các dạng giá FR-003, "2h chiều" ra 14:00, "9h cúng", "10h30", "16h", giờ hỏng ra rỗng, cọc từ ghi chú
+- [x] T010 Chuyển `apps/mobile/lib/core/utils/text_parser.dart` thành `packages/core/lib/src/orders/order_text_parser.dart`, `order_draft.dart`, `vnd.dart`, sửa lỗi giờ chiều, xuất qua `packages/core/lib/so_giao_hang_core.dart`; app nhân viên dùng bản trong core, xóa file cũ, test `apps/mobile` vẫn xanh
 - [x] T011 Viết test khung điều hướng trong `apps/admin/test/app/admin_shell_test.dart`: ba mục Đơn hàng, Bảng giá, Nhân viên; tên quản lý, hồ sơ, đăng xuất và trạng thái kết nối ở đầu khung như màn chính hiện tại
 - [x] T011b Viết `apps/admin/lib/app/admin_shell.dart`, nối vào `auth_gate.dart`, chuyển trạng thái kết nối từ `home_page.dart` vào khung rồi xóa `home_page.dart` và test của nó
 
@@ -44,8 +44,8 @@
 
 **Independent Test**: Nhập `don-hang-mau.xlsx` được 28 đơn đúng trường, nhập lại thì 28 dòng trùng.
 
-- [ ] T020 [P] [US1] Viết test `packages/core/test/orders/order_table_row_test.dart`: 12 cột thành OrderDraft, dòng thiếu trường có lý do lỗi, tiền cọc lớn hơn giá báo lỗi, ngày đã qua là cảnh báo, ô có hai số điện thoại giữ cả hai và số đầu là số chính, gói hoặc mẫu không có trong danh mục được đánh dấu, giá khác giá gói hiện hành ra số chênh lệch, hai dòng trùng nhau trong cùng file thì dòng sau bị đánh dấu trùng
-- [ ] T021 [US1] Viết `packages/core/lib/src/orders/order_table_row.dart`
+- [x] T020 [P] [US1] Viết test `packages/core/test/orders/order_table_row_test.dart`: 12 cột thành OrderDraft, dòng thiếu trường có lý do lỗi, tiền cọc lớn hơn giá báo lỗi, ngày đã qua là cảnh báo, ô có hai số điện thoại giữ cả hai và số đầu là số chính, gói hoặc mẫu không có trong danh mục được đánh dấu, giá khác giá gói hiện hành ra số chênh lệch, hai dòng trùng nhau trong cùng file thì dòng sau bị đánh dấu trùng
+- [x] T021 [US1] Viết `packages/core/lib/src/orders/order_table_row.dart`
 - [ ] T022 [P] [US1] Viết test `apps/admin/test/features/orders/data/xlsx_reader_test.dart` đọc chính file `specs/005-order-intake/don-hang-mau.xlsx`: 28 dòng, ô ngày dạng chữ và dạng số, bỏ dòng trống, quá 500 dòng báo lỗi
 - [ ] T023 [US1] Viết `apps/admin/lib/features/orders/data/xlsx_reader.dart`
 - [ ] T024 [US1] Viết test e2e `backend/test/order-import.e2e-spec.ts`: kiểm tra trùng với đơn có sẵn, lưu các dòng chọn trong một giao dịch, một dòng sai thì không lưu dòng nào, tạo hoặc dùng lại khách theo số chính, ghi `order_imports`
