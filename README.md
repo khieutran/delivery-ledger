@@ -33,14 +33,14 @@ Sau khi backend đã chạy, mở terminal khác:
 
 ```sh
 cd apps/admin
-"$HOME/flutter-3.38.10/bin/flutter" run -d chrome --web-port=8090 --dart-define=API_BASE_URL=http://localhost:3000
+"$HOME/flutter-3.38.10/bin/flutter" run -d web-server --web-port=8090 --dart-define=API_BASE_URL=http://localhost:3000
 ```
 
-Mở `http://localhost:8090`. Trang hiện trạng thái kết nối và phiên bản backend. Cổng 8080 không dùng cho dự án này.
+Mở `http://localhost:8090` bằng Chrome. Trang hiện trạng thái kết nối và phiên bản backend. Cổng 8080 không dùng cho dự án này.
 
 ## App nhân viên trên máy ảo Android
 
-Khởi động đúng máy ảo `Pixel_6` trong terminal riêng:
+Đưa thư mục `emulator` và `platform-tools` của Android SDK vào `PATH` (trên macOS mặc định ở `$HOME/Library/Android/sdk/`). Khởi động đúng máy ảo `Pixel_6` trong terminal riêng:
 
 ```sh
 emulator -avd Pixel_6 -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu host
@@ -50,7 +50,10 @@ Sau khi máy ảo sẵn sàng, từ terminal khác:
 
 ```sh
 cd apps/mobile
-"$HOME/flutter-3.38.10/bin/flutter" run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:3000
+"$HOME/flutter-3.38.10/bin/flutter" build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:3000
+adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-debug.apk
+adb -s emulator-5554 shell am start -n com.tvkhieu98.sogiaohang/.MainActivity
+adb -s emulator-5554 shell dumpsys window | grep mCurrentFocus
 ```
 
 Trong app, mở màn hình kiểm tra kết nối để xem trạng thái và phiên bản backend. `10.0.2.2` là địa chỉ máy chủ nhìn từ Android Emulator. Khi dùng `HOST_PORT` khác, thay `3000` trong `API_BASE_URL` tương ứng.
