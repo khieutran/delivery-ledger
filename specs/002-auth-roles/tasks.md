@@ -26,7 +26,7 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T003 Viết test ràng buộc bảng: `token_hash` duy nhất, `failed_login_count` không âm, khóa ngoại phiên, trong `backend/test/auth-schema.e2e-spec.ts`
+- [x] T003 Viết test ràng buộc bảng: `token_hash` duy nhất, `failed_login_count` không âm, khóa ngoại phiên, trong `backend/test/auth-schema.e2e-spec.ts`
 - [ ] T004 [P] Viết test băm mật khẩu: đúng khớp, sai không khớp, hai lần băm khác nhau, chuỗi hỏng trả không khớp chứ không ném lỗi, trong `backend/src/auth/password.spec.ts`
 - [ ] T005 [P] Viết test `validatePassword` theo FR-021, `normalizePhone` theo edge case, và `generateTemporaryPassword` đủ 12 ký tự, không trùng giữa các lần, đạt `validatePassword`, trong `backend/src/auth/validation.spec.ts`
 - [ ] T006 [P] Viết test `SessionService` trên code đã biên dịch với PostgreSQL thật: mã trả về không được lưu nguyên dạng, tra cứu đúng, hết hạn 12 giờ với `ADMIN_WEB` và 30 ngày với `COURIER_APP`, thu hồi một phiên, thu hồi mọi phiên trừ một phiên, trong `backend/test/session-service.e2e-spec.ts`

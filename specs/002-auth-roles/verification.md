@@ -15,3 +15,7 @@ All commands run on branch `002-auth-roles`. Test results below are from actual 
 - `COMPOSE_PROJECT_NAME=phase1_t002 docker compose --env-file backend/.env.example -f backend/docker-compose.yml --profile test up -d postgres-test --wait` — exit 0; PostgreSQL test container healthy. `DATABASE_URL=... node ./node_modules/prisma/build/index.js migrate deploy` in `backend/` — exit 0; Phase 0 migration applied to this isolated test volume.
 - `node --env-file=.env.example -r ts-node/register -` with a fake user and a local HTTP server — exit 0; `clearAuthTestData()` removed the fake row (count 0), and `login()` sent POST `/auth/login` with the expected fake JSON body. The helper enumerates existing auth tables so it works before and after T013's migration.
 - `npm run lint` — exit 0. Jest already uses `--runInBand` in `backend/package.json`, so shared test database operations remain sequential.
+
+## T003 — auth schema constraints (RED before migration)
+
+- `TEST_DATABASE_URL=postgresql://phase0:phase0_dev_only@localhost:55433/phase0_test npm test -- --runTestsByPath test/auth-schema.e2e-spec.ts` — exit 1, 3/3 tests failed for the expected missing schema: `sessions` relation absent (`42P01`), `failed_login_count` column absent (`42703`). The tests assert duplicate token hash (`23505`), nonnegative login count (`23514`), and a session user foreign key (`23503`). No schema implementation had been written.
