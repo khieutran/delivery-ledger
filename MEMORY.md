@@ -5,24 +5,24 @@
 | Đường dẫn | Vai trò |
 |---|---|
 | `apps/mobile/` | App nhân viên Flutter, Android và mã iOS cũ; applicationId `com.tvkhieu98.sogiaohang`, tên hiển thị Sổ Giao Hàng |
-| `apps/admin/` | Trang quản lý Flutter Web hiện chỉ hiển thị trạng thái kết nối |
-| `packages/core/` | `ApiConfig`, `HealthClient` và `ConnectionStatusView` dùng chung |
+| `apps/admin/` | Trang quản lý Flutter Web: đăng nhập, quản lý nhân viên, kiểm tra kết nối |
+| `packages/core/` | Dùng chung: gọi API, phiên đăng nhập, form đăng nhập, màn mở đầu, màu và font thương hiệu |
 | `backend/` | NestJS 12, Prisma 7.10.1, PostgreSQL 18 qua Docker Compose |
-| `specs/001-monorepo-foundation/` | Spec Kit, quickstart và kết quả kiểm chứng Phase 0 |
+| `specs/` | Spec Kit của từng phase: 001 nền tảng, 002 đăng nhập, 003 màn mở đầu, 004 các màn app nhân viên |
 
 Ba gói Dart dùng pub workspace ở `pubspec.yaml` gốc và cùng `pubspec.lock`. Công cụ được chốt trong `.tool-versions`: Node 24.18.0 và Flutter 3.38.10 tại `$HOME/flutter-3.38.10`.
 
 ## Luồng hiện có
 
-Backend có `GET /health` trả trạng thái, phiên bản và tình trạng cơ sở dữ liệu. Seed trong `backend/src/seed/seed.ts` tạo hai người dùng giả qua `make seed`, chạy lặp không tạo trùng và chặn `APP_ENV=production`. Chưa có đăng nhập hoặc API nghiệp vụ.
+Backend có `GET /health` trả trạng thái, phiên bản và tình trạng cơ sở dữ liệu. Seed trong `backend/src/seed/seed.ts` tạo hai người dùng giả qua `make seed` với mật khẩu `123456`, chạy lặp không tạo trùng và chặn `APP_ENV=production`. Chưa có API đơn hàng.
 
 Admin và màn hình kiểm tra kết nối của mobile gọi `/health` qua package core. Địa chỉ API lấy từ `--dart-define=API_BASE_URL=...`; admin dùng cổng web 8090 trong hướng dẫn, mobile trên Android Emulator dùng địa chỉ host `10.0.2.2:3000`.
 
-App nhân viên vẫn giữ các màn hình giao hàng, thu nhập và thêm đơn từ trước Phase 0. Dữ liệu của các màn hình đó nằm cục bộ trong Hive qua `apps/mobile/lib/data/local/database_service.dart`; backend Phase 0 chưa nhận hoặc đồng bộ dữ liệu nghiệp vụ. Các lớp hiện hữu gồm model và repository ở `apps/mobile/lib/data/`, màn hình và viewmodel ở `apps/mobile/lib/presentation/`, cùng tiện ích và theme ở `apps/mobile/lib/core/`. Các adapter `*.g.dart` vẫn được theo dõi trong git.
+App nhân viên có màn mở đầu có hoạt ảnh, ba tab Giao Hàng, Thu Nhập, Khác, cùng màn chi tiết, thêm và sửa đơn trong `apps/mobile/lib/features/`. Đơn hàng vẫn lưu cục bộ trong Hive qua `apps/mobile/lib/data/local/database_service.dart`, tiền tính bằng `apps/mobile/lib/core/utils/fee_calculator.dart`; backend chưa nhận đơn. Các adapter `*.g.dart` vẫn được theo dõi trong git. Trang quản lý không có hoạt ảnh, dùng màn đăng nhập hai cột.
 
 ## Chuẩn cấu trúc
 
-Code mới theo [docs/structure-standard.md](docs/structure-standard.md). Thư mục cũ trong `apps/mobile/lib` là phần đóng băng.
+Code mới theo [docs/structure-standard.md](docs/structure-standard.md). `apps/mobile/lib/data/` và `apps/mobile/lib/core/utils/` là phần đóng băng, Phase 2 thay.
 
 ## Chạy và kiểm chứng
 
@@ -42,4 +42,4 @@ App kiểm tra phiên khi mở, khi quay lại app và mỗi 60 giây, mất m�
 
 ## Chưa có
 
-Tính năng đơn hàng trên backend, đồng bộ dữ liệu Hive, triển khai lên VM, HTTPS. iOS chưa được kiểm chứng. Giao diện web và các màn hình đăng nhập mới còn mộc, sẽ làm đẹp sau Phase 1.
+Tính năng đơn hàng trên backend, đồng bộ dữ liệu Hive, triển khai lên VM, HTTPS. iOS chưa được kiểm chứng vì chưa có Xcode. Chụp ảnh đơn thật chưa có, ba ô ảnh hiện chỉ đánh dấu.
