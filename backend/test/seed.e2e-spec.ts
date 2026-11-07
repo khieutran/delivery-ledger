@@ -32,8 +32,8 @@ describe('seed with real PostgreSQL', () => {
     expect(runSeed().status).toBe(0);
     const server = await startServer();
     try {
-      expect((await login(server.url, '0900000001', 'SoGiaoHang@2026', 'ADMIN_WEB')).status).toBe(200);
-      expect((await login(server.url, '0900000002', 'SoGiaoHang@2026', 'COURIER_APP')).status).toBe(200);
+      expect((await login(server.url, '0900000001', '123456', 'ADMIN_WEB')).status).toBe(200);
+      expect((await login(server.url, '0900000002', '123456', 'COURIER_APP')).status).toBe(200);
 
       await pool.query("UPDATE users SET password_hash = 'changed' WHERE phone = '0900000002'");
       expect(runSeed().status).toBe(0);

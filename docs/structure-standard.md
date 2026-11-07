@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.1 | 07/11/2026
+Phiên bản 1.2 | 07/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -97,7 +97,9 @@ packages/core/lib/
 └── src/
     ├── network/                  # ApiClient, ApiConfig
     ├── auth/                     # Phiên, đăng nhập, đổi mật khẩu, hồ sơ
-    └── health/                   # Kiểm tra kết nối
+    ├── health/                   # Kiểm tra kết nối
+    ├── intro/                    # Màn mở đầu và hoạt ảnh vào app
+    └── theme/                    # Màu và kiểu chữ dùng chung
 packages/core/test/               # Phản chiếu src/
 ```
 

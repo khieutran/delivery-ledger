@@ -1,6 +1,6 @@
 # Quickstart: kiểm chứng Phase 1
 
-**Chuẩn bị**: như Phase 0. Chạy `make up`, `make seed`. Tài khoản mẫu: `0900000001` (quản lý), `0900000002` (nhân viên), mật khẩu `SoGiaoHang@2026`. Chạy máy ảo theo đúng quy trình trong README.
+**Chuẩn bị**: như Phase 0. Chạy `make up`, `make seed`. Tài khoản mẫu: `0900000001` (quản lý), `0900000002` (nhân viên), mật khẩu `123456`. Chạy máy ảo theo đúng quy trình trong README.
 
 | # | Kịch bản | Thao tác | Kết quả mong đợi | Liên quan |
 |---|---|---|---|---|

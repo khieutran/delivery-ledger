@@ -3,7 +3,7 @@ import { hashPassword } from '../auth/password';
 import { PrismaClient, user_role } from '../generated/prisma/client';
 
 /** Mật khẩu của tài khoản giả, chỉ dùng cho dữ liệu mẫu. */
-const SAMPLE_PASSWORD = 'SoGiaoHang@2026';
+const SAMPLE_PASSWORD = '123456';
 
 async function main(): Promise<void> {
   if (process.env.APP_ENV === 'production') {

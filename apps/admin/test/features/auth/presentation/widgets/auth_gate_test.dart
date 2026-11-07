@@ -40,6 +40,14 @@ class TemporaryApi extends FakeApi {
   }
 }
 
+class LoginApi extends FakeApi {
+  @override
+  Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
+    if (path == '/auth/login') return {'token': 'new', 'user': {...admin.toJson(), 'isActive': true}};
+    return super.request(method, path, token: token, body: body);
+  }
+}
+
 final staffRepository = StaffRepository(api: FakeApi(), token: () => null);
 
 Future<HealthResult> healthy() async => const HealthResult(HealthState.connected, version: '0.1.0');
@@ -49,8 +57,10 @@ void main() {
     final controller = SessionController(api: FakeApi(), store: FakeStore(), app: 'ADMIN_WEB');
     await controller.start();
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
-    await tester.pump();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginForm), findsOneWidget);
+    expect(find.byKey(const Key('login-brand')), findsOneWidget);
+    expect(find.byKey(const Key('intro-start')), findsNothing);
     expect(find.byType(ConnectionStatusView), findsNothing);
   });
 
@@ -62,7 +72,7 @@ void main() {
     );
     await controller.start();
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(ChangePasswordScreen), findsOneWidget);
     expect(find.byType(ConnectionStatusView), findsNothing);
   });
@@ -75,12 +85,27 @@ void main() {
     );
     await controller.start();
     await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Đăng xuất'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginForm), findsOneWidget);
+    expect(find.byKey(const Key('intro-start')), findsNothing);
+  });
+
+  testWidgets('đăng nhập xong vào thẳng màn chính, không có hoạt ảnh', (tester) async {
+    final controller = SessionController(api: LoginApi(), store: FakeStore(), app: 'ADMIN_WEB');
+    await controller.start();
+    await tester.pumpWidget(MaterialApp(home: AuthGate(controller: controller, check: healthy, staffRepository: staffRepository)));
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('login-phone')), '0900000001');
+    await tester.enterText(find.byKey(const Key('login-password')), 'SoGiaoHang@2026');
+    await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pump();
     await tester.pump();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(LoginForm), findsNothing);
+    expect(find.text('Quản Lý Mẫu'), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 }

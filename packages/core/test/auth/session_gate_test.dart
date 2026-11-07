@@ -53,6 +53,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('mở'));
     await tester.pumpAndSettle();
     expect(find.text('màn hình chồng'), findsOneWidget);
@@ -62,7 +63,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('màn hình chồng'), findsNothing);
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(LoginForm), findsOneWidget);
     expect(find.text('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'), findsOneWidget);
+  });
+  testWidgets('có màn đăng nhập riêng thì không dựng màn mở đầu', (tester) async {
+    final store = _Store()..value = null;
+    final controller = SessionController(api: _Api(), store: store, app: 'ADMIN_WEB');
+    await controller.start();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SessionGate(
+          controller: controller,
+          title: 'Sổ Giao Hàng',
+          signedIn: (_) => const Text('màn chính'),
+          signedOut: (_) => const Text('đăng nhập riêng'),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('đăng nhập riêng'), findsOneWidget);
+    expect(find.byKey(const Key('intro-scene')), findsNothing);
   });
 }
