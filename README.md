@@ -69,3 +69,7 @@ make check
 Lệnh này quét bí mật trong toàn bộ lịch sử git, phân tích tĩnh và chạy test của cả ba gói Dart, lint và build backend, rồi chạy test backend với PostgreSQL thật. Cuối lệnh có tổng kết từng phần; lỗi hoặc warning (trừ info của Flutter analyzer) làm lệnh thất bại. `make check` không cần `backend/.env` vì test dùng giá trị **giả** trong `backend/.env.example`.
 
 Chi tiết kiểm chứng Phase 0 nằm trong `specs/001-monorepo-foundation/verification.md`.
+
+## Đóng góp code
+
+Cấu trúc thư mục và cách đặt tên theo [docs/structure-standard.md](docs/structure-standard.md).

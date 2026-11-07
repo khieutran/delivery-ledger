@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
-Version: 1.0.0 -> 2.0.0
-Nguyên tắc: đổi nghĩa IV (phân quyền ở backend tự quản lý, không dùng Row Level Security)
+Version: 2.0.0 -> 2.1.0
+Nguyên tắc: thêm IX (cấu trúc theo chuẩn trong docs/structure-standard.md)
 Template: tasks-template.md đã sửa để test là bắt buộc; plan-template.md lấy cổng kiểm tra từ file này; spec-template.md không nhắc tới quy chuẩn
 TODO: không có
 -->
@@ -35,6 +35,9 @@ Chỉ thu vị trí trong lúc nhân viên đang chạy đơn, có thông báo r
 ### VIII. Đơn giản, làm theo lát dọc
 Mỗi phase giao được một luồng chạy thật từ giao diện đến dữ liệu. Không làm trước tính năng chưa có trong phase. Thêm thư viện hoặc dịch vụ phải nêu lý do trong `plan.md`.
 
+### IX. Cấu trúc nhất quán
+Mọi code mới theo `docs/structure-standard.md`. Bước `plan` phải ghi rõ file mới nằm ở đâu và kiểm tra theo chuẩn đó. Ngoại lệ phải ghi lý do trong `plan.md`. Muốn đổi cách tổ chức thì sửa chuẩn trước, không làm khác đi trong code.
+
 ## Ràng buộc kỹ thuật
 
 - Ứng dụng: Flutter cho app nhân viên (Android, iOS) và trang quản lý (web), chia sẻ code qua package dùng chung.
@@ -51,11 +54,11 @@ Một phase chỉ được coi là xong khi đủ các điều kiện sau:
 1. `flutter analyze` không có error và không có warning mới.
 2. Toàn bộ test pass, gồm test phân quyền và test tiền nếu phase có liên quan.
 3. Mọi tiêu chí chấp nhận trong `spec.md` đã được kiểm chứng, luồng giao diện đã chạy trên thiết bị thật hoặc máy ảo.
-4. Tài liệu được cập nhật và không còn đoạn mô tả sai với code.
+4. Tài liệu được cập nhật và không còn đoạn mô tả sai với code. Code mới đúng theo `docs/structure-standard.md`.
 5. Chủ dự án duyệt rồi mới gộp vào `main`.
 
 ## Governance
 
 Sửa bộ quy chuẩn phải có chủ dự án đồng ý và tăng phiên bản: MAJOR khi bỏ hoặc đổi nghĩa nguyên tắc, MINOR khi thêm nguyên tắc, PATCH khi sửa câu chữ. Bước `plan` phải kiểm tra tuân thủ. Ngoại lệ phải ghi lý do trong mục Complexity Tracking của `plan.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-06
+**Version**: 2.1.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-07

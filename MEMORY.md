@@ -20,6 +20,10 @@ Admin và màn hình kiểm tra kết nối của mobile gọi `/health` qua pac
 
 App nhân viên vẫn giữ các màn hình giao hàng, thu nhập và thêm đơn từ trước Phase 0. Dữ liệu của các màn hình đó nằm cục bộ trong Hive qua `apps/mobile/lib/data/local/database_service.dart`; backend Phase 0 chưa nhận hoặc đồng bộ dữ liệu nghiệp vụ. Các lớp hiện hữu gồm model và repository ở `apps/mobile/lib/data/`, màn hình và viewmodel ở `apps/mobile/lib/presentation/`, cùng tiện ích và theme ở `apps/mobile/lib/core/`. Các adapter `*.g.dart` vẫn được theo dõi trong git.
 
+## Chuẩn cấu trúc
+
+Code mới theo [docs/structure-standard.md](docs/structure-standard.md). Thư mục cũ trong `apps/mobile/lib` là phần đóng băng.
+
 ## Chạy và kiểm chứng
 
 - `make up`, `make down`, `make seed`: chạy backend và dữ liệu mẫu; cấu hình cục bộ trong `backend/.env`, sao chép từ `.env.example`.
