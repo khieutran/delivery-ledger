@@ -29,7 +29,7 @@ Nếu cổng 3000 trên máy đang bận, sửa `HOST_PORT` trong `backend/.env`
 
 ## Tài khoản mẫu
 
-`make seed` tạo hai tài khoản giả, cùng mật khẩu `SoGiaoHang@2026`:
+`make seed` tạo hai tài khoản giả, cùng mật khẩu `123456`:
 
 | Vai trò | Số điện thoại | Dùng ở |
 |---|---|---|
