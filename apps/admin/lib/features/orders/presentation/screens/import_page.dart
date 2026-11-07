@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../shared/widgets/admin_panel.dart';
+import '../../../../shared/widgets/men_lam.dart';
 import '../../../catalog/data/catalog_repository.dart';
 import '../../data/orders_repository.dart';
 import '../controllers/import_controller.dart';
@@ -113,55 +114,56 @@ class _ImportPageState extends State<ImportPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F8FD),
       appBar: AppBar(title: const Text('Nhập đơn từ Excel')),
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          final controller = _controller;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (controller.busy) const LinearProgressIndicator(minHeight: 2),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(24),
-                  children: [
-                    if (controller.error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Text(
-                          controller.error!,
-                          style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 15),
+      body: MenLamBackground(
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final controller = _controller;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (controller.busy) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: [
+                      if (controller.error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(
+                            controller.error!,
+                            style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 15),
+                          ),
                         ),
-                      ),
-                    if (controller.rows.isEmpty) _empty() else _preview(),
-                  ],
+                      if (controller.rows.isEmpty) _empty() else _preview(),
+                    ],
+                  ),
                 ),
-              ),
-              if (controller.selectedCount > 0)
-                Material(
-                  color: AppPalette.surface,
-                  elevation: 8,
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton.icon(
-                          key: const Key('import-save'),
-                          onPressed: controller.busy ? null : _save,
-                          icon: const Icon(Icons.save_outlined),
-                          label: Text('Lưu ${controller.selectedCount} đơn'),
+                if (controller.selectedCount > 0)
+                  Material(
+                    color: AppPalette.surface,
+                    elevation: 8,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.icon(
+                            key: const Key('import-save'),
+                            onPressed: controller.busy ? null : _save,
+                            icon: const Icon(Icons.save_outlined),
+                            label: Text('Lưu ${controller.selectedCount} đơn'),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

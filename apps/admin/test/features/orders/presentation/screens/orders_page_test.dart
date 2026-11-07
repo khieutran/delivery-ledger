@@ -36,14 +36,15 @@ void main() {
     expect(find.text('chị Lan'), findsOneWidget);
     expect(find.text('08/11/2026 09:00'), findsWidgets);
     expect(find.text('1.990.000đ'), findsOneWidget);
-    expect(find.widgetWithText(OrderStatusChip, 'Đã hủy'), findsOneWidget);
+    expect(find.widgetWithText(OrderStatusChip, 'Hủy'), findsOneWidget);
+    expect(find.widgetWithText(OrderStatusChip, 'Mới'), findsNWidgets(2));
     expect(find.text('3 đơn'), findsOneWidget);
   });
 
   testWidgets('chip quận có số đơn, bấm thì lọc theo quận', (tester) async {
     await show(tester);
-    expect(find.text('Thủ Đức (2)'), findsOneWidget);
-    await tester.tap(find.text('Thủ Đức (2)'));
+    expect(find.text('Thủ Đức 2', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Thủ Đức 2', findRichText: true));
     await tester.pumpAndSettle();
     expect(orders.filters.last.districts, {'Thủ Đức'});
     expect(find.text('chị Lan'), findsNothing);
@@ -71,6 +72,23 @@ void main() {
     await tester.tap(find.byKey(const Key('select-all')));
     await tester.pump();
     expect(find.text('Đã chọn 3 đơn'), findsOneWidget);
+  });
+
+  testWidgets('bấm Bỏ chọn thì thanh đơn đang chọn biến mất', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(const Key('select-o1')));
+    await tester.pump();
+    expect(find.byKey(const Key('selection-bar')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('clear-selection')));
+    await tester.pump();
+    expect(find.byKey(const Key('selection-bar')), findsNothing);
+    final box = tester.widget<Checkbox>(find.byKey(const Key('select-o1')));
+    expect(box.value, isFalse);
+  });
+
+  testWidgets('dưới ngày cúng có ngày âm lịch', (tester) async {
+    await show(tester);
+    expect(find.text('30/9 âm'), findsWidgets);
   });
 
   testWidgets('không có đơn thì có trạng thái trống', (tester) async {

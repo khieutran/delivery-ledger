@@ -162,4 +162,4 @@ Chỉ quản lý được xem và thay đổi đơn, gói, mẫu, bảng giá.
 - Lọc theo quận/huyện cũ của TP.HCM, vì địa chỉ khách và cách chia tuyến vẫn quen theo quận cũ. Phường mới có thể thêm sau.
 - Cột Nhân viên trong file được đọc và lưu làm thông tin tham khảo, không dùng để chia đơn ở phase này.
 - Dữ liệu đều là dữ liệu giả, file mẫu nằm trong `specs/005-order-intake/don-hang-mau.xlsx`.
-- Giao diện trang quản lý theo họ màu và chữ của màn đăng nhập hai cột đã duyệt.
+- Giao diện trang quản lý theo hướng gốm men lam chủ dự án duyệt qua bản mẫu: xanh lam chủ đạo, nền men ngà, khung chỉ lam đôi, con dấu trạng thái, hình mâm cúng, ngày âm lịch cạnh ngày cúng, thanh đơn đang chọn màu vàng thếp. App nhân viên và màn đăng nhập không đổi.

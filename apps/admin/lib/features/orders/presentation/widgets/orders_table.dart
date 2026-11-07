@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../data/order_models.dart';
+import '../../../../app/admin_theme.dart';
+import '../../../../shared/widgets/men_lam.dart';
 import 'order_labels.dart';
 
 const _tableWidth = 900.0;
@@ -51,18 +53,18 @@ class OrdersTable extends StatelessWidget {
                   _Head('Cọc', flex: 2, end: true),
                   _Head('Trạng thái', flex: 2, end: true),
                 ] else
-                  const Text('Chọn tất cả', style: TextStyle(color: AppPalette.muted)),
+                  const Text('Chọn tất cả', style: TextStyle(color: AdminColors.muted)),
               ],
             ),
-            const Divider(height: 1),
+            const Divider(height: 1, color: AdminColors.lam),
             for (final order in orders)
               InkWell(
                 onTap: () => onOpen(order),
                 child: Container(
                   decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: Color(0xFFE3ECF4))),
+                    border: Border(bottom: BorderSide(color: AdminColors.line)),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     crossAxisAlignment: wide ? CrossAxisAlignment.center : CrossAxisAlignment.start,
                     children: [
@@ -98,9 +100,14 @@ class _Head extends StatelessWidget {
     return Expanded(
       flex: flex,
       child: Text(
-        text,
+        text.toUpperCase(),
         textAlign: end ? TextAlign.end : TextAlign.start,
-        style: const TextStyle(color: AppPalette.muted, fontSize: 13, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          color: AdminColors.muted,
+          fontSize: 11.5,
+          letterSpacing: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -122,7 +129,12 @@ class _Cell extends StatelessWidget {
         text,
         overflow: TextOverflow.ellipsis,
         textAlign: end ? TextAlign.end : TextAlign.start,
-        style: TextStyle(fontSize: 15, color: AppPalette.ink, fontWeight: strong ? FontWeight.w600 : FontWeight.w400),
+        style: TextStyle(
+          fontSize: 15,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          color: AdminColors.ink,
+          fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+        ),
       ),
     );
   }
@@ -138,10 +150,27 @@ class _WideRow extends StatelessWidget {
     return Row(
       children: [
         _Cell(order.code, flex: 2),
-        _Cell(order.customerName, flex: 3, strong: true),
+        Expanded(
+          flex: 3,
+          child: _TwoLines(title: order.customerName, detail: order.phones.join(' - ')),
+        ),
         _Cell(order.district, flex: 2),
-        _Cell(order.packageName, flex: 3),
-        _Cell(orderWhen(order), flex: 3),
+        Expanded(
+          flex: 3,
+          child: Row(
+            children: [
+              MamIcon(
+                kind: mamKindFor(templateName: order.templateName, packageName: order.packageName),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(order.packageName, overflow: TextOverflow.ellipsis)),
+            ],
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: _TwoLines(title: orderWhen(order), detail: lunarLabel(order.ceremonyDate), lunar: true),
+        ),
         _Cell(Vnd.format(order.priceVnd), flex: 2, end: true, strong: true),
         _Cell(Vnd.format(order.depositVnd), flex: 2, end: true),
         Expanded(
@@ -178,11 +207,39 @@ class _NarrowRow extends StatelessWidget {
               OrderStatusChip(status: order.status),
             ],
           ),
-          Text('${order.code} · ${order.district}', style: const TextStyle(color: AppPalette.muted)),
+          Text('${order.code} · ${order.district}', style: const TextStyle(color: AdminColors.muted)),
           Text('${orderWhen(order)} · ${order.packageName}'),
+          Text(lunarLabel(order.ceremonyDate), style: const TextStyle(color: AdminColors.lam, fontSize: 12.5)),
           Text(Vnd.format(order.priceVnd), style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
+    );
+  }
+}
+
+class _TwoLines extends StatelessWidget {
+  const _TwoLines({required this.title, required this.detail, this.lunar = false});
+
+  final String title;
+  final String detail;
+  final bool lunar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 15, fontWeight: lunar ? FontWeight.w400 : FontWeight.w600, color: AdminColors.ink),
+        ),
+        Text(
+          detail,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 12.5, color: lunar ? AdminColors.lam : AdminColors.muted),
+        ),
+      ],
     );
   }
 }

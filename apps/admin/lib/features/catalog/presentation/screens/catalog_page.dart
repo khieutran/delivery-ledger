@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/admin_panel.dart';
+import '../../../../shared/widgets/men_lam.dart';
 import '../../data/catalog_repository.dart';
 import '../widgets/package_dialog.dart';
 import '../widgets/template_dialog.dart';
@@ -63,6 +65,7 @@ class _CatalogPageState extends State<CatalogPage> {
         children: [
           for (final item in packages)
             _Row(
+              icon: mamKindFor(templateName: '', packageName: item.name),
               title: item.name,
               trailing: Vnd.format(item.priceVnd),
               badge: item.isActive ? null : 'Ngừng dùng',
@@ -86,6 +89,7 @@ class _CatalogPageState extends State<CatalogPage> {
         children: [
           for (final item in templates)
             _Row(
+              icon: mamKindFor(templateName: item.name, packageName: ''),
               title: item.name,
               trailing: '${item.items.length} món',
               badge: item.isActive ? null : 'Ngừng dùng',
@@ -132,6 +136,7 @@ class _CatalogPageState extends State<CatalogPage> {
 
 class _Row extends StatelessWidget {
   const _Row({
+    required this.icon,
     required this.title,
     required this.trailing,
     required this.editTooltip,
@@ -139,6 +144,7 @@ class _Row extends StatelessWidget {
     this.badge,
   });
 
+  final MamKind icon;
   final String title;
   final String trailing;
   final String? badge;
@@ -150,11 +156,13 @@ class _Row extends StatelessWidget {
     final inactive = badge != null;
     return Container(
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFE3ECF4))),
+        border: Border(bottom: BorderSide(color: AdminColors.line)),
       ),
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
+          MamIcon(kind: icon),
+          const SizedBox(width: 12),
           Expanded(
             child: Wrap(
               spacing: 8,
@@ -165,24 +173,24 @@ class _Row extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: inactive ? AppPalette.muted : AppPalette.ink,
+                    color: inactive ? AdminColors.muted : AdminColors.ink,
                   ),
                 ),
                 if (inactive)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppPalette.border),
+                      border: Border.all(color: AdminColors.line),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(badge!, style: const TextStyle(fontSize: 12, color: AppPalette.muted)),
+                    child: Text(badge!, style: const TextStyle(fontSize: 12, color: AdminColors.muted)),
                   ),
               ],
             ),
           ),
           Text(
             trailing,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppPalette.ink),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AdminColors.ink),
           ),
           IconButton(tooltip: editTooltip, icon: const Icon(Icons.edit_outlined), onPressed: onEdit),
         ],

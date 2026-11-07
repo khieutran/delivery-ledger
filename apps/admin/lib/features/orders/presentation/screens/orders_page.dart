@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/admin_panel.dart';
 import '../../data/order_models.dart';
 import '../../data/orders_repository.dart';
@@ -64,7 +65,7 @@ class _OrdersPageState extends State<OrdersPage> {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
         child: Center(
-          child: Text('Chưa có đơn nào', style: TextStyle(fontSize: 16, color: AppPalette.muted)),
+          child: Text('Chưa có đơn nào', style: TextStyle(fontSize: 16, color: AdminColors.muted)),
         ),
       );
     }
@@ -127,32 +128,64 @@ class _OrdersPageState extends State<OrdersPage> {
               ),
             ),
             if (selected > 0)
-              Material(
-                color: AppPalette.skyBottom,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    child: Wrap(
-                      spacing: 16,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          'Đã chọn $selected đơn',
-                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          'Tổng ${Vnd.format(_controller.selectedTotal)}',
-                          style: const TextStyle(color: Colors.white, fontSize: 16),
-                        ),
-                      ],
-                    ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 4, 28, 16),
+                  child: _SelectionBar(
+                    count: selected,
+                    total: _controller.selectedTotal,
+                    onClear: _controller.clearSelection,
                   ),
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Thanh đơn đang chọn màu vàng thếp, tách hẳn khỏi tông xanh của thanh bên.
+class _SelectionBar extends StatelessWidget {
+  const _SelectionBar({required this.count, required this.total, required this.onClear});
+
+  final int count;
+  final int total;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('selection-bar'),
+      padding: const EdgeInsets.fromLTRB(22, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AdminColors.kim,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AdminColors.kimEdge),
+        boxShadow: const [BoxShadow(color: Color(0x4018233B), blurRadius: 30, offset: Offset(0, 10))],
+      ),
+      child: Wrap(
+        spacing: 18,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text('Đã chọn $count đơn', style: brandSerif(fontSize: 26, color: AdminColors.ink)),
+          Text(
+            'Tổng ${Vnd.format(total)}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.ink),
+          ),
+          OutlinedButton(
+            key: const Key('clear-selection'),
+            onPressed: onClear,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AdminColors.ink,
+              side: const BorderSide(color: AdminColors.kimEdge),
+            ),
+            child: const Text('Bỏ chọn'),
+          ),
+        ],
+      ),
     );
   }
 }

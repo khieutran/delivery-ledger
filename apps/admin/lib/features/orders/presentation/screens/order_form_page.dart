@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../shared/widgets/admin_panel.dart';
+import '../../../../shared/widgets/men_lam.dart';
 import '../../../../shared/widgets/items_editor.dart';
 import '../../../catalog/data/catalog_repository.dart';
 import '../../data/order_input.dart';
@@ -397,104 +398,108 @@ class _OrderFormPageState extends State<OrderFormPage> {
     final catalog = _catalog;
     final order = _order;
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F8FD),
       appBar: AppBar(title: Text(order == null ? 'Tạo đơn' : 'Sửa đơn ${order.code}')),
-      body: catalog == null
-          ? LoadView(error: _error, onRetry: _load)
-          : Form(
-              key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  if (_readOnly)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: Text('Đơn đã hủy, chỉ xem được.', style: TextStyle(fontSize: 16, color: AppPalette.muted)),
-                    ),
-                  if (order == null) ...[
-                    AdminPanel(
-                      title: 'Dán tin nhắn',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextField(
-                            key: const Key('order-message'),
-                            controller: _message,
-                            minLines: 3,
-                            maxLines: 8,
-                            decoration: const InputDecoration(hintText: 'Dán tin nhắn xác nhận đơn vào đây'),
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            key: const Key('order-read-message'),
-                            onPressed: _readMessage,
-                            icon: const Icon(Icons.auto_fix_high_outlined),
-                            label: const Text('Đọc tin nhắn'),
-                          ),
-                        ],
+      body: MenLamBackground(
+        child: catalog == null
+            ? LoadView(error: _error, onRetry: _load)
+            : Form(
+                key: _form,
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    if (_readOnly)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          'Đơn đã hủy, chỉ xem được.',
+                          style: TextStyle(fontSize: 16, color: AppPalette.muted),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                  AdminPanel(title: 'Thông tin đơn', child: _fields(catalog)),
-                  const SizedBox(height: 20),
-                  AdminPanel(
-                    title: 'Hàng hóa',
-                    action: SizedBox(
-                      width: _fieldWidth,
-                      child: DropdownButtonFormField<String>(
-                        key: const Key('order-template'),
-                        initialValue: _template,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Mẫu', isDense: true),
-                        items: _options(catalog.activeTemplates.map((item) => item.name), _template),
-                        onChanged: _readOnly ? null : _chooseTemplate,
-                      ),
-                    ),
-                    child: ItemsEditor(
-                      rows: _items,
-                      onAdd: () => setState(() {
-                        _items.add(ItemRow());
-                        _itemsTouched = true;
-                      }),
-                      onRemove: (index) => setState(() {
-                        _items.removeAt(index).dispose();
-                        _itemsTouched = true;
-                      }),
-                    ),
-                  ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    ),
-                  if (!_readOnly)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 20),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        alignment: WrapAlignment.end,
-                        children: [
-                          if (order != null)
-                            OutlinedButton.icon(
-                              key: const Key('order-cancel'),
-                              onPressed: _saving ? null : _cancelOrder,
-                              icon: const Icon(Icons.block),
-                              label: const Text('Hủy đơn'),
+                    if (order == null) ...[
+                      AdminPanel(
+                        title: 'Dán tin nhắn',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextField(
+                              key: const Key('order-message'),
+                              controller: _message,
+                              minLines: 3,
+                              maxLines: 8,
+                              decoration: const InputDecoration(hintText: 'Dán tin nhắn xác nhận đơn vào đây'),
                             ),
-                          FilledButton.icon(
-                            key: const Key('order-save'),
-                            onPressed: _saving ? null : _save,
-                            icon: const Icon(Icons.save_outlined),
-                            label: Text(order == null ? 'Tạo đơn' : 'Lưu thay đổi'),
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              key: const Key('order-read-message'),
+                              onPressed: _readMessage,
+                              icon: const Icon(Icons.auto_fix_high_outlined),
+                              label: const Text('Đọc tin nhắn'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    AdminPanel(title: 'Thông tin đơn', child: _fields(catalog)),
+                    const SizedBox(height: 20),
+                    AdminPanel(
+                      title: 'Hàng hóa',
+                      action: SizedBox(
+                        width: _fieldWidth,
+                        child: DropdownButtonFormField<String>(
+                          key: const Key('order-template'),
+                          initialValue: _template,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Mẫu', isDense: true),
+                          items: _options(catalog.activeTemplates.map((item) => item.name), _template),
+                          onChanged: _readOnly ? null : _chooseTemplate,
+                        ),
+                      ),
+                      child: ItemsEditor(
+                        rows: _items,
+                        onAdd: () => setState(() {
+                          _items.add(ItemRow());
+                          _itemsTouched = true;
+                        }),
+                        onRemove: (index) => setState(() {
+                          _items.removeAt(index).dispose();
+                          _itemsTouched = true;
+                        }),
                       ),
                     ),
-                ],
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      ),
+                    if (!_readOnly)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          alignment: WrapAlignment.end,
+                          children: [
+                            if (order != null)
+                              OutlinedButton.icon(
+                                key: const Key('order-cancel'),
+                                onPressed: _saving ? null : _cancelOrder,
+                                icon: const Icon(Icons.block),
+                                label: const Text('Hủy đơn'),
+                              ),
+                            FilledButton.icon(
+                              key: const Key('order-save'),
+                              onPressed: _saving ? null : _save,
+                              icon: const Icon(Icons.save_outlined),
+                              label: Text(order == null ? 'Tạo đơn' : 'Lưu thay đổi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }

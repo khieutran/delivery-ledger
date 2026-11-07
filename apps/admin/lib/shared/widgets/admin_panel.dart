@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../app/admin_theme.dart';
+import 'men_lam.dart';
+
 /// Tiêu đề trang: chữ serif bên trái, hành động bên phải.
 class PageHeader extends StatelessWidget {
   const PageHeader({super.key, required this.title, this.subtitle, this.actions = const []});
@@ -12,29 +15,40 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.end,
+      padding: const EdgeInsets.fromLTRB(28, 26, 28, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
-              Text(title, style: brandSerif(fontSize: 40, color: AppPalette.ink)),
-              if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 15, color: AppPalette.muted)),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: brandSerif(fontSize: 54, color: AdminColors.lamDeep, height: 1.05)),
+                  if (subtitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(subtitle!, style: const TextStyle(fontSize: 14, color: AdminColors.muted)),
+                    ),
+                ],
+              ),
+              Wrap(spacing: 8, runSpacing: 8, children: actions),
             ],
           ),
-          Wrap(spacing: 8, runSpacing: 8, children: actions),
+          const SizedBox(height: 16),
+          const WaveDivider(),
         ],
       ),
     );
   }
 }
 
-/// Khối trắng bo góc chứa một phần nội dung.
+/// Một phần nội dung trong khung chỉ lam đôi.
 class AdminPanel extends StatelessWidget {
   const AdminPanel({super.key, required this.child, this.title, this.action});
 
@@ -43,34 +57,7 @@ class AdminPanel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppPalette.surface,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: Color(0x0F102A43), blurRadius: 24, offset: Offset(0, 8))],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(title!, style: brandSerif(fontSize: 28, color: AppPalette.ink)),
-                  ),
-                  ?action,
-                ],
-              ),
-            ),
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DoubleRuleFrame(title: title, action: action, child: child);
 }
 
 /// Đang tải hoặc lỗi kèm nút thử lại.
@@ -89,7 +76,7 @@ class LoadView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 48, color: AppPalette.border),
+            const Icon(Icons.cloud_off_outlined, size: 48, color: AdminColors.line),
             const SizedBox(height: 12),
             Text(
               error!,

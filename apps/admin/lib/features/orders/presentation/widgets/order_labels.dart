@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../../app/admin_theme.dart';
+import '../../../../shared/widgets/men_lam.dart';
+
 import '../../data/order_models.dart';
 
 String formatDay(DateTime date) =>
@@ -10,26 +13,24 @@ String orderWhen(OrderSummary order) => order.ceremonyTime == null
     ? formatDay(order.ceremonyDate)
     : '${formatDay(order.ceremonyDate)} ${order.ceremonyTime}';
 
-/// Nhãn trạng thái đơn, luôn có chữ.
+/// Ngày âm lịch dưới ngày cúng, vì nghề cúng tính theo lịch âm.
+String lunarLabel(DateTime date) => LunarDate.fromSolar(date).label;
+
+/// Con dấu trạng thái đơn: Mới màu lam, Hủy màu son.
 class OrderStatusChip extends StatelessWidget {
-  const OrderStatusChip({super.key, required this.status});
+  const OrderStatusChip({super.key, required this.status, this.size = 52});
 
   final String status;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final cancelled = status == 'CANCELLED';
-    final color = cancelled ? AppPalette.muted : AppPalette.primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        cancelled ? 'Đã hủy' : 'Mới',
-        style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600),
-      ),
+    return Seal(
+      text: cancelled ? 'Hủy' : 'Mới',
+      semanticLabel: cancelled ? 'Đã hủy' : 'Đơn mới',
+      color: cancelled ? AdminColors.son : AdminColors.lam,
+      size: size,
     );
   }
 }

@@ -84,3 +84,11 @@ T005 và T009 chạy song song. Trong mỗi story, test widget [P] viết song s
 ## Implementation Strategy
 
 MVP là Foundational, US4, US2 và US1: nhập được file Excel và lọc theo quận. Mỗi story xong thì chạy `make check` rồi commit.
+
+## Vòng duyệt giao diện: men lam (chủ dự án duyệt bản mẫu ngày 07/11/2026)
+
+- [x] T037 Viết test lịch âm trong `packages/core/test/calendar/lunar_date_test.dart` (Tết 2026, tháng nhuận 2025, các ngày trong file mẫu), rồi viết `packages/core/lib/src/calendar/lunar_date.dart`
+- [x] T038 Viết test con dấu trạng thái, hình mâm cúng, khung chỉ đôi, thanh chọn đơn vàng thếp trong `apps/admin/test/shared/widgets/men_lam_test.dart`, rồi viết `apps/admin/lib/shared/widgets/men_lam.dart` và màu trong `apps/admin/lib/app/admin_theme.dart`
+- [x] T039 Áp dụng men lam cho khung điều hướng, danh sách đơn (ngày âm, mâm cúng, con dấu, thanh chọn vàng có nút Bỏ chọn), bảng giá, nhập Excel, tạo đơn; đóng gói font Be Vietnam Pro trong `apps/admin/assets/fonts/`; cập nhật test cũ theo nhãn mới
+- [x] T040 Chạy `make check`, chạy thật trên Chrome, chụp ảnh vào `specs/005-order-intake/screens/`, trình chủ dự án duyệt
+

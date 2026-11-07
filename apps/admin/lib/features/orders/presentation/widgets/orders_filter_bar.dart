@@ -3,6 +3,7 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../data/order_models.dart';
 import '../controllers/orders_controller.dart';
+import '../../../../app/admin_theme.dart';
 import 'order_labels.dart';
 
 /// Lọc theo quận/huyện, ngày, trạng thái; tìm kiếm; sắp xếp.
@@ -86,6 +87,10 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
                 onSubmitted: _controller.setQuery,
                 decoration: InputDecoration(
                   isDense: true,
+                  filled: false,
+                  border: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 1.5)),
+                  enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 1.5)),
+                  focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AdminColors.lam, width: 2.5)),
                   prefixIcon: const Icon(Icons.search),
                   hintText: 'Tên khách, số điện thoại, mã đơn',
                   suffixIcon: IconButton(
@@ -163,12 +168,24 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
           children: [
             FilterChip(
               label: const Text('Mọi quận'),
+              showCheckmark: false,
               selected: filter.districts.isEmpty,
               onSelected: (_) => _controller.clearDistricts(),
             ),
             for (final district in districts)
               FilterChip(
-                label: Text('$district (${counts[district] ?? 0})'),
+                label: Text.rich(
+                  TextSpan(
+                    text: '$district ',
+                    children: [
+                      TextSpan(
+                        text: '${counts[district] ?? 0}',
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: AdminColors.lam),
+                      ),
+                    ],
+                  ),
+                ),
+                showCheckmark: false,
                 selected: filter.districts.contains(district),
                 onSelected: (_) => _controller.toggleDistrict(district),
               ),
@@ -177,7 +194,7 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
         const SizedBox(height: 4),
         Text(
           filter.districts.isEmpty ? '' : 'Đang lọc ${filter.districts.length} quận/huyện',
-          style: const TextStyle(color: AppPalette.muted, fontSize: 13),
+          style: const TextStyle(color: AdminColors.muted, fontSize: 13),
         ),
       ],
     );

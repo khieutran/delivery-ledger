@@ -76,6 +76,11 @@ class OrdersController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void clearSelection() {
+    _selected.clear();
+    notifyListeners();
+  }
+
   void toggleAll() {
     final items = _page?.items ?? const <OrderSummary>[];
     if (allSelected) {
