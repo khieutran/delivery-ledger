@@ -213,3 +213,10 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 - T051 first GREEN: `make check` exited 0. Summary: PASS secrets, pub, mobile, admin, core, backend. It ran `flutter analyze --no-fatal-infos` and `flutter test` in all three Dart packages, plus backend lint, build, `make test-backend` (6 suites, 14 tests). The test PostgreSQL container was stopped by `make test-backend`.
 - T050 GREEN: `bash scripts/test-check.sh` exited 0. For each of mobile, admin, core, and backend in turn, it created one intentionally failing test; `make check` exited 2 and printed `FAIL <package>` for that package. The script removed each probe and its temporary logs. `git status --short` after it finished showed only intended work in progress (`Makefile`, `scripts/test-check.sh`), with no probe file.
 - T052: `gitleaks git --redact=100 .` exited 0; scanned all 21 reachable commits and about 1.16 MB, found no leaks. `.gitleaks.toml` extends the default rules without an allowlist; the sample `.env.example` caused no false positive.
+
+## T053 — CI workflow
+
+- `.github/workflows/ci.yml` uses full-history checkout (`fetch-depth: 0`), Node from `.tool-versions`, Flutter version read from the same file, Gitleaks 8.30.1, and `make check`. `make test-backend` starts PostgreSQL 18 through its Compose test profile and can use `.env.example` when no `.env` exists.
+- `ruby -e "require 'yaml'; ... YAML.load_file('.github/workflows/ci.yml') ..."` exited 0 and found six workflow steps. `awk '$1 == "flutter" { print $2 }' .tool-versions` printed `3.38.10`.
+- Downloaded the official Gitleaks 8.30.1 Linux x64 release archive; `shasum -a 256` matched the workflow's pinned SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, and the archive contains `gitleaks`.
+- The workflow has **not run on GitHub**; local YAML parsing and release checksum do not establish runner success.
