@@ -49,5 +49,5 @@ check:
 	  run_part mobile bash -c 'cd apps/mobile; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
 	  run_part admin bash -c 'cd apps/admin; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
 	  run_part core bash -c 'cd packages/core; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
-	  run_part backend bash -c 'cd backend; npm run lint; lint=$$?; npm run build; build=$$?; cd ..; make test-backend; tests=$$?; test $$lint -eq 0 -a $$build -eq 0 -a $$tests -eq 0'; \
+	  run_part backend bash -c 'make test-backend; tests=$$?; cd backend; npm run lint; lint=$$?; npm run build; build=$$?; test $$lint -eq 0 -a $$build -eq 0 -a $$tests -eq 0'; \
 	  printf '\nCheck summary:%b\n' "$$summary"; exit $$result

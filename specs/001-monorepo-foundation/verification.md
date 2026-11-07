@@ -235,3 +235,8 @@ Reviewed and continued after Codex stopped partway through T027. T028 and T029 u
 
 - Replaced outdated single-app paths and Flutter 3.24.5 details with the current four-part monorepo, Flutter 3.38.10, backend health/seed, and current limits (no login, no business API, no Hive sync).
 - A Python path check confirmed every path named in the revised memory exists and no old `~/flutter` or `3.24.5` reference remains. `/usr/bin/git diff --check` exited 0.
+
+## T057 clean-clone preflight — backend bootstrap fix
+
+- First clean clone `/tmp/phase0-t057.OPD1Vp` had no `backend/.env` and no `backend/node_modules`. `COMPOSE_PROJECT_NAME=phase0_t057 make check` exited 2: Dart packages passed and backend tests passed 14/14, but backend lint/build ran before `make test-backend` installed dependencies, so `eslint` and `tsc` were not found; summary said `FAIL backend`.
+- Changed `make check` to run `make test-backend` first, which already bootstraps dependencies in a clean clone. Local `make check` after this change exited 0 with every component PASS. A second fresh clone will verify the no-`.env`, no-`node_modules` case.
