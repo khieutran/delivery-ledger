@@ -62,3 +62,24 @@ Reviewed the Codex tests for T002–T010; they are strict and were kept. Leftove
 - RED: `make test-backend` — exit 2, 5 suites failed, 23 of 64 tests failed. `flutter test` in core, admin, mobile — each exit 1, widgets did not exist.
 - GREEN: `make test-backend` — 17 suites, 64/64 passed, including five simultaneous wrong passwords. core 40, admin 3, mobile 17 passed; analyze has no errors or warnings.
 - Added beyond tasks.md: a small `SessionGate` in core shared by both `AuthGate` widgets, and a logout button in the delivery header, because the mobile profile screen comes later in US4. The button has its own test.
+
+## T039–T044 — real runs and permissions
+
+Backend ran in Docker with `make up`, `make seed`. Admin used a release web build on port 8090 in real Chrome. Mobile used `Pixel_6`, cold boot with `-no-snapshot-load -no-snapshot-save -gpu host`, focus confirmed as `com.tvkhieu98.sogiaohang` before each action.
+
+- Scenario 1: both apps show only the login screen when signed out.
+- Scenario 2: `0900000001` signed in on admin and `0900000002` signed in on mobile with the sample password. Admin showed the name `Quản Lý Mẫu`.
+- Scenario 3: courier on `ADMIN_WEB` and admin on `COURIER_APP` returned HTTP 403 `WRONG_APP`.
+- Scenario 4: wrong password and unknown phone returned the same HTTP 401 body. Admin showed `Số điện thoại hoặc mật khẩu không đúng`.
+- Scenario 5: covered by `backend/test/auth-lockout.e2e-spec.ts` against real PostgreSQL, not repeated by hand.
+- Scenario 6: admin kept the session after a page reload; mobile kept it after `am force-stop` and relaunch.
+- Scenario 7: `curl` logout returned 204 and reusing the token on `/me` returned 401. Admin logout returned 204 and reload showed login. Mobile logout returned to login; the database then had 0 active sessions.
+- Scenario 8 for existing routes: `/health` 200 for all; `/me` 401 anonymous, 200 courier, 200 admin; fake token 401. The `/staff` rows are added in US3.
+- `flutter_secure_storage` worked on web at `localhost`.
+- No fatal exceptions on the emulator.
+
+US2 tests:
+
+- T042 RED: `does not reflect arbitrary request headers` failed; 1 of 82. GREEN after explicit `methods` and `allowedHeaders`: 82/82.
+- T040 and T041 passed on first run because the guard was built in Foundational, so they had no RED. Mutation check instead: removing `@Authenticated()` from `GET /me` failed the route scan, the permission matrix and the session tests, and `/me` was denied rather than exposed. Restored; 82/82.
+- T040 uses `ModulesContainer` rather than `DiscoveryService`, to avoid adding a module only for a test.

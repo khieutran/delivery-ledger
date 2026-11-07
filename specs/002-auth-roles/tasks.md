@@ -81,7 +81,7 @@
 - [x] T036 [US1] Thêm cổng đăng nhập và nút đăng xuất cho admin trong `apps/admin/lib/main.dart`, `apps/admin/lib/auth_gate.dart` và `apps/admin/lib/home_page.dart`, giữ `ConnectionStatusView`, `app` là `ADMIN_WEB`
 - [x] T037 [US1] Thêm cổng đăng nhập trong `apps/mobile/lib/presentation/screens/auth/auth_gate.dart`, nối vào `apps/mobile/lib/main.dart` sau splash, `app` là `COURIER_APP`
 - [x] T038 [US1] Cập nhật seed đặt mật khẩu mẫu theo `research.md` trong `backend/src/seed/seed.ts`
-- [ ] T039 [US1] Chạy kịch bản 1 đến 7 trong `quickstart.md`, ghi vào `specs/002-auth-roles/verification.md`
+- [x] T039 [US1] Chạy kịch bản 1 đến 7 trong `quickstart.md`, ghi vào `specs/002-auth-roles/verification.md`
 
 **Checkpoint**: US1 kiểm chứng độc lập được
 
@@ -95,14 +95,14 @@
 
 ### Tests (viết trước, phải fail)
 
-- [ ] T040 [US2] Viết test chạy `dist` trong tiến trình con, dùng `DiscoveryService` quét mọi route đã đăng ký và khẳng định mỗi handler có đúng một khai báo quyền, chỉ `/health` và `/auth/login` là công khai, trong `backend/test/route-permissions.e2e-spec.ts`
-- [ ] T041 [US2] Viết test bảng quyền đủ mọi ô của FR-010 cho chưa đăng nhập, nhân viên, quản lý, trong `backend/test/permission-matrix.e2e-spec.ts`; các route `/staff` chưa có thì đánh dấu để bổ sung ở T059, không dùng `skip`
-- [ ] T042 [P] [US2] Viết test CORS cho header `Authorization` và các phương thức `PATCH`, `POST` từ `http://localhost:8090` trong `backend/test/cors.e2e-spec.ts`
+- [x] T040 [US2] Viết test chạy `dist` trong tiến trình con, dùng `DiscoveryService` quét mọi route đã đăng ký và khẳng định mỗi handler có đúng một khai báo quyền, chỉ `/health` và `/auth/login` là công khai, trong `backend/test/route-permissions.e2e-spec.ts`
+- [x] T041 [US2] Viết test bảng quyền đủ mọi ô của FR-010 cho chưa đăng nhập, nhân viên, quản lý, trong `backend/test/permission-matrix.e2e-spec.ts`; các route `/staff` chưa có thì đánh dấu để bổ sung ở T059, không dùng `skip`
+- [x] T042 [P] [US2] Viết test CORS cho header `Authorization` và các phương thức `PATCH`, `POST` từ `http://localhost:8090` trong `backend/test/cors.e2e-spec.ts`
 
 ### Implementation
 
-- [ ] T043 [US2] Bật CORS theo T042 trong `backend/src/main.ts`
-- [ ] T044 [US2] Chạy kịch bản 8 phần đã có bằng `curl`, ghi vào `specs/002-auth-roles/verification.md`
+- [x] T043 [US2] Bật CORS theo T042 trong `backend/src/main.ts`
+- [x] T044 [US2] Chạy kịch bản 8 phần đã có bằng `curl`, ghi vào `specs/002-auth-roles/verification.md`
 
 ---
 
