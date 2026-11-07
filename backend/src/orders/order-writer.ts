@@ -1,6 +1,6 @@
-import { ApiError } from "../common/api-error";
-import type { Prisma } from "../generated/prisma/client";
-import type { OrderInput } from "./dto/order-input.dto";
+import { ApiError } from '../common/api-error';
+import type { Prisma } from '../generated/prisma/client';
+import type { OrderInput } from './dto/order-input.dto';
 
 type Tx = Prisma.TransactionClient;
 
@@ -18,30 +18,11 @@ async function customerFor(tx: Tx, input: OrderInput): Promise<string> {
 }
 
 /** Gói và mẫu được chọn phải có thật. */
-export async function ensureCatalogRefs(
-  tx: Tx,
-  inputs: OrderInput[],
-): Promise<void> {
-  const packageIds = [
-    ...new Set(
-      inputs
-        .map((input) => input.packageId)
-        .filter((id): id is string => id !== null),
-    ),
-  ];
-  const templateIds = [
-    ...new Set(
-      inputs
-        .map((input) => input.templateId)
-        .filter((id): id is string => id !== null),
-    ),
-  ];
-  if (
-    packageIds.length &&
-    (await tx.package.count({ where: { id: { in: packageIds } } })) !==
-      packageIds.length
-  ) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Gói không tồn tại");
+export async function ensureCatalogRefs(tx: Tx, inputs: OrderInput[]): Promise<void> {
+  const packageIds = [...new Set(inputs.map((input) => input.packageId).filter((id): id is string => id !== null))];
+  const templateIds = [...new Set(inputs.map((input) => input.templateId).filter((id): id is string => id !== null))];
+  if (packageIds.length && (await tx.package.count({ where: { id: { in: packageIds } } })) !== packageIds.length) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Gói không tồn tại');
   }
   if (
     templateIds.length &&
@@ -49,7 +30,7 @@ export async function ensureCatalogRefs(
       where: { id: { in: templateIds } },
     })) !== templateIds.length
   ) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Mẫu không tồn tại");
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Mẫu không tồn tại');
   }
 }
 
@@ -79,12 +60,7 @@ export function itemRows(input: OrderInput) {
 }
 
 /** Tạo một đơn kèm hàng hóa trong giao dịch có sẵn. */
-export async function createOrder(
-  tx: Tx,
-  input: OrderInput,
-  createdById: string,
-  importId?: string,
-) {
+export async function createOrder(tx: Tx, input: OrderInput, createdById: string, importId?: string) {
   return tx.order.create({
     data: {
       ...orderData(input),

@@ -1,26 +1,15 @@
-import { Injectable } from "@nestjs/common";
-import { ApiError } from "../common/api-error";
-import { asObject, UUID } from "../common/input";
-import type { Prisma } from "../generated/prisma/client";
-import { PrismaService } from "../prisma/prisma.service";
-import { type OrderInput, parseOrderInput } from "./dto/order-input.dto";
-import type { OrderQuery } from "./dto/order-query.dto";
-import {
-  createOrder,
-  ensureCatalogRefs,
-  itemRows,
-  orderData,
-} from "./order-writer";
-import {
-  numberFromCode,
-  toOrderDetail,
-  toOrderSummary,
-} from "./dto/order-response.dto";
+import { Injectable } from '@nestjs/common';
+import { ApiError } from '../common/api-error';
+import { asObject, UUID } from '../common/input';
+import type { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { type OrderInput, parseOrderInput } from './dto/order-input.dto';
+import type { OrderQuery } from './dto/order-query.dto';
+import { createOrder, ensureCatalogRefs, itemRows, orderData } from './order-writer';
+import { numberFromCode, toOrderDetail, toOrderSummary } from './dto/order-response.dto';
 
-export const orderNotFound = () =>
-  new ApiError(404, "NOT_FOUND", "Không tìm thấy đơn");
-const orderLocked = () =>
-  new ApiError(409, "ORDER_LOCKED", "Đơn đã hủy hoặc đã chia, không sửa được");
+export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đơn');
+const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy hoặc đã chia, không sửa được');
 
 function day(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
@@ -43,8 +32,8 @@ export class OrdersService {
     if (query.q) {
       const number = numberFromCode(query.q);
       where.OR = [
-        { customerName: { contains: query.q, mode: "insensitive" } },
-        { phones: { has: query.q.replace(/[\s.-]/g, "") } },
+        { customerName: { contains: query.q, mode: 'insensitive' } },
+        { phones: { has: query.q.replace(/[\s.-]/g, '') } },
         ...(number === null ? [] : [{ number }]),
       ];
     }
@@ -53,25 +42,22 @@ export class OrdersService {
 
   private orderBy(query: OrderQuery): Prisma.OrderOrderByWithRelationInput[] {
     const byDate: Prisma.OrderOrderByWithRelationInput[] = [
-      { ceremonyDate: query.sort === "date" ? query.order : "asc" },
-      { ceremonyTime: { sort: "asc", nulls: "last" } },
-      { number: "asc" },
+      { ceremonyDate: query.sort === 'date' ? query.order : 'asc' },
+      { ceremonyTime: { sort: 'asc', nulls: 'last' } },
+      { number: 'asc' },
     ];
-    if (query.sort === "district")
-      return [{ district: query.order }, ...byDate];
-    if (query.sort === "price") return [{ priceVnd: query.order }, ...byDate];
+    if (query.sort === 'district') return [{ district: query.order }, ...byDate];
+    if (query.sort === 'price') return [{ priceVnd: query.order }, ...byDate];
     return byDate;
   }
 
   async list(query: OrderQuery) {
     const base = this.baseWhere(query);
-    const where = query.districts.length
-      ? { ...base, district: { in: query.districts } }
-      : base;
+    const where = query.districts.length ? { ...base, district: { in: query.districts } } : base;
     const [orders, counts] = await Promise.all([
       this.prisma.order.findMany({ where, orderBy: this.orderBy(query) }),
       this.prisma.order.groupBy({
-        by: ["district"],
+        by: ['district'],
         where: base,
         _count: { _all: true },
       }),
@@ -79,9 +65,7 @@ export class OrdersService {
     return {
       items: orders.map(toOrderSummary),
       total: orders.length,
-      districtCounts: Object.fromEntries(
-        counts.map((row) => [row.district, row._count._all]),
-      ),
+      districtCounts: Object.fromEntries(counts.map((row) => [row.district, row._count._all])),
     };
   }
 
@@ -134,7 +118,7 @@ export class OrdersService {
     await this.openOrder(id);
     const order = await this.prisma.order.update({
       where: { id },
-      data: { status: "CANCELLED" },
+      data: { status: 'CANCELLED' },
       include: { items: true },
     });
     return toOrderDetail(order);
@@ -148,7 +132,7 @@ export class OrdersService {
       include: { items: true },
     });
     if (!order) throw orderNotFound();
-    if (order.status !== "NEW") throw orderLocked();
+    if (order.status !== 'NEW') throw orderLocked();
     return order;
   }
 }

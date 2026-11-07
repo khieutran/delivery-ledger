@@ -1,15 +1,12 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import type { DuplicateCheck, ImportInput } from "./dto/order-input.dto";
-import type { Prisma } from "../generated/prisma/client";
-import type { OrderInput } from "./dto/order-input.dto";
-import { ensureCatalogRefs, itemRows, orderData } from "./order-writer";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import type { DuplicateCheck, ImportInput } from './dto/order-input.dto';
+import type { Prisma } from '../generated/prisma/client';
+import type { OrderInput } from './dto/order-input.dto';
+import { ensureCatalogRefs, itemRows, orderData } from './order-writer';
 
 /** Khách theo số chính: dùng lại khách đã có, tạo một lần cho các khách mới. */
-async function customerIds(
-  tx: Prisma.TransactionClient,
-  rows: OrderInput[],
-): Promise<Map<string, string>> {
+async function customerIds(tx: Prisma.TransactionClient, rows: OrderInput[]): Promise<Map<string, string>> {
   const primaries = [...new Set(rows.map((row) => row.phones[0]))];
   const existing = await tx.customer.findMany({
     where: { phones: { hasSome: primaries } },
@@ -17,14 +14,10 @@ async function customerIds(
   });
   const ids = new Map<string, string>();
   for (const customer of existing) {
-    for (const phone of customer.phones)
-      if (primaries.includes(phone) && !ids.has(phone))
-        ids.set(phone, customer.id);
+    for (const phone of customer.phones) if (primaries.includes(phone) && !ids.has(phone)) ids.set(phone, customer.id);
   }
   const missing = rows.filter(
-    (row, index) =>
-      !ids.has(row.phones[0]) &&
-      rows.findIndex((other) => other.phones[0] === row.phones[0]) === index,
+    (row, index) => !ids.has(row.phones[0]) && rows.findIndex((other) => other.phones[0] === row.phones[0]) === index,
   );
   if (missing.length) {
     const created = await tx.customer.createManyAndReturn({
@@ -50,7 +43,7 @@ export class OrderImportService {
     if (!phones.length) return { duplicates: [] };
     const existing = await this.prisma.order.findMany({
       where: {
-        status: { not: "CANCELLED" },
+        status: { not: 'CANCELLED' },
         ceremonyDate: {
           in: dates.map((date) => new Date(`${date}T00:00:00.000Z`)),
         },
@@ -59,10 +52,7 @@ export class OrderImportService {
       select: { phones: true, ceremonyDate: true },
     });
     const taken = new Set(
-      existing.map(
-        (order) =>
-          `${order.phones[0]}|${order.ceremonyDate.toISOString().slice(0, 10)}`,
-      ),
+      existing.map((order) => `${order.phones[0]}|${order.ceremonyDate.toISOString().slice(0, 10)}`),
     );
     const duplicates = input.rows.flatMap((row, index) =>
       taken.has(`${row.phone}|${row.ceremonyDate}`) ? [index] : [],
