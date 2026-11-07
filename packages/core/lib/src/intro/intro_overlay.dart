@@ -136,7 +136,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: PopScope(
         canPop: !_formVisible,
         onPopInvokedWithResult: (didPop, _) {
