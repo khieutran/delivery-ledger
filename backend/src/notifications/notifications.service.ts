@@ -54,7 +54,7 @@ export class NotificationsService implements OnApplicationBootstrap {
     const notification = await this.prisma.notification.findUnique({ where: { id } });
     if (!notification || notification.status !== 'PENDING') return;
     const devices = await this.prisma.device.findMany({
-      where: { userId: notification.recipientId },
+      where: { userId: notification.recipientId, session: { revokedAt: null }, user: { isActive: true } },
       select: { token: true },
     });
     if (devices.length === 0) {
