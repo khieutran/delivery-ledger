@@ -34,11 +34,11 @@ dependencies:
     sdk: flutter
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  provider: ^6.1.2
   url_launcher: ^6.3.1
-  table_calendar: ^3.1.2
   so_giao_hang_core:
     path: ../../packages/core
+  firebase_core: 5.1.0
+  firebase_messaging: 17.0.1
 
 dev_dependencies:
   flutter_test:
@@ -50,8 +50,6 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  hive_generator: ^2.0.1
-  build_runner: ^2.4.13
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
