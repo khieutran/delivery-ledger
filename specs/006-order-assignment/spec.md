@@ -159,7 +159,7 @@ Nhân viên chỉ xem và ghi được đơn được chia cho chính mình. Ch�
 - Quy mô hiện tại là 1 quản lý và vài nhân viên, mỗi ngày dưới 100 đơn.
 - Phase 3 chưa có bước xuất phát, nên "trước khi xuất phát" nghĩa là ở mọi trạng thái Đã chia và Đã liên hệ. Phase 5 sẽ khóa chia lại khi đơn đã sang Đang đi.
 - Một đơn chỉ thuộc về một nhân viên tại một thời điểm.
-- Thông báo đẩy dùng dịch vụ thông báo của Firebase do máy chủ gửi, theo quyết định trong kế hoạch tổng. Chủ dự án sẽ tạo dự án Firebase sau. Trong lúc chờ, máy chủ dùng bộ gửi giả: chạy đủ logic chọn người nhận và nội dung, ghi lại thông báo lẽ ra được gửi. Khi có cấu hình thật, chỉ cần thêm cấu hình là gửi thật, không sửa code; lúc đó kiểm chứng thông báo trên máy Android rồi mới coi SC-002 là đạt.
+- Thông báo đẩy dùng dịch vụ thông báo của Firebase do máy chủ gửi, theo quyết định trong kế hoạch tổng. Chủ dự án đã tạo dự án Firebase dùng cho phát triển ngày 2026-11-08; cấu hình chỉ nằm trên máy, không vào git. Khi máy chưa có cấu hình (CI, máy khác), máy chủ dùng bộ gửi giả: chạy đủ logic chọn người nhận và nội dung, ghi lại thông báo lẽ ra được gửi. SC-002 được kiểm chứng bằng thông báo thật trên máy Android.
 - Gọi khách dùng trình gọi điện của điện thoại; app không ghi âm hay tự đo thời lượng cuộc gọi.
 - Thông báo chỉ gửi cho nhân viên. Quản lý xem kết quả trên trang quản lý, không nhận thông báo đẩy.
 - iOS chưa kiểm chứng được vì chưa có máy Mac có Xcode; thông báo được kiểm chứng trên Android.
