@@ -77,7 +77,7 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget _toolbar() {
     return OrdersFilterBar(
       controller: _controller,
-      leading: Text('Đơn hàng', maxLines: 1, style: brandSerif(fontSize: 46, color: AdminColors.lamDeep)),
+      leading: Text('Đơn hàng', maxLines: 1, style: PageHeader.titleStyle),
       actions: [
         OutlinedButton.icon(
           key: const Key('open-import'),
@@ -126,7 +126,7 @@ class _OrdersPageState extends State<OrdersPage> {
             // Màn đủ lớn: trang đứng yên, chỉ danh sách trong bảng cuộn.
             // Màn nhỏ: cả trang cuộn để thanh lọc không chiếm hết chỗ.
             final fixed = box.maxWidth >= 700 && box.maxHeight >= 560;
-            const toolbarPadding = EdgeInsets.fromLTRB(28, 24, 28, 14);
+            const toolbarPadding = PageHeader.padding;
             const panelPadding = EdgeInsets.symmetric(horizontal: 24);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

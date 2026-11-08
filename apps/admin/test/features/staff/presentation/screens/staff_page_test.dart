@@ -166,4 +166,24 @@ void main() {
     expect(find.text('Nhân Viên Mẫu'), findsOneWidget);
     expect(find.byKey(const Key('lock-s1')), findsOneWidget);
   });
+
+  testWidgets('cùng khuôn màn Đơn hàng: trang đứng yên, chỉ bảng cuộn, chân bảng có số nhân viên', (tester) async {
+    repository.members = [
+      for (var i = 1; i <= 30; i++)
+        StaffMember(
+          id: 's$i',
+          fullName: 'Người $i',
+          phone: '09000001${i.toString().padLeft(2, '0')}',
+          isActive: i != 3,
+        ),
+    ];
+    await open(tester);
+    expect(find.text('30 nhân viên'), findsOneWidget);
+    expect(find.text('29 đang hoạt động'), findsOneWidget);
+    final before = tester.getTopLeft(find.byKey(const Key('staff-add')));
+    await tester.drag(find.byKey(const Key('staff-scroll')), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(const Key('staff-add'))), before);
+    expect(find.text('Người 30'), findsOneWidget);
+  });
 }

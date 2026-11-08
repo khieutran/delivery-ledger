@@ -140,7 +140,7 @@ class _StaffPageState extends State<StaffPage> {
     });
   }
 
-  Widget _buildBody() {
+  Widget _buildBody({required bool fixed}) {
     final members = _members;
     if (_loadError != null && members == null) {
       return SizedBox(
@@ -150,8 +150,8 @@ class _StaffPageState extends State<StaffPage> {
     }
     if (members == null) return SizedBox(height: 240, child: LoadView(onRetry: _load));
     if (members.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
+      return const SizedBox(
+        height: 200,
         child: Center(
           child: Text('Chưa có nhân viên', style: TextStyle(fontSize: 16, color: AdminColors.muted)),
         ),
@@ -160,7 +160,15 @@ class _StaffPageState extends State<StaffPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 860;
+        Widget row(StaffMember member) => Container(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AdminColors.line)),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: wide ? _wideRow(member) : _narrowRow(member),
+        );
         return Column(
+          mainAxisSize: fixed ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (wide) ...[
@@ -177,17 +185,50 @@ class _StaffPageState extends State<StaffPage> {
               ),
               const Divider(height: 1, color: AdminColors.lam),
             ],
-            for (final member in members)
-              Container(
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: AdminColors.line)),
+            if (fixed)
+              Expanded(
+                child: ListView.builder(
+                  key: const Key('staff-scroll'),
+                  itemCount: members.length,
+                  itemBuilder: (context, index) => row(members[index]),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: wide ? _wideRow(member) : _narrowRow(member),
-              ),
+              )
+            else
+              for (final member in members) row(member),
           ],
         );
       },
+    );
+  }
+
+  Widget _panel({required bool fixed}) {
+    final members = _members;
+    final active = members?.where((member) => member.isActive).length ?? 0;
+    return AdminPanel(
+      child: Column(
+        mainAxisSize: fixed ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (fixed) Expanded(child: _buildBody(fixed: true)) else _buildBody(fixed: false),
+          if (members != null && members.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.only(top: 12),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AdminColors.lam)),
+              ),
+              child: Wrap(
+                spacing: 10,
+                children: [
+                  Text(
+                    '${members.length} nhân viên',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: AdminColors.ink),
+                  ),
+                  Text('$active đang hoạt động', style: const TextStyle(color: AdminColors.muted)),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -287,29 +328,44 @@ class _StaffPageState extends State<StaffPage> {
 
   @override
   Widget build(BuildContext context) {
-    final count = _members?.length;
+    final header = PageHeader(
+      title: 'Nhân viên',
+      actions: [
+        FilledButton.icon(
+          key: const Key('staff-add'),
+          onPressed: _create,
+          icon: const Icon(Icons.person_add_outlined),
+          label: const Text('Thêm nhân viên'),
+        ),
+      ],
+    );
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          PageHeader(
-            title: 'Nhân viên',
-            subtitle: count == null ? null : '$count nhân viên',
-            actions: [
-              FilledButton.icon(
-                key: const Key('staff-add'),
-                onPressed: _create,
-                icon: const Icon(Icons.person_add_outlined),
-                label: const Text('Thêm nhân viên'),
+      body: LayoutBuilder(
+        builder: (context, box) {
+          // Giống màn Đơn hàng: màn đủ lớn thì trang đứng yên, chỉ danh sách trong bảng cuộn.
+          final fixed = box.maxWidth >= 700 && box.maxHeight >= 560;
+          const panelPadding = EdgeInsets.symmetric(horizontal: 24);
+          if (!fixed) {
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                header,
+                Padding(padding: panelPadding, child: _panel(fixed: false)),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(
+                child: Padding(padding: panelPadding, child: _panel(fixed: true)),
               ),
+              const SizedBox(height: 20),
             ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: AdminPanel(child: _buildBody()),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
