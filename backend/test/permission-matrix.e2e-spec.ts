@@ -157,6 +157,55 @@ const MATRIX: Case[] = [
     },
     expected: { anonymous: 401, courier: 403, admin: 201 },
   },
+  {
+    method: 'GET',
+    path: '/orders/assignees?dates=2026-11-08',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/orders/assign',
+    body: { orderIds: [':order'], assigneeId: ':id' },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/orders/unassign',
+    body: { orderIds: [':mine'] },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/me/orders',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/me/orders/:mine',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/orders/:mine/contacts',
+    body: {
+      clientId: '7a1c1b2e-0d8a-4c7e-9a52-5d1f7c2b9e99',
+      result: 'REACHED',
+      phone: '0900000911',
+      recordedAt: '2026-11-08T02:00:00.000Z',
+    },
+    expected: { anonymous: 401, courier: 201, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/devices',
+    body: { token: 'quyen-token', platform: 'ANDROID' },
+    expected: { anonymous: 401, courier: 204, admin: 403 },
+  },
+  {
+    method: 'DELETE',
+    path: '/me/devices/quyen-token',
+    expected: { anonymous: 401, courier: 204, admin: 403 },
+  },
 ];
 
 describe('permission matrix', () => {
@@ -191,7 +240,13 @@ describe('permission matrix', () => {
     } finally {
       await pool.end();
     }
-    [ids.order] = await insertOrders(adminId, [{ name: 'chị Có Sẵn' }]);
+    [ids.order, ids.mine] = await insertOrders(adminId, [{ name: 'chị Có Sẵn' }, { name: 'chị Đã Chia' }]);
+    const assignPool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    try {
+      await assignPool.query("UPDATE orders SET status = 'ASSIGNED', assignee_id = $1 WHERE id = $2", [courierId, ids.mine]);
+    } finally {
+      await assignPool.end();
+    }
   });
 
   async function tokenFor(actor: Actor): Promise<string | null> {
@@ -206,18 +261,21 @@ describe('permission matrix', () => {
 
   it.each(cases)('%s %s as %s returns %i', async (method, path, actor, status, body) => {
     const token = await tokenFor(actor);
-    const url = path
-      .replace(':id', courierId)
-      .replace(':package', ids.package)
-      .replace(':template', ids.template)
-      .replace(':order', ids.order);
+    const fill = (text: string) =>
+      text
+        .replaceAll(':id', courierId)
+        .replaceAll(':package', ids.package)
+        .replaceAll(':template', ids.template)
+        .replaceAll(':order', ids.order)
+        .replaceAll(':mine', ids.mine);
+    const url = fill(path);
     const response = await fetch(`${server.url}${url}`, {
       method,
       headers: {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(body ? { 'content-type': 'application/json' } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? fill(JSON.stringify(body)) : undefined,
     });
     expect(response.status).toBe(status);
   });

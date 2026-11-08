@@ -59,6 +59,14 @@ describe('route permissions', () => {
         'POST /staff/:id/lock',
         'POST /staff/:id/unlock',
         'POST /staff/:id/reset-password',
+        'GET /orders/assignees',
+        'POST /orders/assign',
+        'POST /orders/unassign',
+        'GET /me/orders',
+        'GET /me/orders/:id',
+        'POST /me/orders/:id/contacts',
+        'POST /me/devices',
+        'DELETE /me/devices/:token',
       ]),
     );
   });
