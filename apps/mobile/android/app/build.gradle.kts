@@ -5,6 +5,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// google-services.json chứa cấu hình Firebase của từng máy và không có trong git.
+// Không có file thì app vẫn build, chỉ không nhận được thông báo đẩy.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.tvkhieu98.sogiaohang"
     compileSdk = flutter.compileSdkVersion
