@@ -1,4 +1,4 @@
-import { invalidInput } from '../../common/input';
+import { invalidInput, UUID } from '../../common/input';
 import type { order_status } from '../../generated/prisma/client';
 import { type District, isDistrict } from '../districts';
 
@@ -9,6 +9,8 @@ export interface OrderQuery {
   from?: string;
   to?: string;
   status?: order_status;
+  /** Id nhân viên đang giữ đơn, hoặc `none` cho đơn chưa chia. */
+  assignee?: string;
   q?: string;
   sort: 'date' | 'district' | 'price';
   order: 'asc' | 'desc';
@@ -31,7 +33,13 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
   const districts = list(query.district);
   if (!districts.every(isDistrict)) throw invalidInput('Quận/huyện không hợp lệ');
   const status = query.status;
-  if (status !== undefined && status !== 'NEW' && status !== 'CANCELLED') throw invalidInput('Trạng thái không hợp lệ');
+  if (status !== undefined && !['NEW', 'ASSIGNED', 'CONTACTED', 'CANCELLED'].includes(status as string)) {
+    throw invalidInput('Trạng thái không hợp lệ');
+  }
+  const assignee = query.assignee;
+  if (assignee !== undefined && (typeof assignee !== 'string' || (assignee !== 'none' && !UUID.test(assignee)))) {
+    throw invalidInput('Nhân viên không hợp lệ');
+  }
   const sort = query.sort ?? 'date';
   if (sort !== 'date' && sort !== 'district' && sort !== 'price') throw invalidInput('Cách sắp xếp không hợp lệ');
   const order = query.order ?? 'asc';
@@ -41,7 +49,8 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
     districts: districts as District[],
     from: date(query.from, 'Từ ngày'),
     to: date(query.to, 'Đến ngày'),
-    status,
+    status: status as order_status | undefined,
+    assignee: assignee as string | undefined,
     q,
     sort,
     order,

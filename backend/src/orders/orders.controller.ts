@@ -70,14 +70,14 @@ export class OrdersController {
 
   @Roles('ADMIN')
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: unknown) {
-    return this.orders.update(id, body);
+  update(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
+    return this.orders.update(id, body, request.user!.id);
   }
 
   @Roles('ADMIN')
   @HttpCode(200)
   @Post(':id/cancel')
-  cancel(@Param('id') id: string) {
-    return this.orders.cancel(id);
+  cancel(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
+    return this.orders.cancel(id, request.user!.id);
   }
 }

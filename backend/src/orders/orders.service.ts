@@ -6,10 +6,25 @@ import { PrismaService } from '../prisma/prisma.service';
 import { type OrderInput, parseOrderInput } from './dto/order-input.dto';
 import type { OrderQuery } from './dto/order-query.dto';
 import { createOrder, ensureCatalogRefs, itemRows, orderData } from './order-writer';
-import { numberFromCode, toOrderDetail, toOrderSummary } from './dto/order-response.dto';
+import { numberFromCode, orderCode, PERSON, toOrderDetail, toOrderSummary } from './dto/order-response.dto';
+import { orderCancelled, orderChanged } from '../notifications/messages';
+import { NotificationsService } from '../notifications/notifications.service';
+import { recordEvents } from './order-events';
 
 export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đơn');
-const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy hoặc đã chia, không sửa được');
+const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy, không sửa được');
+
+/** Đọc đơn kèm người giữ. */
+const WITH_ASSIGNEE = { assignee: PERSON } satisfies Prisma.OrderInclude;
+/** Đọc đủ một đơn: hàng hóa, người giữ, lịch sử mới nhất trước. */
+const DETAIL = {
+  items: true,
+  assignee: PERSON,
+  events: {
+    include: { actor: PERSON, fromAssignee: PERSON, toAssignee: PERSON },
+    orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
+  },
+} satisfies Prisma.OrderInclude;
 
 function day(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
@@ -17,7 +32,10 @@ function day(value: string): Date {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /** Bộ lọc chung, trừ quận/huyện để còn đếm số đơn theo từng quận. */
   private baseWhere(query: OrderQuery): Prisma.OrderWhereInput {
@@ -29,6 +47,7 @@ export class OrdersService {
       };
     }
     if (query.status) where.status = query.status;
+    if (query.assignee) where.assigneeId = query.assignee === 'none' ? null : query.assignee;
     if (query.q) {
       const number = numberFromCode(query.q);
       where.OR = [
@@ -55,7 +74,7 @@ export class OrdersService {
     const base = this.baseWhere(query);
     const where = query.districts.length ? { ...base, district: { in: query.districts } } : base;
     const [orders, counts] = await Promise.all([
-      this.prisma.order.findMany({ where, orderBy: this.orderBy(query) }),
+      this.prisma.order.findMany({ where, orderBy: this.orderBy(query), include: WITH_ASSIGNEE }),
       this.prisma.order.groupBy({
         by: ['district'],
         where: base,
@@ -71,10 +90,7 @@ export class OrdersService {
 
   async get(id: string) {
     if (!UUID.test(id)) throw orderNotFound();
-    const order = await this.prisma.order.findUnique({
-      where: { id },
-      include: { items: true },
-    });
+    const order = await this.prisma.order.findUnique({ where: { id }, include: DETAIL });
     if (!order) throw orderNotFound();
     return toOrderDetail(order);
   }
@@ -84,11 +100,11 @@ export class OrdersService {
       await ensureCatalogRefs(tx, [input]);
       return createOrder(tx, input, createdById);
     });
-    return toOrderDetail(order);
+    return this.get(order.id);
   }
 
   /** Sửa từng phần: ghép với dữ liệu đang có rồi kiểm tra lại toàn bộ đơn. */
-  async update(id: string, body: unknown) {
+  async update(id: string, body: unknown, actorId: string) {
     const changes = asObject(body);
     const current = await this.openOrder(id);
     const merged = parseOrderInput({
@@ -97,7 +113,8 @@ export class OrdersService {
       templateId: current.templateId,
       ...changes,
     });
-    const order = await this.prisma.$transaction(async (tx) => {
+    const held = current.status === 'ASSIGNED' || current.status === 'CONTACTED';
+    const notificationIds = await this.prisma.$transaction(async (tx) => {
       await ensureCatalogRefs(tx, [merged]);
       if (changes.items !== undefined) {
         await tx.orderItem.deleteMany({ where: { orderId: id } });
@@ -105,26 +122,42 @@ export class OrdersService {
           data: itemRows(merged).map((item) => ({ ...item, orderId: id })),
         });
       }
-      return tx.order.update({
-        where: { id },
-        data: orderData(merged),
-        include: { items: true },
-      });
+      const order = await tx.order.update({ where: { id }, data: orderData(merged) });
+      // Nhân viên chỉ cần biết khi ngày, giờ hoặc địa chỉ đổi.
+      const changed =
+        order.ceremonyDate.getTime() !== current.ceremonyDate.getTime() ||
+        order.ceremonyTime !== current.ceremonyTime ||
+        order.address !== current.address;
+      if (!held || !changed) return [];
+      await recordEvents(tx, [{ orderId: id, type: 'DETAILS_CHANGED', actorId }]);
+      return [await this.notifications.enqueue(tx, current.assigneeId!, orderChanged(this.ref(order)))];
     });
-    return toOrderDetail(order);
+    this.notifications.dispatch(notificationIds);
+    return this.get(id);
   }
 
-  async cancel(id: string) {
-    await this.openOrder(id);
-    const order = await this.prisma.order.update({
-      where: { id },
-      data: { status: 'CANCELLED' },
-      include: { items: true },
+  async cancel(id: string, actorId: string) {
+    const current = await this.openOrder(id);
+    const notificationIds = await this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.update({ where: { id }, data: { status: 'CANCELLED' } });
+      await recordEvents(tx, [{ orderId: id, type: 'CANCELLED', actorId, fromAssigneeId: current.assigneeId }]);
+      if (current.status !== 'ASSIGNED' && current.status !== 'CONTACTED') return [];
+      return [await this.notifications.enqueue(tx, current.assigneeId!, orderCancelled(this.ref(order)))];
     });
-    return toOrderDetail(order);
+    this.notifications.dispatch(notificationIds);
+    return this.get(id);
   }
 
-  /** Chỉ đơn còn mới mới được sửa hoặc hủy. */
+  private ref(order: { id: string; number: number; customerName: string; ceremonyDate: Date }) {
+    return {
+      id: order.id,
+      code: orderCode(order.number),
+      customerName: order.customerName,
+      ceremonyDate: order.ceremonyDate.toISOString().slice(0, 10),
+    };
+  }
+
+  /** Đơn đã hủy không sửa hoặc hủy lại được. */
   private async openOrder(id: string) {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({
@@ -132,7 +165,7 @@ export class OrdersService {
       include: { items: true },
     });
     if (!order) throw orderNotFound();
-    if (order.status !== 'NEW') throw orderLocked();
+    if (order.status === 'CANCELLED') throw orderLocked();
     return order;
   }
 }
