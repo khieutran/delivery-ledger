@@ -10,6 +10,7 @@ import '../features/orders/presentation/screens/import_page.dart';
 import '../features/orders/presentation/screens/order_form_page.dart';
 import '../features/orders/data/order_models.dart';
 import '../features/orders/presentation/screens/orders_page.dart';
+import '../features/profile/presentation/screens/profile_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
 import 'admin_shell.dart';
@@ -67,8 +68,17 @@ class _AdminAppState extends State<AdminApp> {
     return AdminShell(
       userName: session.user?.fullName ?? '',
       check: widget.check,
-      onProfile: () =>
-          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: session))),
+      profile: (context) {
+        final user = session.user;
+        if (user == null) return const SizedBox.shrink();
+        return ProfilePage(
+          user: user,
+          onChangePassword: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => ChangePasswordScreen(controller: session, forced: false))),
+          onLogout: session.logout,
+        );
+      },
       onLogout: session.logout,
       sections: [
         AdminSection(

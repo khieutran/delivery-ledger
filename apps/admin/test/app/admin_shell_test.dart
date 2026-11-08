@@ -4,7 +4,6 @@ import 'package:so_giao_hang_admin/app/admin_shell.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 void main() {
-  var profiles = 0;
   var logouts = 0;
 
   Future<void> show(
@@ -13,7 +12,6 @@ void main() {
     HealthState state = HealthState.connected,
     double textScale = 1,
   }) async {
-    profiles = 0;
     logouts = 0;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -26,7 +24,7 @@ void main() {
             child: AdminShell(
               userName: 'Quản Lý Mẫu',
               check: () async => HealthResult(state, version: '0.1.0'),
-              onProfile: () => profiles++,
+              profile: (_) => const Text('trang hồ sơ'),
               onLogout: () => logouts++,
               sections: [
                 AdminSection(
@@ -65,8 +63,13 @@ void main() {
     await show(tester);
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
     await tester.tap(find.byTooltip('Hồ sơ'));
+    await tester.pump();
+    expect(find.text('trang hồ sơ'), findsOneWidget);
+    expect(find.text('trang đơn'), findsNothing);
+    await tester.tap(find.text('Đơn hàng'));
+    await tester.pump();
+    expect(find.text('trang đơn'), findsOneWidget);
     await tester.tap(find.byTooltip('Đăng xuất'));
-    expect(profiles, 1);
     expect(logouts, 1);
   });
 

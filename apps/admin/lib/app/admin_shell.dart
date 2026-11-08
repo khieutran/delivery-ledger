@@ -22,14 +22,16 @@ class AdminShell extends StatefulWidget {
     super.key,
     required this.userName,
     required this.check,
-    required this.onProfile,
+    required this.profile,
     required this.onLogout,
     required this.sections,
   });
 
   final String userName;
   final HealthCheck check;
-  final VoidCallback onProfile;
+
+  /// Hồ sơ mở trong khung chính trên màn rộng, mở trang riêng trên màn hẹp.
+  final WidgetBuilder profile;
   final VoidCallback onLogout;
   final List<AdminSection> sections;
 
@@ -40,11 +42,30 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   int _index = 0;
 
+  bool get _profileOpen => _index == widget.sections.length;
+
+  void _openProfileWide() => setState(() => _index = widget.sections.length);
+
+  void _openProfileNarrow() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          backgroundColor: AdminColors.men,
+          appBar: AppBar(backgroundColor: AdminColors.lam, foregroundColor: Colors.white),
+          body: MenLamBackground(child: Builder(builder: widget.profile)),
+        ),
+      ),
+    );
+  }
+
   Widget _content() {
     return MenLamBackground(
       child: IndexedStack(
         index: _index,
-        children: [for (final section in widget.sections) Builder(builder: section.builder)],
+        children: [
+          for (final section in widget.sections) Builder(builder: section.builder),
+          Builder(builder: widget.profile),
+        ],
       ),
     );
   }
@@ -73,13 +94,13 @@ class _AdminShellState extends State<AdminShell> {
             title: Text('SỔ GIAO HÀNG', style: brandSerif(fontSize: 26, color: Colors.white)),
             actions: [
               _ConnectionBadge(check: widget.check, compact: true),
-              IconButton(tooltip: 'Hồ sơ', icon: const Icon(Icons.person_outline), onPressed: widget.onProfile),
+              IconButton(tooltip: 'Hồ sơ', icon: const Icon(Icons.person_outline), onPressed: _openProfileNarrow),
               IconButton(tooltip: 'Đăng xuất', icon: const Icon(Icons.logout), onPressed: widget.onLogout),
             ],
           ),
           body: _content(),
           bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
+            selectedIndex: _profileOpen ? 0 : _index,
             onDestinationSelected: (index) => setState(() => _index = index),
             destinations: [
               for (final section in widget.sections)
@@ -137,8 +158,11 @@ class _AdminShellState extends State<AdminShell> {
                       IconButton(
                         tooltip: 'Hồ sơ',
                         color: Colors.white,
+                        isSelected: _profileOpen,
+                        style: IconButton.styleFrom(backgroundColor: _profileOpen ? const Color(0x33FFFFFF) : null),
                         icon: const Icon(Icons.person_outline),
-                        onPressed: widget.onProfile,
+                        selectedIcon: const Icon(Icons.person),
+                        onPressed: _openProfileWide,
                       ),
                       IconButton(
                         tooltip: 'Đăng xuất',
