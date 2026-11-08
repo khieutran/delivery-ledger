@@ -1,11 +1,41 @@
+import { accessSync, constants } from 'node:fs';
+
+/** Cách gửi thông báo đẩy: FCM thật khi có khóa, bản giả chỉ ghi lại khi không có. */
+export type PushConfig = { driver: 'fcm'; credentialsFile: string } | { driver: 'fake' };
+
 export interface AppConfig {
   databaseUrl: string;
   port: number;
   appEnv: string;
   corsOrigins: string[];
+  push: PushConfig;
 }
 
 export const APP_CONFIG = 'APP_CONFIG';
+
+function readable(file: string | undefined): file is string {
+  if (!file?.trim()) return false;
+  try {
+    accessSync(file, constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function pushConfig(source: Record<string, string | undefined>): PushConfig {
+  const driver = source.PUSH_DRIVER?.trim();
+  const file = source.FIREBASE_CREDENTIALS_FILE?.trim();
+  if (driver && driver !== 'fcm' && driver !== 'fake') {
+    throw new Error('Invalid environment variable: PUSH_DRIVER');
+  }
+  if (driver === 'fake') return { driver: 'fake' };
+  if (readable(file)) return { driver: 'fcm', credentialsFile: file };
+  if (driver === 'fcm') {
+    throw new Error('PUSH_DRIVER=fcm needs a readable FIREBASE_CREDENTIALS_FILE');
+  }
+  return { driver: 'fake' };
+}
 
 export function validateEnv(source: Record<string, string | undefined>): AppConfig {
   const required = ['DATABASE_URL', 'PORT', 'APP_ENV', 'CORS_ORIGINS'] as const;
@@ -25,5 +55,6 @@ export function validateEnv(source: Record<string, string | undefined>): AppConf
     port,
     appEnv: source.APP_ENV!,
     corsOrigins: source.CORS_ORIGINS!.split(',').map((origin) => origin.trim()),
+    push: pushConfig(source),
   };
 }

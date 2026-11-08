@@ -11,7 +11,9 @@ async function freePort(): Promise<number> {
   return address.port;
 }
 
-export async function startServer(): Promise<{ url: string; stop: () => Promise<void> }> {
+export async function startServer(
+  extraEnv: Record<string, string> = {},
+): Promise<{ url: string; stop: () => Promise<void> }> {
   const port = await freePort();
   const child: ChildProcess = spawn('node', [join(__dirname, '../dist/main.js')], {
     cwd: join(__dirname, '..'),
@@ -19,6 +21,9 @@ export async function startServer(): Promise<{ url: string; stop: () => Promise<
       ...process.env,
       PORT: String(port),
       DATABASE_URL: process.env.TEST_DATABASE_URL,
+      // Test không bao giờ gửi thông báo thật.
+      PUSH_DRIVER: 'fake',
+      ...extraEnv,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
