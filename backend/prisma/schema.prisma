@@ -20,7 +20,38 @@ enum client_app {
 
 enum order_status {
   NEW
+  ASSIGNED
+  CONTACTED
   CANCELLED
+}
+
+enum order_event_type {
+  ASSIGNED
+  REASSIGNED
+  UNASSIGNED
+  CANCELLED
+  DETAILS_CHANGED
+  CONTACT_SUCCEEDED
+  CONTACT_FAILED
+}
+
+enum device_platform {
+  ANDROID
+  IOS
+}
+
+enum notification_kind {
+  ORDERS_ASSIGNED
+  ORDER_UNASSIGNED
+  ORDER_CANCELLED
+  ORDER_CHANGED
+}
+
+enum notification_status {
+  PENDING
+  SENT
+  FAILED
+  FAKE
 }
 
 enum order_source {
@@ -58,6 +89,13 @@ model User {
   createdOrders Order[]
   orderImports  OrderImport[]
 
+  assignedOrders   Order[]        @relation("OrderAssignee")
+  actorOrderEvents OrderEvent[]   @relation("OrderEventActor")
+  fromOrderEvents  OrderEvent[]   @relation("OrderEventFrom")
+  toOrderEvents    OrderEvent[]   @relation("OrderEventTo")
+  devices          Device[]
+  notifications    Notification[]
+
   @@map("users")
 }
 
@@ -70,7 +108,8 @@ model Session {
   lastUsedAt DateTime   @default(now()) @map("last_used_at") @db.Timestamptz(6)
   revokedAt  DateTime?  @map("revoked_at") @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  devices Device[]
 
   @@index([userId])
   @@map("sessions")
@@ -145,42 +184,107 @@ model Customer {
 }
 
 model Order {
-  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  number       Int          @unique @default(autoincrement())
-  customerId   String       @map("customer_id") @db.Uuid
-  customerName String       @map("customer_name") @db.Text
-  phones       String[]     @db.Text
-  district     String       @db.Text
-  address      String       @db.Text
-  ceremonyDate DateTime     @map("ceremony_date") @db.Date
-  ceremonyTime String?      @map("ceremony_time") @db.Text
-  packageId    String?      @map("package_id") @db.Uuid
-  packageName  String       @map("package_name") @db.Text
-  priceVnd     Int          @map("price_vnd")
-  templateId   String?      @map("template_id") @db.Uuid
-  templateName String       @default("") @map("template_name") @db.Text
-  depositVnd   Int          @default(0) @map("deposit_vnd")
-  gifts        String       @default("") @db.Text
-  note         String       @default("") @db.Text
-  staffLabel   String       @default("") @map("staff_label") @db.Text
-  source       order_source
-  status       order_status @default(NEW)
-  importId     String?      @map("import_id") @db.Uuid
-  createdById  String       @map("created_by_id") @db.Uuid
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number             Int          @unique @default(autoincrement())
+  customerId         String       @map("customer_id") @db.Uuid
+  customerName       String       @map("customer_name") @db.Text
+  phones             String[]     @db.Text
+  district           String       @db.Text
+  address            String       @db.Text
+  ceremonyDate       DateTime     @map("ceremony_date") @db.Date
+  ceremonyTime       String?      @map("ceremony_time") @db.Text
+  packageId          String?      @map("package_id") @db.Uuid
+  packageName        String       @map("package_name") @db.Text
+  priceVnd           Int          @map("price_vnd")
+  templateId         String?      @map("template_id") @db.Uuid
+  templateName       String       @default("") @map("template_name") @db.Text
+  depositVnd         Int          @default(0) @map("deposit_vnd")
+  gifts              String       @default("") @db.Text
+  note               String       @default("") @db.Text
+  staffLabel         String       @default("") @map("staff_label") @db.Text
+  source             order_source
+  status             order_status @default(NEW)
+  importId           String?      @map("import_id") @db.Uuid
+  createdById        String       @map("created_by_id") @db.Uuid
+  assigneeId         String?      @map("assignee_id") @db.Uuid
+  assignedAt         DateTime?    @map("assigned_at") @db.Timestamptz(6)
+  failedContactCount Int          @default(0) @map("failed_contact_count")
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   customer  Customer          @relation(fields: [customerId], references: [id])
   package   Package?          @relation(fields: [packageId], references: [id])
   template  CeremonyTemplate? @relation(fields: [templateId], references: [id])
   import    OrderImport?      @relation(fields: [importId], references: [id])
   createdBy User              @relation(fields: [createdById], references: [id])
+  assignee  User?             @relation("OrderAssignee", fields: [assigneeId], references: [id])
   items     OrderItem[]
+  events    OrderEvent[]
 
   @@index([ceremonyDate])
   @@index([district])
   @@index([status])
+  @@index([assigneeId, ceremonyDate])
   @@map("orders")
+}
+
+/// Lịch sử đơn: chia, chia lại, bỏ chia, hủy, đổi thông tin, các lần liên hệ.
+model OrderEvent {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId        String           @map("order_id") @db.Uuid
+  type           order_event_type
+  actorId        String           @map("actor_id") @db.Uuid
+  fromAssigneeId String?          @map("from_assignee_id") @db.Uuid
+  toAssigneeId   String?          @map("to_assignee_id") @db.Uuid
+  note           String           @default("") @db.Text
+  phone          String?          @db.Text
+  clientId       String?          @unique @map("client_id") @db.Uuid
+  recordedAt     DateTime         @map("recorded_at") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order        Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor        User  @relation("OrderEventActor", fields: [actorId], references: [id])
+  fromAssignee User? @relation("OrderEventFrom", fields: [fromAssigneeId], references: [id])
+  toAssignee   User? @relation("OrderEventTo", fields: [toAssigneeId], references: [id])
+
+  @@index([orderId, recordedAt])
+  @@map("order_events")
+}
+
+/// Máy nhận thông báo đẩy, gắn với phiên đăng nhập.
+model Device {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  token     String          @unique @db.Text
+  userId    String          @map("user_id") @db.Uuid
+  sessionId String          @map("session_id") @db.Uuid
+  platform  device_platform
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id])
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("devices")
+}
+
+/// Mỗi thông báo đẩy đã hoặc sẽ gửi, kèm kết quả.
+model Notification {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String              @map("recipient_id") @db.Uuid
+  kind        notification_kind
+  title       String              @db.Text
+  body        String              @db.Text
+  data        Json                @db.JsonB
+  status      notification_status @default(PENDING)
+  error       String?             @db.Text
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt      DateTime?           @map("sent_at") @db.Timestamptz(6)
+
+  recipient User @relation(fields: [recipientId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("notifications")
 }
 
 model OrderItem {
