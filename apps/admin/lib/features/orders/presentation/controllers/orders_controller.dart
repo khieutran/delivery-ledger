@@ -98,6 +98,10 @@ class OrdersController extends ChangeNotifier {
   Future<void> setSort(OrderSort sort, {required bool descending}) =>
       _apply(_filter.copyWith(sort: sort, descending: descending));
 
+  /// Id nhân viên, `none` cho đơn chưa chia, null để bỏ lọc.
+  Future<void> setAssignee(String? assignee) =>
+      _apply(assignee == null ? _filter.copyWith(clearAssignee: true) : _filter.copyWith(assignee: assignee));
+
   void toggleSelected(String id) {
     _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
     notifyListeners();

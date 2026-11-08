@@ -4,6 +4,7 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../features/auth/presentation/widgets/auth_gate.dart';
 import '../features/catalog/data/catalog_repository.dart';
 import '../features/catalog/presentation/screens/catalog_page.dart';
+import '../features/orders/data/assignment_repository.dart';
 import '../features/orders/data/orders_repository.dart';
 import '../features/orders/presentation/controllers/orders_controller.dart';
 import '../features/orders/presentation/screens/import_page.dart';
@@ -31,6 +32,7 @@ class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
   late final _catalog = CatalogRepository(api: widget.api, token: _token);
   late final _orders = OrdersRepository(api: widget.api, token: _token);
+  late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _ordersController = OrdersController(_orders);
 
   @override
@@ -86,6 +88,7 @@ class _AdminAppState extends State<AdminApp> {
           icon: Icons.receipt_long_outlined,
           builder: (context) => OrdersPage(
             repository: _orders,
+            assignment: _assignment,
             controller: _ordersController,
             onImport: () => _openImport(context),
             onCreate: () => _openForm(context),

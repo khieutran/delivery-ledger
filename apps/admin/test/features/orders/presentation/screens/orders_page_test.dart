@@ -4,12 +4,14 @@ import 'package:so_giao_hang_admin/features/orders/presentation/screens/orders_p
 import 'package:so_giao_hang_admin/features/orders/presentation/widgets/order_labels.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import 'package:so_giao_hang_admin/features/orders/data/assignment_repository.dart';
 import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
 
 import '../../../../support/fake_orders.dart';
 
 void main() {
   late FakeOrders orders;
+  late FakeAssignment assignment;
 
   Future<void> show(WidgetTester tester, {Size size = const Size(1280, 900), double textScale = 1}) async {
     tester.view.physicalSize = size;
@@ -21,7 +23,13 @@ void main() {
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
             child: Scaffold(
-              body: OrdersPage(repository: orders, onImport: () {}, onCreate: () {}, onOpen: (_) {}),
+              body: OrdersPage(
+                repository: orders,
+                assignment: assignment,
+                onImport: () {},
+                onCreate: () {},
+                onOpen: (_) {},
+              ),
             ),
           ),
         ),
@@ -30,7 +38,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  setUp(() => orders = FakeOrders());
+  setUp(() {
+    orders = FakeOrders();
+    assignment = FakeAssignment();
+  });
 
   testWidgets('hiện từng đơn với mã, khách, quận, ngày giờ, giá và trạng thái', (tester) async {
     await show(tester);
@@ -99,7 +110,7 @@ void main() {
   ];
 
   testWidgets('tiêu đề, bộ lọc và nút Tạo đơn nằm cùng một hàng trên màn rộng', (tester) async {
-    await show(tester, size: const Size(2200, 900));
+    await show(tester, size: const Size(3000, 900));
     final title = tester.getCenter(find.text('Đơn hàng')).dy;
     final search = tester.getCenter(find.byKey(const Key('orders-search'))).dy;
     final create = tester.getCenter(find.byKey(const Key('open-create'))).dy;
@@ -182,5 +193,122 @@ void main() {
     await show(tester, size: const Size(390, 844), textScale: 1.5);
     expect(tester.takeException(), isNull);
     expect(find.text('chị Lan'), findsOneWidget);
+  });
+
+  group('chia đơn', () {
+    testWidgets('thanh đơn đang chọn có nút Chia cho nhân viên; chia xong bỏ chọn và tải lại', (tester) async {
+      await show(tester);
+      await tester.tap(find.byKey(const Key('select-o1')));
+      await tester.tap(find.byKey(const Key('select-o2')));
+      await tester.pump();
+      final loads = orders.filters.length;
+
+      await tester.tap(find.byKey(const Key('assign-selected')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lê Thị Lan'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('assign-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(assignment.assigned.single.ids, ['o1', 'o2']);
+      expect(assignment.assigned.single.to, 'c1');
+      expect(find.byKey(const Key('selection-bar')), findsNothing);
+      expect(orders.filters.length, greaterThan(loads));
+      expect(find.text('Đã chia 2 đơn'), findsOneWidget);
+    });
+
+    testWidgets('báo số đơn bị bỏ qua vì đã hủy', (tester) async {
+      assignment.nextResult = const AssignResult(
+        assigned: ['o1'],
+        unchanged: [],
+        skipped: [(id: 'o3', reason: 'CANCELLED')],
+      );
+      await show(tester);
+      await tester.tap(find.byKey(const Key('select-all')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('assign-selected')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lê Thị Lan'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('assign-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã chia 1 đơn, bỏ qua 1 đơn đã hủy'), findsOneWidget);
+    });
+
+    testWidgets('Bỏ chia chỉ gửi các đơn đang có người giữ', (tester) async {
+      orders.orders = [
+        sampleOrder(
+          id: 'h1',
+          status: 'ASSIGNED',
+          assignee: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+        ),
+        sampleOrder(id: 'n1', code: 'DH000002', name: 'anh Minh'),
+      ];
+      await show(tester);
+      await tester.tap(find.byKey(const Key('select-all')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('unassign-selected')));
+      await tester.pumpAndSettle();
+      expect(assignment.unassigned.single, ['h1']);
+      expect(find.text('Đã bỏ chia 1 đơn'), findsOneWidget);
+    });
+
+    testWidgets('không có đơn nào đang có người giữ thì không bấm được Bỏ chia', (tester) async {
+      await show(tester);
+      await tester.tap(find.byKey(const Key('select-o1')));
+      await tester.pump();
+      final button = tester.widget<OutlinedButton>(find.byKey(const Key('unassign-selected')));
+      expect(button.onPressed, isNull);
+    });
+  });
+
+  group('theo dõi liên hệ', () {
+    testWidgets('dấu trạng thái có chữ, cột nhân viên có tên và số lần chưa gọi được', (tester) async {
+      orders.orders = [
+        sampleOrder(id: 'n1'),
+        sampleOrder(
+          id: 'a1',
+          code: 'DH000002',
+          name: 'anh Minh',
+          status: 'ASSIGNED',
+          assignee: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          failedContactCount: 2,
+        ),
+        sampleOrder(
+          id: 'k1',
+          code: 'DH000003',
+          name: 'chị Hồng',
+          status: 'CONTACTED',
+          assignee: const OrderPerson(id: 'c2', fullName: 'Trần Văn Minh'),
+        ),
+      ];
+      await show(tester);
+      expect(find.widgetWithText(OrderStatusChip, 'Mới'), findsOneWidget);
+      expect(find.widgetWithText(OrderStatusChip, 'Chia'), findsOneWidget);
+      expect(find.widgetWithText(OrderStatusChip, 'Gọi'), findsOneWidget);
+      expect(find.text('Lê Thị Lan'), findsOneWidget);
+      expect(find.text('Chưa gọi được 2'), findsOneWidget);
+      expect(find.text('Chưa chia'), findsWidgets);
+    });
+
+    testWidgets('lọc theo trạng thái mới và theo nhân viên hoặc chưa chia', (tester) async {
+      await show(tester);
+      await tester.tap(find.byKey(const Key('status-ASSIGNED')));
+      await tester.pumpAndSettle();
+      expect(orders.filters.last.status, 'ASSIGNED');
+
+      await tester.tap(find.byKey(const Key('assignee-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chưa chia').last);
+      await tester.pumpAndSettle();
+      expect(orders.filters.last.assignee, 'none');
+
+      await tester.tap(find.byKey(const Key('assignee-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trần Văn Minh').last);
+      await tester.pumpAndSettle();
+      expect(orders.filters.last.assignee, 'c2');
+      expect(orders.filters.last.toQueryString(), contains('assignee=c2'));
+    });
   });
 }

@@ -8,11 +8,13 @@ import '../../../catalog/data/catalog_repository.dart';
 import '../../data/order_input.dart';
 import '../../data/order_models.dart';
 import '../../data/orders_repository.dart';
+import '../widgets/message_panel.dart';
+import '../widgets/order_history.dart';
 import '../widgets/order_labels.dart';
 
 const _fieldWidth = 300.0;
 
-/// Tạo đơn bằng tay hoặc dán tin nhắn; sửa và hủy đơn còn mới. Trả về true khi đã lưu hoặc hủy.
+/// Tạo đơn bằng tay hoặc dán tin nhắn; sửa và hủy đơn chưa hủy, xem lịch sử. Trả về true khi đã lưu hoặc hủy.
 class OrderFormPage extends StatefulWidget {
   const OrderFormPage({super.key, required this.orders, required this.catalog, this.order});
 
@@ -47,6 +49,9 @@ class _OrderFormPageState extends State<OrderFormPage> {
   String? _error;
   CatalogSnapshot? _catalog;
 
+  /// Lịch sử của đơn đang sửa, đọc lại từ máy chủ.
+  List<OrderEvent> _events = const [];
+
   OrderSummary? get _order => widget.order;
   bool get _readOnly => _order?.isCancelled ?? false;
 
@@ -75,7 +80,10 @@ class _OrderFormPageState extends State<OrderFormPage> {
       if (!mounted) return;
       setState(() {
         _catalog = CatalogSnapshot(packages: packages, templates: templates);
-        if (existing != null) _fill(existing);
+        if (existing != null) {
+          _fill(existing);
+          _events = existing.events;
+        }
       });
     } on Exception catch (error) {
       if (mounted) setState(() => _error = errorMessage(error));
@@ -416,28 +424,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         ),
                       ),
                     if (order == null) ...[
-                      AdminPanel(
-                        title: 'Dán tin nhắn',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              key: const Key('order-message'),
-                              controller: _message,
-                              minLines: 3,
-                              maxLines: 8,
-                              decoration: const InputDecoration(hintText: 'Dán tin nhắn xác nhận đơn vào đây'),
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton.icon(
-                              key: const Key('order-read-message'),
-                              onPressed: _readMessage,
-                              icon: const Icon(Icons.auto_fix_high_outlined),
-                              label: const Text('Đọc tin nhắn'),
-                            ),
-                          ],
-                        ),
-                      ),
+                      MessagePanel(controller: _message, onRead: _readMessage),
                       const SizedBox(height: 20),
                     ],
                     AdminPanel(title: 'Thông tin đơn', child: _fields(catalog)),
@@ -467,6 +454,13 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         }),
                       ),
                     ),
+                    if (order != null && _events.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      AdminPanel(
+                        title: 'Lịch sử',
+                        child: OrderHistory(events: _events),
+                      ),
+                    ],
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
