@@ -102,7 +102,7 @@ Trên trang quản lý, quản lý xem trong ngày: đơn nào đang chạy, đ�
 - **FR-001**: Đơn trên tuyến có thêm hai trạng thái theo thứ tự: Đã liên hệ → Đang tới (khi Xuất phát) → Đã tới (khi Tới nơi). Hủy xuất phát đưa Đang tới về Đã liên hệ.
 - **FR-002**: Mỗi nhân viên chỉ có tối đa một đơn Đang tới cùng lúc. Xuất phát được ở bất kỳ đơn Đã liên hệ nào của mình; app gợi ý đơn đầu tiên chưa tới theo thứ tự tuyến.
 - **FR-003**: Xuất phát ghi thời điểm xuất phát và bắt đầu ghi vị trí; app hỏi mở Chỉ đường với điểm đi theo Phase 4.
-- **FR-004**: Tới nơi bắt buộc chụp ít nhất một ảnh bằng máy ảnh trong app (không chọn ảnh có sẵn); ảnh kèm thời điểm và vị trí chụp. Sau ảnh, nhân viên xác nhận hoặc sửa số km rồi lưu; lưu ghi thời điểm tới.
+- **FR-004**: Tới nơi bắt buộc chụp đúng một ảnh bằng máy ảnh trong app (ảnh báo cáo nhiều tấm thuộc Phase 6) (không chọn ảnh có sẵn); ảnh kèm thời điểm và vị trí chụp. Sau ảnh, nhân viên xác nhận hoặc sửa số km rồi lưu; lưu ghi thời điểm tới.
 - **FR-005**: Vị trí chỉ được ghi trong khoảng từ Xuất phát tới Tới nơi (hoặc Hủy xuất phát, hoặc đơn bị lấy lại). Lần đầu chạy đơn, app giải thích lý do và xin quyền; khi đang ghi luôn có thông báo thường trực trên máy.
 - **FR-006**: Số km GPS của chặng là tổng quãng đường giữa các điểm vị trí hợp lệ, bỏ điểm có độ chính xác kém hơn 50 m và điểm nhảy với tốc độ suy ra vượt 120 km/h; làm tròn 0,1 km.
 - **FR-007**: Hệ thống lưu số km GPS gốc và số km đã sửa (nếu có) riêng biệt; số dùng về sau là số đã sửa nếu có, không thì số GPS. Nhân viên sửa được tới hết ngày giao; quản lý sửa được bất kỳ lúc nào kèm lý do. Mọi lần sửa ghi vào lịch sử đơn.

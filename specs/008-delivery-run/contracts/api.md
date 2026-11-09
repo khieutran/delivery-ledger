@@ -11,7 +11,7 @@ Lỗi theo dạng chung `{ code, message }`. Thời điểm là ISO 8601. Km tru
 | Method | Path | Body | Trả về |
 |---|---|---|---|
 | POST | `/me/runs` | `{ id: uuid, orderId, startedAt }` | 201 Run. Gửi lại cùng `id` → 200 Run cũ. 409 `RUN_ACTIVE` khi đang có lượt khác mở; 409 `ORDER_NOT_READY` khi đơn không ở `CONTACTED`; 404 khi đơn không của mình |
-| POST | `/me/runs/:id/points` | `{ points: [{ seq, lat, lng, accuracy, recordedAt }] }` (≤ 500 điểm) | 204. Điểm trùng `seq` bỏ qua. 409 khi lượt đã đóng quá 10 phút |
+| POST | `/me/runs/:id/points` | `{ points: [{ seq, lat, lng, accuracy, recordedAt }] }` (≤ 500 điểm) | 204. Điểm trùng `seq` bỏ qua. Lượt đã đóng (tới, hủy, bị lấy lại) vẫn nhận điểm để giữ đủ quãng đường đã đi khi nhân viên gửi bù sau lúc mất mạng |
 | POST | `/me/runs/:id/arrive` | `{ arrivedAt, gpsMeters \| null, gpsState, editedMeters \| null, photo: { data: base64 JPEG, takenAt, lat?, lng?, accuracy? } }` | 200 Run. Gửi lại khi đã tới → 200 Run cũ. 409 `RUN_CLOSED` khi lượt đã hủy |
 | POST | `/me/runs/:id/cancel` | `{}` | 200 Run (đơn về `CONTACTED`). Đã hủy → 200. Đã tới → 409 |
 | PATCH | `/me/runs/:id/km` | `{ editedMeters }` | 200 Run. Sau hết ngày giao (giờ VN) → 409 `KM_LOCKED` |
