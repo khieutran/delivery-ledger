@@ -1,12 +1,12 @@
-import { Pool } from 'pg';
 import { hashPassword } from '../../src/auth/password';
+import { testPool } from './db';
 
 export type ClientApp = 'ADMIN_WEB' | 'COURIER_APP';
 
 export async function clearAuthTestData(): Promise<void> {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('TEST_DATABASE_URL is required for auth integration tests');
-  const pool = new Pool({ connectionString: url });
+  const pool = testPool(url);
   try {
     const existing = await pool.query<{ name: string }>(
       "SELECT name FROM (VALUES ('security_events'), ('sessions'), ('users')) AS tables(name) " +
@@ -46,7 +46,7 @@ export interface TestUserOptions {
 export async function createAuthUser(options: TestUserOptions): Promise<string> {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('TEST_DATABASE_URL is required for auth integration tests');
-  const pool = new Pool({ connectionString: url });
+  const pool = testPool(url);
   try {
     const result = await pool.query<{ id: string }>(
       `INSERT INTO users (full_name, phone, role, password_hash, is_active, must_change_password)
@@ -81,7 +81,7 @@ export async function loginToken(
 export async function clearOrderTestData(): Promise<void> {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('TEST_DATABASE_URL is required for order integration tests');
-  const pool = new Pool({ connectionString: url });
+  const pool = testPool(url);
   try {
     await pool.query(
       'TRUNCATE TABLE notifications, order_events, order_items, orders, order_imports, customers, template_items, ' +

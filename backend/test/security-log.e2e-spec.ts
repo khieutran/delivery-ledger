@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { Pool } from 'pg';
 import { clearAuthTestData } from './support/api';
+import { testPool } from './support/db';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) throw new Error('TEST_DATABASE_URL is required for security log tests');
-const pool = new Pool({ connectionString: testDatabaseUrl });
+const pool = testPool(testDatabaseUrl);
 
 function record(type: string, actorId: string | null, targetId: string | null): void {
   const script = `

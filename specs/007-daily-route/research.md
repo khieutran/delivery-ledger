@@ -37,5 +37,5 @@
 
 ## R7. Test backend treo khi mở kết nối DB test
 
-- **Decision**: Thêm `connect_timeout=10` vào `TEST_DATABASE_URL` mẫu; `make test-backend` chờ tới khi chạy được `SELECT 1` qua cổng của máy (không chỉ chờ container báo khỏe) rồi mới migrate và chạy Jest; Jest bật thử lại một lần cho test e2e.
+- **Decision**: Mọi kết nối DB trong test tạo qua một hàm chung `testPool()` (`backend/test/support/db.ts`) đặt `connectionTimeoutMillis: 10000`; `make test-backend` chờ tới khi `SELECT 1` qua cổng của máy thành công (không chỉ chờ container báo khỏe) rồi mới migrate và chạy Jest; Jest bật thử lại một lần cho test e2e. Đã thử: `pg` 8.23.1 bỏ qua `connect_timeout` trong chuỗi kết nối và trong `pg.defaults`, chỉ nhận `connectionTimeoutMillis` truyền khi tạo kết nối.
 - **Rationale**: Ngày 2026-11-09 Jest hai lần đứng 16 phút và 186 giây vì một kết nối mở đúng lúc container test vừa dựng, trong khi kết nối mới ngay sau đó vẫn vào được. `pg` mặc định chờ vô hạn nên không tự báo lỗi.

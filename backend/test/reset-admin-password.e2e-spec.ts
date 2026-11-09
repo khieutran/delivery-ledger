@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { Pool } from 'pg';
 import { startServer } from './start-server';
 import { clearAuthTestData, createAuthUser, login, loginToken } from './support/api';
+import { testPool } from './support/db';
 
-const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const pool = testPool();
 const ADMIN_PHONE = '0900000821';
 
 function runCli(phone: string) {

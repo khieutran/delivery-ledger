@@ -41,6 +41,7 @@ test-backend:
 	  $(TEST_COMPOSE) --profile test rm -sf postgres-test >/dev/null; \
 	  $(TEST_COMPOSE) --profile test up -d postgres-test --wait; \
 	  cd backend; \
+	  node test/wait-for-db.mjs "$$test_url"; \
 	  DATABASE_URL="$$test_url" node ./node_modules/prisma/build/index.js migrate deploy; \
 	  TEST_DATABASE_URL="$$test_url" npm test
 

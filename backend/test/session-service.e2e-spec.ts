@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { Pool } from 'pg';
 import { clearAuthTestData, type ClientApp } from './support/api';
+import { testPool } from './support/db';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) throw new Error('TEST_DATABASE_URL is required for session tests');
-const pool = new Pool({ connectionString: testDatabaseUrl });
+const pool = testPool(testDatabaseUrl);
 
 const runner = `
 const { PrismaPg } = require('@prisma/adapter-pg');
