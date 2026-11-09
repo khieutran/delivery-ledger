@@ -33,6 +33,7 @@ Giữ đúng: đầu trang xanh "SỔ GIAO HÀNG" có nút ngày và ba ô đế
 
 Khác có chủ đích:
 - Ba ô đếm đổi thành Đã chia / Đã liên hệ / Chưa gọi được; thêm hai mục Chờ liên hệ và Theo ngày (FR-023), thẻ ở mục Chờ liên hệ có dòng ngày và hai nút Từ chối, Gọi.
+- Tab **Thu Nhập** không còn trên thanh tab; chủ dự án xác nhận ngày 2026-11-09 để ẩn tới Phase 6, khi có bước hoàn thành đơn và tiền do máy chủ tính.
 - Tạm ẩn theo FR-018: Thêm đơn, Bắt đầu/Kết thúc ca, tab Thu Nhập, giá bán, ô ảnh Trước/Giữa/Sau, Hoàn thành đơn, nút sửa đơn. Quay lại ở Phase 5–6 trên dữ liệu máy chủ.
 - Biểu tượng thông báo là xe máy một màu trên nền lam.
 
