@@ -4,12 +4,14 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../features/auth/presentation/widgets/auth_gate.dart';
 import '../features/catalog/data/catalog_repository.dart';
 import '../features/catalog/presentation/screens/catalog_page.dart';
+import '../features/orders/data/assignment_repository.dart';
 import '../features/orders/data/orders_repository.dart';
 import '../features/orders/presentation/controllers/orders_controller.dart';
 import '../features/orders/presentation/screens/import_page.dart';
 import '../features/orders/presentation/screens/order_form_page.dart';
 import '../features/orders/data/order_models.dart';
 import '../features/orders/presentation/screens/orders_page.dart';
+import '../features/profile/presentation/screens/profile_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
 import 'admin_shell.dart';
@@ -30,6 +32,7 @@ class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
   late final _catalog = CatalogRepository(api: widget.api, token: _token);
   late final _orders = OrdersRepository(api: widget.api, token: _token);
+  late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _ordersController = OrdersController(_orders);
 
   @override
@@ -67,8 +70,17 @@ class _AdminAppState extends State<AdminApp> {
     return AdminShell(
       userName: session.user?.fullName ?? '',
       check: widget.check,
-      onProfile: () =>
-          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileScreen(controller: session))),
+      profile: (context) {
+        final user = session.user;
+        if (user == null) return const SizedBox.shrink();
+        return ProfilePage(
+          user: user,
+          onChangePassword: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => ChangePasswordScreen(controller: session, forced: false))),
+          onLogout: session.logout,
+        );
+      },
       onLogout: session.logout,
       sections: [
         AdminSection(
@@ -76,6 +88,7 @@ class _AdminAppState extends State<AdminApp> {
           icon: Icons.receipt_long_outlined,
           builder: (context) => OrdersPage(
             repository: _orders,
+            assignment: _assignment,
             controller: _ordersController,
             onImport: () => _openImport(context),
             onCreate: () => _openForm(context),

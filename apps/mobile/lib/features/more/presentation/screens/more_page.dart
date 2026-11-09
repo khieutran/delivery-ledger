@@ -6,10 +6,11 @@ import '../../../../shared/widgets/gradient_header.dart';
 
 /// Hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.controller, required this.onCheckConnection});
+  const MorePage({super.key, required this.controller, required this.onCheckConnection, this.onLogout});
 
   final SessionController controller;
   final VoidCallback onCheckConnection;
+  final VoidCallback? onLogout;
 
   void _open(BuildContext context, Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -79,7 +80,7 @@ class MorePage extends StatelessWidget {
                     label: 'Đăng xuất',
                     color: CourierColors.end,
                     showArrow: false,
-                    onTap: controller.logout,
+                    onTap: onLogout ?? controller.logout,
                   ),
                 ),
               ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../data/assignment_repository.dart';
 import '../../data/order_models.dart';
 import '../controllers/orders_controller.dart';
 import '../../../../app/admin_theme.dart';
@@ -8,7 +9,16 @@ import 'order_labels.dart';
 
 /// Lọc theo quận/huyện, ngày, trạng thái; tìm kiếm; sắp xếp.
 class OrdersFilterBar extends StatefulWidget {
-  const OrdersFilterBar({super.key, required this.controller, this.leading, this.actions = const []});
+  const OrdersFilterBar({
+    super.key,
+    required this.controller,
+    this.leading,
+    this.actions = const [],
+    this.assignees = const [],
+  });
+
+  /// Nhân viên để lọc theo người nhận.
+  final List<Assignee> assignees;
 
   final OrdersController controller;
 
@@ -142,6 +152,14 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
                 label: Text('Mới', key: Key('status-NEW')),
               ),
               ButtonSegment(
+                value: 'ASSIGNED',
+                label: Text('Đã chia', key: Key('status-ASSIGNED')),
+              ),
+              ButtonSegment(
+                value: 'CONTACTED',
+                label: Text('Đã liên hệ', key: Key('status-CONTACTED')),
+              ),
+              ButtonSegment(
                 value: 'CANCELLED',
                 label: Text('Đã hủy', key: Key('status-CANCELLED')),
               ),
@@ -167,6 +185,28 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
               final parts = value.split('-');
               _controller.setSort(OrderSort.values.byName(parts[0]), descending: parts[1] == 'true');
             },
+          ),
+        ),
+        _fit(
+          width,
+          DropdownButton<String>(
+            key: const Key('assignee-filter'),
+            value: filter.returned ? 'RETURNED' : filter.assignee ?? 'ALL',
+            underline: const SizedBox.shrink(),
+            items: [
+              const DropdownMenuItem(value: 'ALL', child: Text('Mọi nhân viên')),
+              const DropdownMenuItem(value: 'none', child: Text('Chưa chia')),
+              const DropdownMenuItem(value: 'RETURNED', child: Text('Bị trả về')),
+              for (final person in widget.assignees) DropdownMenuItem(value: person.id, child: Text(person.fullName)),
+              // Đang lọc theo người đã bị khóa: vẫn hiện để bỏ lọc được.
+              if (filter.assignee != null &&
+                  filter.assignee != 'none' &&
+                  widget.assignees.every((person) => person.id != filter.assignee))
+                DropdownMenuItem(value: filter.assignee, child: const Text('Nhân viên khác')),
+            ],
+            onChanged: (value) => value == 'RETURNED'
+                ? _controller.showReturned()
+                : _controller.setAssignee(value == 'ALL' ? null : value),
           ),
         ),
       ],

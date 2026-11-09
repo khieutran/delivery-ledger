@@ -20,6 +20,11 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      FIREBASE_CREDENTIALS_FILE: /run/secrets/firebase-service-account.json
+    volumes:
+      # Khóa Firebase chỉ nằm trên máy, gắn vào lúc chạy, không đóng vào image.
+      - ./secrets:/run/secrets:ro
     ports:
       - "${HOST_PORT:-3000}:${PORT:-3000}"
     depends_on:

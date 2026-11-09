@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.4 | 07/11/2026
+Phiên bản 1.5 | 08/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -38,7 +38,8 @@ Không thêm thư mục cấp gốc mới nếu chưa sửa chuẩn này.
 backend/src/
 ├── main.ts
 ├── app.module.ts
-├── <tinh-nang>/                  # auth, users, catalog (gói, mẫu), orders (đơn, nhập Excel)...
+├── <tinh-nang>/                  # auth, users, catalog (gói, mẫu), orders (đơn, nhập Excel, chia đơn),
+│                                 # courier-orders (đơn của nhân viên), devices, notifications...
 │   ├── dto/
 │   │   └── create-order.dto.ts   # Dữ liệu vào và ra của API
 │   ├── <tinh-nang>.module.ts
@@ -51,6 +52,7 @@ backend/src/
 ├── seed/                         # Dữ liệu giả
 └── cli/                          # Lệnh chạy tay
 backend/prisma/                   # schema.prisma, migrations
+backend/secrets/                  # Khóa dịch vụ (Firebase), chỉ trên máy, không vào git và image
 backend/test/                     # Test e2e và tích hợp, support/
 ```
 
@@ -137,20 +139,11 @@ Nên dưới 300 dòng. Quá 500 dòng thì phải tách, không tính file sinh
 
 ## 9. Code cũ
 
-`apps/mobile/lib/core/utils/` và `apps/mobile/lib/data/` là code trước Phase 1, chia theo tầng. Đây là phần **đóng băng**:
-
-- Không thêm file mới vào đó.
-- Chỉ sửa lỗi hoặc thay đổi nhỏ cần thiết.
-- Tính năng trong `features/` được dùng hai thư mục này tới khi Phase 2 chuyển đơn hàng lên backend và thay chúng.
-- Không viết lại riêng để hợp chuẩn. Phần nào được phase sau thay thì xóa lúc đó.
-
-Các màn cũ trong `apps/mobile/lib/presentation/` đã được thay bằng `features/` và xóa ở nhánh `004-courier-screens`.
+Phần đóng băng trước Phase 1 (`apps/mobile/lib/core/utils/`, `apps/mobile/lib/data/`) đã được xóa ở Phase 3 khi app nhân viên chuyển sang lấy đơn từ máy chủ. Không còn ngoại lệ nào về cấu trúc.
 
 ## 10. Chênh lệch hiện tại
 
-| Vị trí | Chênh lệch | Hướng xử lý |
-|---|---|---|
-| `apps/mobile/lib/core/utils/text_parser.dart`, `apps/mobile/lib/data/repositories/delivery_repository.dart` | Quá 500 dòng, chia theo tầng | Theo mục 9, Phase 2 thay |
+Không có.
 
 ## 11. Sửa chuẩn này
 

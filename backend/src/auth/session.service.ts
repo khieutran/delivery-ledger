@@ -45,11 +45,18 @@ export class SessionService {
     return { id: session.id, userId: session.userId, app: session.app, user: session.user };
   }
 
+  /** Id của phiên ứng với mã, dùng để gắn máy nhận thông báo vào phiên. */
+  async sessionId(token: string): Promise<string | null> {
+    const session = await this.prisma.session.findUnique({ where: { tokenHash: hashToken(token) }, select: { id: true } });
+    return session?.id ?? null;
+  }
+
   async revokeSession(token: string): Promise<void> {
     await this.prisma.session.updateMany({
       where: { tokenHash: hashToken(token), revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    await this.dropRevokedDevices({ tokenHash: hashToken(token) });
   }
 
   async revokeUserSessions(userId: string, exceptToken?: string): Promise<void> {
@@ -61,5 +68,11 @@ export class SessionService {
       },
       data: { revokedAt: new Date() },
     });
+    await this.dropRevokedDevices({ userId });
+  }
+
+  /** Phiên đã thu hồi thì máy gắn với phiên đó thôi nhận thông báo. */
+  private async dropRevokedDevices(where: { tokenHash?: string; userId?: string }): Promise<void> {
+    await this.prisma.device.deleteMany({ where: { session: { ...where, revokedAt: { not: null } } } });
   }
 }

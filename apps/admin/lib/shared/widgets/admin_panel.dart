@@ -4,9 +4,15 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../../app/admin_theme.dart';
 import 'men_lam.dart';
 
-/// Tiêu đề trang: chữ serif bên trái, hành động bên phải.
+/// Tiêu đề trang theo cùng khuôn với màn Đơn hàng: chữ serif bên trái, nút bên phải trên một hàng.
 class PageHeader extends StatelessWidget {
   const PageHeader({super.key, required this.title, this.subtitle, this.actions = const []});
+
+  /// Lề của tiêu đề, dùng chung với thanh lọc màn Đơn hàng.
+  static const padding = EdgeInsets.fromLTRB(28, 24, 28, 14);
+
+  /// Kiểu chữ tiêu đề trang.
+  static TextStyle get titleStyle => brandSerif(fontSize: 46, color: AdminColors.lamDeep);
 
   final String title;
   final String? subtitle;
@@ -14,35 +20,47 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final heading = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
+        if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 14, color: AdminColors.muted)),
+      ],
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 26, 28, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
+      padding: padding,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Màn hẹp: nút xuống dưới tiêu đề và được thu nhỏ thay vì tràn.
+          final buttons = Wrap(
+            spacing: 10,
+            runSpacing: 8,
             children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: brandSerif(fontSize: 54, color: AdminColors.lamDeep, height: 1.05)),
-                  if (subtitle != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(subtitle!, style: const TextStyle(fontSize: 14, color: AdminColors.muted)),
-                    ),
-                ],
-              ),
-              Wrap(spacing: 8, runSpacing: 8, children: actions),
+              for (final action in actions)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: action),
+                ),
             ],
-          ),
-          const SizedBox(height: 16),
-          const WaveDivider(),
-        ],
+          );
+          if (constraints.maxWidth < 560) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading,
+                if (actions.isNotEmpty) ...[const SizedBox(height: 10), buttons],
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: heading),
+              const SizedBox(width: 16),
+              buttons,
+            ],
+          );
+        },
       ),
     );
   }

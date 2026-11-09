@@ -1,73 +1,115 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../features/assigned_orders/data/contact_queue.dart';
+import '../features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
+import '../features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
+import '../features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
-import '../features/income/presentation/controllers/income_viewmodel.dart';
-import '../features/income/presentation/screens/income_page.dart';
 import '../features/more/presentation/screens/more_page.dart';
-import '../features/orders/presentation/screens/order_list_page.dart';
+import '../features/push/push_service.dart';
 
-/// Khung ba tab sau khi đăng nhập.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.session, this.healthCheck});
-
+  const HomeShell({
+    super.key,
+    required this.session,
+    required this.orders,
+    required this.contacts,
+    this.push,
+    this.healthCheck,
+  });
   final SessionController session;
-
-  /// Chỉ truyền trong test, mặc định gọi máy chủ thật.
+  final AssignedOrdersController orders;
+  final ContactQueue contacts;
+  final PushService? push;
   final HealthCheck? healthCheck;
-
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _incomeTab = 1;
-
   int _index = 0;
-
-  void _select(int index) {
-    setState(() => _index = index);
-    // IndexedStack giữ màn cũ, nên phải tải lại thu nhập khi mở tab.
-    if (index == _incomeTab) context.read<IncomeViewModel>().refresh();
-  }
-
-  void _openConnectionCheck() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => ConnectionCheckScreen(check: widget.healthCheck)));
-  }
+  DateTime? _selectedDate;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          const OrderListPage(),
-          const IncomePage(),
-          MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _select,
-        destinations: const [
-          NavigationDestination(
-            key: Key('tab-delivery'),
-            icon: Icon(Icons.two_wheeler_outlined),
-            selectedIcon: Icon(Icons.two_wheeler),
-            label: 'Giao Hàng',
-          ),
-          NavigationDestination(
-            key: Key('tab-income'),
-            icon: Icon(Icons.payments_outlined),
-            selectedIcon: Icon(Icons.payments),
-            label: 'Thu Nhập',
-          ),
-          NavigationDestination(key: Key('tab-more'), icon: Icon(Icons.more_horiz), label: 'Khác'),
-        ],
-      ),
-    );
+  void initState() {
+    super.initState();
+    final push = widget.push;
+    if (push != null) {
+      push.onRoute = _openRoute;
+      push.onBanner = _showBanner;
+      push.onReload = () => widget.orders.refresh(date: _selectedDate);
+      push.start().then((_) => push.signedIn());
+    }
   }
+
+  void _showBanner(String text) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    });
+  }
+
+  Future<void> _openRoute(String route) async {
+    if (!mounted) return;
+    if (route == 'orders' || route.startsWith('orders?date=')) {
+      final date = route.startsWith('orders?date=') ? DateTime.tryParse(route.substring(12)) : null;
+      setState(() {
+        _index = 0;
+        _selectedDate = date;
+      });
+      await widget.orders.refresh(date: date);
+      return;
+    }
+    if (route.startsWith('order/')) {
+      final id = route.substring(6);
+      try {
+        final order = await widget.orders.repository.detail(id);
+        if (!mounted) return;
+        setState(() => _index = 0);
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AssignedOrderDetailScreen(order: order, queue: widget.contacts, controller: widget.orders),
+          ),
+        );
+      } on Object {
+        _showBanner('Không mở được đơn này. Vui lòng tải lại danh sách.');
+      }
+    }
+  }
+
+  Future<void> _logout() async {
+    await widget.push?.beforeLogout();
+    await widget.orders.clear();
+    await widget.contacts.clear();
+    await widget.session.logout();
+  }
+
+  void _openConnectionCheck() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => ConnectionCheckScreen(check: widget.healthCheck)));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: IndexedStack(
+      index: _index,
+      children: [
+        AssignedOrdersScreen(controller: widget.orders, initialDate: _selectedDate),
+        MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),
+      ],
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _index,
+      onDestinationSelected: (index) => setState(() => _index = index),
+      destinations: const [
+        NavigationDestination(
+          key: Key('tab-orders'),
+          icon: Icon(Icons.two_wheeler_outlined),
+          selectedIcon: Icon(Icons.two_wheeler),
+          label: 'Giao Hàng',
+        ),
+        NavigationDestination(key: Key('tab-more'), icon: Icon(Icons.more_horiz), label: 'Khác'),
+      ],
+    ),
+  );
 }

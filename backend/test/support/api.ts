@@ -84,7 +84,8 @@ export async function clearOrderTestData(): Promise<void> {
   const pool = new Pool({ connectionString: url });
   try {
     await pool.query(
-      'TRUNCATE TABLE order_items, orders, order_imports, customers, template_items, ceremony_templates, packages CASCADE',
+      'TRUNCATE TABLE notifications, order_events, order_items, orders, order_imports, customers, template_items, ' +
+        'ceremony_templates, packages CASCADE',
     );
   } finally {
     await pool.end();

@@ -1,4 +1,11 @@
-import type { Order, OrderItem } from '../../generated/prisma/client';
+import type { Order, OrderEvent, OrderItem } from '../../generated/prisma/client';
+
+type Person = { id: string; fullName: string };
+type WithAssignee = Order & { assignee?: Person | null; returnedBy?: Person | null };
+type EventWithPeople = OrderEvent & { actor: Person; fromAssignee: Person | null; toAssignee: Person | null };
+
+/** Chỉ lấy id và tên người dùng khi đọc kèm đơn. */
+export const PERSON = { select: { id: true, fullName: true } } as const;
 
 /** Mã đơn hiển thị: DH và 6 chữ số. */
 export function orderCode(number: number): string {
@@ -11,7 +18,11 @@ export function numberFromCode(text: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-export function toOrderSummary(order: Order) {
+function person(value: Person | null) {
+  return value ? { id: value.id, fullName: value.fullName } : null;
+}
+
+export function toOrderSummary(order: WithAssignee) {
   return {
     id: order.id,
     code: orderCode(order.number),
@@ -32,11 +43,30 @@ export function toOrderSummary(order: Order) {
     staffLabel: order.staffLabel,
     source: order.source,
     status: order.status,
+    assignee: order.assignee ? { id: order.assignee.id, fullName: order.assignee.fullName } : null,
+    failedContactCount: order.failedContactCount,
+    returned:
+      order.returnedBy && order.returnedAt
+        ? { by: person(order.returnedBy)!, at: order.returnedAt.toISOString(), reason: order.returnReason ?? '' }
+        : null,
     createdAt: order.createdAt.toISOString(),
   };
 }
 
-export function toOrderDetail(order: Order & { items: OrderItem[] }) {
+export function toOrderEvent(event: EventWithPeople) {
+  return {
+    id: event.id,
+    type: event.type,
+    actor: person(event.actor)!,
+    from: person(event.fromAssignee),
+    to: person(event.toAssignee),
+    note: event.note,
+    phone: event.phone,
+    recordedAt: event.recordedAt.toISOString(),
+  };
+}
+
+export function toOrderDetail(order: WithAssignee & { items: OrderItem[]; events?: EventWithPeople[] }) {
   return {
     ...toOrderSummary(order),
     items: order.items
@@ -47,5 +77,6 @@ export function toOrderDetail(order: Order & { items: OrderItem[] }) {
         quantity: item.quantity,
         note: item.note,
       })),
+    events: (order.events ?? []).map(toOrderEvent),
   };
 }

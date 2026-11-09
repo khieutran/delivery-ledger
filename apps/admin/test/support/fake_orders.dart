@@ -1,3 +1,4 @@
+import 'package:so_giao_hang_admin/features/orders/data/assignment_repository.dart';
 import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
 import 'package:so_giao_hang_admin/features/orders/data/orders_repository.dart';
 
@@ -11,6 +12,10 @@ OrderSummary sampleOrder({
   int price = 1990000,
   int deposit = 500000,
   String status = 'NEW',
+  OrderPerson? assignee,
+  int failedContactCount = 0,
+  List<OrderEvent> events = const [],
+  OrderReturn? returned,
 }) {
   return OrderSummary(
     id: id,
@@ -27,7 +32,46 @@ OrderSummary sampleOrder({
     depositVnd: deposit,
     note: '',
     status: status,
+    assignee: assignee,
+    failedContactCount: failedContactCount,
+    events: events,
+    returned: returned,
   );
+}
+
+const courierLan = Assignee(id: 'c1', fullName: 'Lê Thị Lan', phone: '0900000201', orderCount: 3);
+const courierMinh = Assignee(id: 'c2', fullName: 'Trần Văn Minh', phone: '0900000202', orderCount: 0);
+
+/// Chia đơn giả, ghi lại các lần gọi.
+class FakeAssignment implements AssignmentRepository {
+  List<Assignee> people = [courierLan, courierMinh];
+  final assigneeDates = <List<DateTime>>[];
+  final assigned = <({List<String> ids, String to})>[];
+  final unassigned = <List<String>>[];
+  AssignResult nextResult = const AssignResult(assigned: [], unchanged: [], skipped: []);
+  Object? failure;
+
+  @override
+  Future<List<Assignee>> assignees(List<DateTime> dates) async {
+    assigneeDates.add(dates);
+    if (failure != null) throw failure!;
+    return people;
+  }
+
+  @override
+  Future<AssignResult> assign(List<String> orderIds, String assigneeId) async {
+    assigned.add((ids: orderIds, to: assigneeId));
+    if (failure != null) throw failure!;
+    return nextResult.assigned.isEmpty && nextResult.skipped.isEmpty
+        ? AssignResult(assigned: orderIds, unchanged: const [], skipped: const [])
+        : nextResult;
+  }
+
+  @override
+  Future<UnassignResult> unassign(List<String> orderIds) async {
+    unassigned.add(orderIds);
+    return UnassignResult(unassigned: orderIds, skipped: const []);
+  }
 }
 
 /// Kho đơn giả, ghi lại bộ lọc đã dùng.

@@ -3,9 +3,11 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/admin_panel.dart';
+import '../../data/assignment_repository.dart';
 import '../../data/order_models.dart';
 import '../../data/orders_repository.dart';
 import '../controllers/orders_controller.dart';
+import '../widgets/assign_dialog.dart';
 import '../widgets/orders_filter_bar.dart';
 import '../widgets/orders_table.dart';
 
@@ -14,6 +16,7 @@ class OrdersPage extends StatefulWidget {
   const OrdersPage({
     super.key,
     required this.repository,
+    required this.assignment,
     required this.onImport,
     required this.onCreate,
     required this.onOpen,
@@ -21,6 +24,7 @@ class OrdersPage extends StatefulWidget {
   });
 
   final OrdersRepository repository;
+  final AssignmentRepository assignment;
   final VoidCallback onImport;
   final VoidCallback onCreate;
   final ValueChanged<OrderSummary> onOpen;
@@ -35,10 +39,57 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   late final _controller = widget.controller ?? OrdersController(widget.repository);
 
+  /// Nhân viên cho bộ lọc theo người nhận.
+  List<Assignee> _people = const [];
+
   @override
   void initState() {
     super.initState();
     _controller.load();
+    _loadPeople();
+  }
+
+  Future<void> _loadPeople() async {
+    try {
+      final people = await widget.assignment.assignees(const []);
+      if (mounted) setState(() => _people = people);
+    } on Exception {
+      // Bộ lọc nhân viên chỉ là phụ; lỗi tải danh sách không chặn màn đơn.
+    }
+  }
+
+  void _say(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _assignSelected() async {
+    final result = await showAssignDialog(context, repository: widget.assignment, orders: _controller.selectedOrders);
+    if (result == null || !mounted) return;
+    final cancelled = result.skipped.where((skip) => skip.reason == 'CANCELLED').length;
+    final parts = [
+      'Đã chia ${result.assigned.length} đơn',
+      if (result.unchanged.isNotEmpty) '${result.unchanged.length} đơn đã thuộc người này',
+      if (cancelled > 0) 'bỏ qua $cancelled đơn đã hủy',
+    ];
+    _controller.clearSelection();
+    await _controller.load();
+    await _loadPeople();
+    if (mounted) _say(parts.join(', '));
+  }
+
+  Future<void> _unassignSelected() async {
+    final held = [
+      for (final order in _controller.selectedOrders)
+        if (order.isHeld) order.id,
+    ];
+    try {
+      final result = await widget.assignment.unassign(held);
+      _controller.clearSelection();
+      await _controller.load();
+      if (mounted) _say('Đã bỏ chia ${result.unassigned.length} đơn');
+    } on Exception catch (error) {
+      if (mounted) _say(errorMessage(error));
+    }
   }
 
   @override
@@ -77,7 +128,8 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget _toolbar() {
     return OrdersFilterBar(
       controller: _controller,
-      leading: Text('Đơn hàng', maxLines: 1, style: brandSerif(fontSize: 46, color: AdminColors.lamDeep)),
+      assignees: _people,
+      leading: Text('Đơn hàng', maxLines: 1, style: PageHeader.titleStyle),
       actions: [
         OutlinedButton.icon(
           key: const Key('open-import'),
@@ -126,7 +178,7 @@ class _OrdersPageState extends State<OrdersPage> {
             // Màn đủ lớn: trang đứng yên, chỉ danh sách trong bảng cuộn.
             // Màn nhỏ: cả trang cuộn để thanh lọc không chiếm hết chỗ.
             final fixed = box.maxWidth >= 700 && box.maxHeight >= 560;
-            const toolbarPadding = EdgeInsets.fromLTRB(28, 24, 28, 14);
+            const toolbarPadding = PageHeader.padding;
             const panelPadding = EdgeInsets.symmetric(horizontal: 24);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,6 +208,8 @@ class _OrdersPageState extends State<OrdersPage> {
                         count: selected,
                         total: _controller.selectedTotal,
                         onClear: _controller.clearSelection,
+                        onAssign: _assignSelected,
+                        onUnassign: _controller.selectedOrders.any((order) => order.isHeld) ? _unassignSelected : null,
                       ),
                     ),
                   ),
@@ -232,11 +286,21 @@ class _Pager extends StatelessWidget {
 
 /// Thanh đơn đang chọn màu vàng thếp, tách hẳn khỏi tông xanh của thanh bên.
 class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({required this.count, required this.total, required this.onClear});
+  const _SelectionBar({
+    required this.count,
+    required this.total,
+    required this.onClear,
+    required this.onAssign,
+    required this.onUnassign,
+  });
 
   final int count;
   final int total;
   final VoidCallback onClear;
+  final VoidCallback onAssign;
+
+  /// Null khi không đơn nào đang chọn có người giữ.
+  final VoidCallback? onUnassign;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +322,21 @@ class _SelectionBar extends StatelessWidget {
           Text(
             'Tổng ${Vnd.format(total)}',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.ink),
+          ),
+          FilledButton.icon(
+            key: const Key('assign-selected'),
+            onPressed: onAssign,
+            icon: const Icon(Icons.assignment_ind_outlined),
+            label: const Text('Chia cho nhân viên'),
+          ),
+          OutlinedButton(
+            key: const Key('unassign-selected'),
+            onPressed: onUnassign,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AdminColors.ink,
+              side: const BorderSide(color: AdminColors.kimEdge),
+            ),
+            child: const Text('Bỏ chia'),
           ),
           OutlinedButton(
             key: const Key('clear-selection'),

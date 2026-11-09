@@ -133,4 +133,57 @@ void main() {
     expect(find.textContaining('Đơn đã hủy'), findsOneWidget);
     expect(save, findsNothing);
   });
+
+  testWidgets('đơn đã chia sửa được và có lịch sử chia, liên hệ', (tester) async {
+    final order = sampleOrder(
+      status: 'CONTACTED',
+      assignee: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+      events: [
+        OrderEvent(
+          id: 'e2',
+          type: 'CONTACT_FAILED',
+          actor: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          note: 'Không nghe máy',
+          phone: '0900000101',
+          recordedAt: DateTime.utc(2026, 11, 8, 2, 30),
+        ),
+        OrderEvent(
+          id: 'e1',
+          type: 'ASSIGNED',
+          actor: const OrderPerson(id: 'a1', fullName: 'Quản Lý Mẫu'),
+          to: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          recordedAt: DateTime.utc(2026, 11, 8, 1),
+        ),
+      ],
+    );
+    orders.orders = [order];
+    await show(tester, order: order);
+    await tester.scrollUntilVisible(find.text('Lịch sử'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Lịch sử'), findsOneWidget);
+    expect(find.textContaining('chưa gọi được 0900000101'), findsOneWidget);
+    expect(find.text('Không nghe máy'), findsOneWidget);
+    expect(find.textContaining('Quản Lý Mẫu chia cho Lê Thị Lan'), findsOneWidget);
+    expect(find.textContaining('08/11/2026 09:30'), findsOneWidget);
+    expect(find.text('Lưu thay đổi'), findsOneWidget);
+  });
+
+  testWidgets('lịch sử ghi lần nhân viên từ chối kèm lý do', (tester) async {
+    final order = sampleOrder(
+      events: [
+        OrderEvent(
+          id: 'e3',
+          type: 'REJECTED',
+          actor: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          from: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          note: 'Trùng giờ đơn chị Lan',
+          recordedAt: DateTime.utc(2026, 11, 9, 3),
+        ),
+      ],
+    );
+    orders.orders = [order];
+    await show(tester, order: order);
+    await tester.scrollUntilVisible(find.text('Lịch sử'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Lê Thị Lan từ chối đơn'), findsOneWidget);
+    expect(find.text('Trùng giờ đơn chị Lan'), findsOneWidget);
+  });
 }

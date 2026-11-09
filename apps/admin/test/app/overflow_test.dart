@@ -35,7 +35,16 @@ void main() {
       }
 
       testWidgets('danh sách đơn', (tester) {
-        return check(tester, OrdersPage(repository: FakeOrders(), onImport: () {}, onCreate: () {}, onOpen: (_) {}));
+        return check(
+          tester,
+          OrdersPage(
+            repository: FakeOrders(),
+            assignment: FakeAssignment(),
+            onImport: () {},
+            onCreate: () {},
+            onOpen: (_) {},
+          ),
+        );
       });
       testWidgets('bảng giá', (tester) => check(tester, CatalogPage(repository: FakeCatalogRepository())));
       testWidgets('tạo đơn', (tester) {

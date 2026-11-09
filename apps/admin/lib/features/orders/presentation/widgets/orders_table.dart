@@ -6,7 +6,7 @@ import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/men_lam.dart';
 import 'order_labels.dart';
 
-const _tableWidth = 900.0;
+const _tableWidth = 1000.0;
 
 /// Bảng đơn trên màn rộng, thẻ đơn trên màn hẹp. Mỗi đơn có ô chọn.
 class OrdersTable extends StatelessWidget {
@@ -55,6 +55,7 @@ class OrdersTable extends StatelessWidget {
                   _Head('Ngày giờ', flex: 3),
                   _Head('Giá', flex: 2, end: true),
                   _Head('Cọc', flex: 2, end: true),
+                  _Head('Nhân viên', flex: 3, end: true),
                   _Head('Trạng thái', flex: 2, end: true),
                 ] else
                   const Text('Chọn tất cả', style: TextStyle(color: AdminColors.muted)),
@@ -193,6 +194,7 @@ class _WideRow extends StatelessWidget {
         ),
         _Cell(Vnd.format(order.priceVnd), flex: 2, end: true, strong: true),
         _Cell(Vnd.format(order.depositVnd), flex: 2, end: true),
+        Expanded(flex: 3, child: _Assignee(order: order, end: true)),
         Expanded(
           flex: 2,
           child: Align(
@@ -230,6 +232,7 @@ class _NarrowRow extends StatelessWidget {
           Text('${order.code} · ${order.district}', style: const TextStyle(color: AdminColors.muted)),
           Text('${orderWhen(order)} · ${order.packageName}'),
           Text(lunarLabel(order.ceremonyDate), style: const TextStyle(color: AdminColors.lam, fontSize: 12.5)),
+          _Assignee(order: order),
           Text(Vnd.format(order.priceVnd), style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
@@ -259,6 +262,65 @@ class _TwoLines extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 12.5, color: lunar ? AdminColors.lam : AdminColors.muted),
         ),
+      ],
+    );
+  }
+}
+
+/// Người đang giữ đơn và số lần chưa gọi được khách.
+class _Assignee extends StatelessWidget {
+  const _Assignee({required this.order, this.end = false});
+
+  final OrderSummary order;
+  final bool end;
+
+  @override
+  Widget build(BuildContext context) {
+    final align = end ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    final person = order.assignee;
+    final back = order.returned;
+    if (back != null && !order.isCancelled) {
+      return Column(
+        crossAxisAlignment: align,
+        children: [
+          const Text(
+            'Bị trả về',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.son),
+          ),
+          Text(
+            '${back.by.fullName}: ${back.reason}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: end ? TextAlign.end : TextAlign.start,
+            style: const TextStyle(fontSize: 12.5, color: AdminColors.son),
+          ),
+        ],
+      );
+    }
+    if (person == null || order.isCancelled) {
+      return Column(
+        crossAxisAlignment: align,
+        children: [
+          Text(
+            order.isCancelled ? '' : 'Chưa chia',
+            style: const TextStyle(color: AdminColors.muted, fontStyle: FontStyle.italic),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: align,
+      children: [
+        Text(
+          person.fullName,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AdminColors.ink),
+        ),
+        if (order.failedContactCount > 0)
+          Text(
+            'Chưa gọi được ${order.failedContactCount}',
+            style: const TextStyle(fontSize: 12.5, color: AdminColors.son, fontWeight: FontWeight.w600),
+          ),
       ],
     );
   }

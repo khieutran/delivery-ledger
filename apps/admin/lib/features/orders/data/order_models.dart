@@ -17,6 +17,78 @@ class OrderLine {
   Map<String, dynamic> toJson() => {'name': name, 'unit': unit, 'quantity': quantity, 'note': note};
 }
 
+/// Một người trong đơn: người giữ đơn hoặc người làm một việc trong lịch sử.
+class OrderPerson {
+  const OrderPerson({required this.id, required this.fullName});
+
+  factory OrderPerson.fromJson(Map<String, dynamic> json) =>
+      OrderPerson(id: json['id'] as String, fullName: json['fullName'] as String);
+
+  static OrderPerson? maybe(Object? json) => json == null ? null : OrderPerson.fromJson(json as Map<String, dynamic>);
+
+  final String id;
+  final String fullName;
+
+  @override
+  bool operator ==(Object other) => other is OrderPerson && other.id == id && other.fullName == fullName;
+
+  @override
+  int get hashCode => Object.hash(id, fullName);
+}
+
+/// Một dòng lịch sử đơn: chia, chia lại, bỏ chia, hủy, đổi thông tin, liên hệ.
+class OrderEvent {
+  const OrderEvent({
+    required this.id,
+    required this.type,
+    required this.actor,
+    required this.recordedAt,
+    this.from,
+    this.to,
+    this.note = '',
+    this.phone,
+  });
+
+  factory OrderEvent.fromJson(Map<String, dynamic> json) => OrderEvent(
+    id: json['id'] as String,
+    type: json['type'] as String,
+    actor: OrderPerson.fromJson(json['actor'] as Map<String, dynamic>),
+    from: OrderPerson.maybe(json['from']),
+    to: OrderPerson.maybe(json['to']),
+    note: json['note'] as String? ?? '',
+    phone: json['phone'] as String?,
+    recordedAt: DateTime.parse(json['recordedAt'] as String),
+  );
+
+  final String id;
+  final String type;
+  final OrderPerson actor;
+  final OrderPerson? from;
+  final OrderPerson? to;
+  final String note;
+  final String? phone;
+  final DateTime recordedAt;
+}
+
+/// Dấu "Bị trả về": nhân viên đã từ chối đơn, chờ quản lý chia lại.
+class OrderReturn {
+  const OrderReturn({required this.by, required this.at, required this.reason});
+
+  static OrderReturn? maybe(Object? json) {
+    if (json == null) return null;
+    final map = json as Map<String, dynamic>;
+    return OrderReturn(
+      by: OrderPerson.fromJson(map['by'] as Map<String, dynamic>),
+      at: DateTime.parse(map['at'] as String),
+      reason: map['reason'] as String? ?? '',
+    );
+  }
+
+  final OrderPerson by;
+  final DateTime at;
+  final String reason;
+}
+
 class OrderSummary {
   const OrderSummary({
     required this.id,
@@ -39,6 +111,10 @@ class OrderSummary {
     this.staffLabel = '',
     this.source = 'MANUAL',
     this.items = const [],
+    this.assignee,
+    this.failedContactCount = 0,
+    this.events = const [],
+    this.returned,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -64,6 +140,12 @@ class OrderSummary {
     items: ((json['items'] as List<dynamic>?) ?? const [])
         .map((item) => OrderLine.fromJson(item as Map<String, dynamic>))
         .toList(),
+    assignee: OrderPerson.maybe(json['assignee']),
+    failedContactCount: json['failedContactCount'] as int? ?? 0,
+    returned: OrderReturn.maybe(json['returned']),
+    events: ((json['events'] as List<dynamic>?) ?? const [])
+        .map((event) => OrderEvent.fromJson(event as Map<String, dynamic>))
+        .toList(),
   );
 
   final String id;
@@ -87,7 +169,20 @@ class OrderSummary {
   final String status;
   final List<OrderLine> items;
 
+  /// Nhân viên đang giữ đơn, null khi chưa chia.
+  final OrderPerson? assignee;
+  final int failedContactCount;
+
+  /// Lịch sử, mới nhất trước. Chỉ có khi đọc một đơn.
+  final List<OrderEvent> events;
+
+  /// Có khi nhân viên vừa trả đơn về, mất khi chia lại hoặc hủy.
+  final OrderReturn? returned;
+
   bool get isCancelled => status == 'CANCELLED';
+
+  /// Đơn đang trong tay một nhân viên.
+  bool get isHeld => status == 'ASSIGNED' || status == 'CONTACTED';
 }
 
 class OrderPage {
@@ -109,6 +204,8 @@ class OrderFilter {
     this.query = '',
     this.sort = OrderSort.date,
     this.descending = false,
+    this.assignee,
+    this.returned = false,
   });
 
   final Set<String> districts;
@@ -118,6 +215,12 @@ class OrderFilter {
   final String query;
   final OrderSort sort;
   final bool descending;
+
+  /// Id nhân viên giữ đơn, hoặc `none` cho đơn chưa chia.
+  final String? assignee;
+
+  /// Chỉ đơn bị nhân viên trả về chưa chia lại.
+  final bool returned;
 
   OrderFilter copyWith({
     Set<String>? districts,
@@ -129,6 +232,9 @@ class OrderFilter {
     String? query,
     OrderSort? sort,
     bool? descending,
+    String? assignee,
+    bool clearAssignee = false,
+    bool? returned,
   }) {
     return OrderFilter(
       districts: districts ?? this.districts,
@@ -138,6 +244,8 @@ class OrderFilter {
       query: query ?? this.query,
       sort: sort ?? this.sort,
       descending: descending ?? this.descending,
+      assignee: clearAssignee ? null : assignee ?? this.assignee,
+      returned: returned ?? this.returned,
     );
   }
 
@@ -150,6 +258,8 @@ class OrderFilter {
       if (from != null) 'from=${_day(from!)}',
       if (to != null) 'to=${_day(to!)}',
       if (status != null) 'status=$status',
+      if (assignee != null) 'assignee=${Uri.encodeQueryComponent(assignee!)}',
+      if (returned) 'returned=true',
       if (query.trim().isNotEmpty) 'q=${Uri.encodeQueryComponent(query.trim())}',
       if (sort != OrderSort.date) 'sort=${sort.name}',
       if (descending) 'order=desc',
