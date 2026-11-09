@@ -191,11 +191,12 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
           width,
           DropdownButton<String>(
             key: const Key('assignee-filter'),
-            value: filter.assignee ?? 'ALL',
+            value: filter.returned ? 'RETURNED' : filter.assignee ?? 'ALL',
             underline: const SizedBox.shrink(),
             items: [
               const DropdownMenuItem(value: 'ALL', child: Text('Mọi nhân viên')),
               const DropdownMenuItem(value: 'none', child: Text('Chưa chia')),
+              const DropdownMenuItem(value: 'RETURNED', child: Text('Bị trả về')),
               for (final person in widget.assignees) DropdownMenuItem(value: person.id, child: Text(person.fullName)),
               // Đang lọc theo người đã bị khóa: vẫn hiện để bỏ lọc được.
               if (filter.assignee != null &&
@@ -203,7 +204,9 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
                   widget.assignees.every((person) => person.id != filter.assignee))
                 DropdownMenuItem(value: filter.assignee, child: const Text('Nhân viên khác')),
             ],
-            onChanged: (value) => _controller.setAssignee(value == 'ALL' ? null : value),
+            onChanged: (value) => value == 'RETURNED'
+                ? _controller.showReturned()
+                : _controller.setAssignee(value == 'ALL' ? null : value),
           ),
         ),
       ],

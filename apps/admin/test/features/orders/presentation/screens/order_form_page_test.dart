@@ -166,4 +166,24 @@ void main() {
     expect(find.textContaining('08/11/2026 09:30'), findsOneWidget);
     expect(find.text('Lưu thay đổi'), findsOneWidget);
   });
+
+  testWidgets('lịch sử ghi lần nhân viên từ chối kèm lý do', (tester) async {
+    final order = sampleOrder(
+      events: [
+        OrderEvent(
+          id: 'e3',
+          type: 'REJECTED',
+          actor: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          from: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+          note: 'Trùng giờ đơn chị Lan',
+          recordedAt: DateTime.utc(2026, 11, 9, 3),
+        ),
+      ],
+    );
+    orders.orders = [order];
+    await show(tester, order: order);
+    await tester.scrollUntilVisible(find.text('Lịch sử'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Lê Thị Lan từ chối đơn'), findsOneWidget);
+    expect(find.text('Trùng giờ đơn chị Lan'), findsOneWidget);
+  });
 }

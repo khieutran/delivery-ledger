@@ -311,4 +311,33 @@ void main() {
       expect(orders.filters.last.toQueryString(), contains('assignee=c2'));
     });
   });
+
+  group('đơn bị trả về', () {
+    testWidgets('có dấu Bị trả về kèm người trả và lý do', (tester) async {
+      orders.orders = [
+        sampleOrder(
+          id: 'r1',
+          returned: OrderReturn(
+            by: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'),
+            at: DateTime.utc(2026, 11, 9, 3),
+            reason: 'Trùng giờ đơn chị Lan',
+          ),
+        ),
+      ];
+      await show(tester);
+      expect(find.text('Bị trả về'), findsOneWidget);
+      expect(find.textContaining('Lê Thị Lan: Trùng giờ đơn chị Lan'), findsOneWidget);
+    });
+
+    testWidgets('lọc Bị trả về gửi đúng bộ lọc', (tester) async {
+      await show(tester);
+      await tester.tap(find.byKey(const Key('assignee-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bị trả về').last);
+      await tester.pumpAndSettle();
+      expect(orders.filters.last.returned, isTrue);
+      expect(orders.filters.last.assignee, isNull);
+      expect(orders.filters.last.toQueryString(), contains('returned=true'));
+    });
+  });
 }

@@ -15,6 +15,7 @@ OrderSummary sampleOrder({
   OrderPerson? assignee,
   int failedContactCount = 0,
   List<OrderEvent> events = const [],
+  OrderReturn? returned,
 }) {
   return OrderSummary(
     id: id,
@@ -34,6 +35,7 @@ OrderSummary sampleOrder({
     assignee: assignee,
     failedContactCount: failedContactCount,
     events: events,
+    returned: returned,
   );
 }
 

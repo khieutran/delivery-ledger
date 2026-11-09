@@ -278,6 +278,25 @@ class _Assignee extends StatelessWidget {
   Widget build(BuildContext context) {
     final align = end ? CrossAxisAlignment.end : CrossAxisAlignment.start;
     final person = order.assignee;
+    final back = order.returned;
+    if (back != null && !order.isCancelled) {
+      return Column(
+        crossAxisAlignment: align,
+        children: [
+          const Text(
+            'Bị trả về',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.son),
+          ),
+          Text(
+            '${back.by.fullName}: ${back.reason}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: end ? TextAlign.end : TextAlign.start,
+            style: const TextStyle(fontSize: 12.5, color: AdminColors.son),
+          ),
+        ],
+      );
+    }
     if (person == null || order.isCancelled) {
       return Column(
         crossAxisAlignment: align,

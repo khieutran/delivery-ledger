@@ -70,6 +70,25 @@ class OrderEvent {
   final DateTime recordedAt;
 }
 
+/// Dấu "Bị trả về": nhân viên đã từ chối đơn, chờ quản lý chia lại.
+class OrderReturn {
+  const OrderReturn({required this.by, required this.at, required this.reason});
+
+  static OrderReturn? maybe(Object? json) {
+    if (json == null) return null;
+    final map = json as Map<String, dynamic>;
+    return OrderReturn(
+      by: OrderPerson.fromJson(map['by'] as Map<String, dynamic>),
+      at: DateTime.parse(map['at'] as String),
+      reason: map['reason'] as String? ?? '',
+    );
+  }
+
+  final OrderPerson by;
+  final DateTime at;
+  final String reason;
+}
+
 class OrderSummary {
   const OrderSummary({
     required this.id,
@@ -95,6 +114,7 @@ class OrderSummary {
     this.assignee,
     this.failedContactCount = 0,
     this.events = const [],
+    this.returned,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -122,6 +142,7 @@ class OrderSummary {
         .toList(),
     assignee: OrderPerson.maybe(json['assignee']),
     failedContactCount: json['failedContactCount'] as int? ?? 0,
+    returned: OrderReturn.maybe(json['returned']),
     events: ((json['events'] as List<dynamic>?) ?? const [])
         .map((event) => OrderEvent.fromJson(event as Map<String, dynamic>))
         .toList(),
@@ -155,6 +176,9 @@ class OrderSummary {
   /// Lịch sử, mới nhất trước. Chỉ có khi đọc một đơn.
   final List<OrderEvent> events;
 
+  /// Có khi nhân viên vừa trả đơn về, mất khi chia lại hoặc hủy.
+  final OrderReturn? returned;
+
   bool get isCancelled => status == 'CANCELLED';
 
   /// Đơn đang trong tay một nhân viên.
@@ -181,6 +205,7 @@ class OrderFilter {
     this.sort = OrderSort.date,
     this.descending = false,
     this.assignee,
+    this.returned = false,
   });
 
   final Set<String> districts;
@@ -194,6 +219,9 @@ class OrderFilter {
   /// Id nhân viên giữ đơn, hoặc `none` cho đơn chưa chia.
   final String? assignee;
 
+  /// Chỉ đơn bị nhân viên trả về chưa chia lại.
+  final bool returned;
+
   OrderFilter copyWith({
     Set<String>? districts,
     DateTime? from,
@@ -206,6 +234,7 @@ class OrderFilter {
     bool? descending,
     String? assignee,
     bool clearAssignee = false,
+    bool? returned,
   }) {
     return OrderFilter(
       districts: districts ?? this.districts,
@@ -216,6 +245,7 @@ class OrderFilter {
       sort: sort ?? this.sort,
       descending: descending ?? this.descending,
       assignee: clearAssignee ? null : assignee ?? this.assignee,
+      returned: returned ?? this.returned,
     );
   }
 
@@ -229,6 +259,7 @@ class OrderFilter {
       if (to != null) 'to=${_day(to!)}',
       if (status != null) 'status=$status',
       if (assignee != null) 'assignee=${Uri.encodeQueryComponent(assignee!)}',
+      if (returned) 'returned=true',
       if (query.trim().isNotEmpty) 'q=${Uri.encodeQueryComponent(query.trim())}',
       if (sort != OrderSort.date) 'sort=${sort.name}',
       if (descending) 'order=desc',

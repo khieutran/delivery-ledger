@@ -17,6 +17,7 @@ class OrderHistory extends StatelessWidget {
       'ASSIGNED' => '$actor chia cho ${event.to?.fullName ?? ''}',
       'REASSIGNED' => '$actor chuyển từ ${event.from?.fullName ?? ''} sang ${event.to?.fullName ?? ''}',
       'UNASSIGNED' => '$actor bỏ chia khỏi ${event.from?.fullName ?? ''}',
+      'REJECTED' => '$actor từ chối đơn, trả về quản lý',
       'CANCELLED' => '$actor hủy đơn',
       'DETAILS_CHANGED' => '$actor đổi ngày giờ hoặc địa chỉ',
       'CONTACT_SUCCEEDED' => '$actor đã gọi được $phone',
@@ -34,7 +35,7 @@ class OrderHistory extends StatelessWidget {
 
   static Color _color(String type) => switch (type) {
     'CONTACT_SUCCEEDED' => const Color(0xFF1F6B4F),
-    'CONTACT_FAILED' || 'CANCELLED' => AdminColors.son,
+    'CONTACT_FAILED' || 'CANCELLED' || 'REJECTED' => AdminColors.son,
     _ => AdminColors.lam,
   };
 
