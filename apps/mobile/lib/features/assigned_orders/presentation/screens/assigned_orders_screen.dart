@@ -6,6 +6,7 @@ import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../controllers/assigned_orders_controller.dart';
 import '../widgets/assigned_order_card.dart';
+import '../widgets/orders_header.dart';
 import 'assigned_order_detail_screen.dart';
 
 class AssignedOrdersScreen extends StatefulWidget {
@@ -66,43 +67,51 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
       (grouped[date] ??= []).add(order);
     }
     final dates = grouped.keys.toList()..sort();
+    final assigned = state.orders.where((order) => order.status == 'ASSIGNED').length;
+    final contacted = state.orders.where((order) => order.status == 'CONTACTED').length;
+    final notReached = state.orders.where((order) => order.status == 'ASSIGNED' && order.failedContactCount > 0).length;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Đơn được chia'),
-        actions: [
-          IconButton(
-            tooltip: 'Làm mới đơn',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => state.refresh(date: selectedDate),
-          ),
-        ],
-      ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (selectedDate != null)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: InputChip(
-                label: Text('Ngày ${formatDate(selectedDate!)}'),
-                deleteButtonTooltipMessage: 'Bỏ lọc ngày',
-                onDeleted: () => setState(() {
-                  selectedDate = null;
-                  state.refresh();
-                }),
-              ),
+          OrdersHeader(
+            date: selectedDate,
+            assigned: assigned,
+            contacted: contacted,
+            notReached: notReached,
+            onPickDate: _pickDate,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('Đơn hàng', style: brandSerif(fontSize: 26, color: AppPalette.ink)),
+                ),
+                if (selectedDate != null)
+                  TextButton(
+                    key: const Key('all-days'),
+                    onPressed: () => setState(() {
+                      selectedDate = null;
+                      state.refresh();
+                    }),
+                    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                    child: const Text('Mọi ngày'),
+                  ),
+                IconButton(
+                  tooltip: 'Làm mới đơn',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => state.refresh(date: selectedDate),
+                ),
+              ],
             ),
+          ),
           if (state.isCached && state.fetchedAt != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text('Đang xem dữ liệu lúc ${_cacheTime(state.fetchedAt!)}', textAlign: TextAlign.center),
-            ),
+            _Notice(icon: Icons.cloud_off_outlined, text: 'Đang xem dữ liệu lúc ${_cacheTime(state.fetchedAt!)}'),
           for (final id in state.rejectedOrders)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                'Đơn $id không còn thuộc về bạn hoặc đã hủy; '
-                'kết quả chờ gửi đã được bỏ.',
-              ),
+            _Notice(
+              icon: Icons.info_outline,
+              text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
             ),
           Expanded(
             child: state.loading && state.orders.isEmpty
@@ -127,37 +136,35 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                             ],
                           )
                         : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                             itemCount: dates.length,
                             itemBuilder: (context, index) {
                               final date = dates[index];
                               return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Padding(
-                                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+                                    padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
                                     child: Text(
                                       '${formatDate(date)} · ${LunarDate.fromSolar(date).label}',
-                                      style: Theme.of(context).textTheme.titleMedium,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppPalette.muted,
+                                      ),
                                     ),
                                   ),
                                   for (final order in grouped[date]!)
-                                    AssignedOrderCard(
-                                      order: order,
-                                      pending: state.queue?.hasPending(order.id) ?? false,
-                                      pendingContacts:
-                                          state.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
-                                      onTap: () async {
-                                        await Navigator.push(
-                                          context,
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => AssignedOrderDetailScreen(order: order, queue: state.queue),
-                                          ),
-                                        );
-                                        if (mounted) {
-                                          setState(() {});
-                                          state.refresh(date: selectedDate);
-                                        }
-                                      },
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 12),
+                                      child: AssignedOrderCard(
+                                        order: order,
+                                        pending: state.queue?.hasPending(order.id) ?? false,
+                                        pendingContacts:
+                                            state.queue?.pending.where((item) => item.orderId == order.id).toList() ??
+                                            [],
+                                        onTap: () => _open(order),
+                                      ),
                                     ),
                                 ],
                               );
@@ -170,9 +177,64 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     );
   }
 
+  Future<void> _open(CourierOrder order) async {
+    final state = widget.controller;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AssignedOrderDetailScreen(order: order, queue: state.queue),
+      ),
+    );
+    if (mounted) {
+      setState(() {});
+      state.refresh(date: selectedDate);
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      helpText: 'Xem đơn ngày',
+    );
+    if (picked == null || !mounted) return;
+    setState(() => selectedDate = picked);
+    widget.controller.refresh(date: picked);
+  }
+
   String _cacheTime(DateTime utc) {
     final local = utc.toUtc().add(const Duration(hours: 7));
     return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')} '
         '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}';
+  }
+}
+
+/// Dòng báo nhỏ dưới tiêu đề: đang xem dữ liệu cũ, đơn bị lấy lại.
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppPalette.noticeSurface, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: AppPalette.noticeText),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: const TextStyle(color: AppPalette.noticeText, fontSize: 14)),
+          ),
+        ],
+      ),
+    );
   }
 }

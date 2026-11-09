@@ -104,9 +104,9 @@ class _HomeShellState extends State<HomeShell> {
       destinations: const [
         NavigationDestination(
           key: Key('tab-orders'),
-          icon: Icon(Icons.assignment_outlined),
-          selectedIcon: Icon(Icons.assignment),
-          label: 'Đơn',
+          icon: Icon(Icons.two_wheeler_outlined),
+          selectedIcon: Icon(Icons.two_wheeler),
+          label: 'Giao Hàng',
         ),
         NavigationDestination(key: Key('tab-more'), icon: Icon(Icons.more_horiz), label: 'Khác'),
       ],

@@ -1,23 +1,35 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/app_theme.dart';
+
+/// Màu thẻ theo trạng thái, cùng bộ màu đã duyệt ở đợt làm mới app: Đã chia nhạt, Đã liên hệ xanh đậm.
+OrderStatusStyle orderStatusStyle(String status) =>
+    status == 'CONTACTED' ? OrderStatusStyle.shipping : OrderStatusStyle.pending;
+
+String orderStatusLabel(String status) => status == 'CONTACTED' ? 'Đã liên hệ' : 'Đã chia';
+
+/// Nhãn trạng thái viền tròn, luôn có chữ.
 class OrderStatusBadge extends StatelessWidget {
-  const OrderStatusBadge({super.key, required this.status});
+  const OrderStatusBadge({super.key, required this.status, this.onDark = false});
+
   final String status;
+
+  /// Nằm trên nền xanh của đầu màn thì dùng chữ trắng.
+  final bool onDark;
+
   @override
   Widget build(BuildContext context) {
-    final contacted = status == 'CONTACTED';
+    final color = onDark ? Colors.white : orderStatusStyle(status).foreground;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      key: const Key('order-status'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: contacted ? const Color(0xFFE1F1E5) : const Color(0xFFDCEFFB),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color),
       ),
       child: Text(
-        contacted ? 'Đã liên hệ' : 'Đã chia',
-        style: TextStyle(
-          color: contacted ? const Color(0xFF1B6333) : const Color(0xFF175A83),
-          fontWeight: FontWeight.w700,
-        ),
+        orderStatusLabel(status),
+        style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w700),
       ),
     );
   }

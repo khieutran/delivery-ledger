@@ -41,7 +41,7 @@ void main() {
 
   testWidgets('chỉ còn hai tab Đơn và Khác', (tester) async {
     await pumpScreen(tester, HomeShell(session: session, orders: orders, contacts: contacts));
-    expect(find.text('Đơn'), findsOneWidget);
+    expect(find.text('Giao Hàng'), findsOneWidget);
     expect(find.text('Khác'), findsOneWidget);
     expect(find.text('Thu Nhập'), findsNothing);
     expect(find.text('Bắt đầu ca'), findsNothing);

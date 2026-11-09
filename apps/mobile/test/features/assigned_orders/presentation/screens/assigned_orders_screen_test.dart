@@ -70,8 +70,13 @@ void main() {
     ];
     await show(tester);
     expect(find.textContaining('12/11/2026'), findsWidgets);
-    expect(find.text('Đã chia'), findsOneWidget);
-    expect(find.text('Đã liên hệ'), findsOneWidget);
+    final badge = find.byKey(const Key('order-status'));
+    expect(find.descendant(of: badge, matching: find.text('Đã chia')), findsOneWidget);
+    expect(find.descendant(of: badge, matching: find.text('Đã liên hệ')), findsOneWidget);
+    // Ô đếm trên đầu trang: 1 đã chia, 1 đã liên hệ, 1 đơn chưa gọi được.
+    for (final key in ['stat-assigned', 'stat-contacted', 'stat-not-reached']) {
+      expect(find.descendant(of: find.byKey(Key(key)), matching: find.text('1')), findsOneWidget);
+    }
     expect(find.textContaining('2 lần chưa gọi được'), findsOneWidget);
     await tester.fling(find.byType(Scrollable).first, const Offset(0, 300), 1000);
     await tester.pumpAndSettle();
