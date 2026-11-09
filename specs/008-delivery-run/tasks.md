@@ -72,8 +72,8 @@
 - [X] T038 Viết test e2e `backend/test/retention.e2e-spec.ts`: điểm quá 30 ngày và ảnh quá 12 tháng bị xóa (file và dòng), km và mốc giờ còn
 - [X] T039 Viết `backend/src/runs/retention.service.ts` chạy lúc khởi động và mỗi 24 giờ
 - [X] T040 Script giả lập đường đi cho máy ảo `scripts/emulator-route.sh` (không chứa dữ liệu thật), ghi cách dùng trong `quickstart.md`
-- [ ] T041 Đối chiếu từng màn mới với bộ thiết kế đã duyệt (thẻ mục Đơn lên tuyến, khuôn men lam), ghi khác biệt ở đầu `specs/008-delivery-run/verification.md`
-- [ ] T042 `make check` đạt; chạy `quickstart.md` bước 1–11 trên Chrome và máy ảo (khởi động lạnh, chạy tách phiên, kiểm `mCurrentFocus` trước mỗi lần chạm), đo thời gian quản lý thấy trạng thái mới (SC-006), chụp ảnh vào `specs/008-delivery-run/screens/`
+- [X] T041 Đối chiếu từng màn mới với bộ thiết kế đã duyệt (thẻ mục Đơn lên tuyến, khuôn men lam), ghi khác biệt ở đầu `specs/008-delivery-run/verification.md`
+- [X] T042 `make check` đạt; chạy `quickstart.md` bước 1–11 trên Chrome và máy ảo (khởi động lạnh, chạy tách phiên, kiểm `mCurrentFocus` trước mỗi lần chạm), đo thời gian quản lý thấy trạng thái mới (SC-006), chụp ảnh vào `specs/008-delivery-run/screens/`
 - [ ] T043 Cài APK lên máy Android thật của chủ dự án, chạy bước 12 của `quickstart.md`
 - [ ] T044 Ghi `specs/008-delivery-run/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
 
