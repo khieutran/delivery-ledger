@@ -63,4 +63,22 @@ void main() {
     await expectLater(api.request('GET', '/me', token: 'stale-token'), throwsA(isA<ApiException>()));
     expect(calls, 1);
   });
+
+  test('tải dữ liệu nhị phân (ảnh) kèm token, lỗi thì báo như request', () async {
+    late http.Request sent;
+    final api = HttpApiClient(
+      baseUrl: 'http://api.test',
+      client: MockClient((request) async {
+        sent = request;
+        if (request.url.path == '/runs/r1/photo') return http.Response.bytes([0xff, 0xd8, 0xff, 0xd9], 200);
+        return http.Response.bytes(utf8.encode('{"code":"RUN_NOT_FOUND","message":"Không có lượt chạy này"}'), 404);
+      }),
+    );
+    expect(await api.bytes('/runs/r1/photo', token: 't'), [0xff, 0xd8, 0xff, 0xd9]);
+    expect(sent.headers['authorization'], 'Bearer t');
+    await expectLater(
+      api.bytes('/runs/r2/photo', token: 't'),
+      throwsA(isA<ApiException>().having((error) => error.code, 'code', 'RUN_NOT_FOUND')),
+    );
+  });
 }
