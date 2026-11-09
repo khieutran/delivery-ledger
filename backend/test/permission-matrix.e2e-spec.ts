@@ -212,6 +212,54 @@ const MATRIX: Case[] = [
     path: '/me/devices/quyen-token',
     expected: { anonymous: 401, courier: 204, admin: 403 },
   },
+  // Lượt chạy (Phase 5): id lượt không tồn tại, nên vai trò được phép nhận 404 hoặc lỗi nghiệp vụ.
+  {
+    method: 'POST',
+    path: '/me/runs',
+    body: { id: '4c0ffee0-0000-4000-8000-000000000001', orderId: ':mine', startedAt: '2026-11-20T02:00:00.000Z' },
+    expected: { anonymous: 401, courier: 409, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/runs/4c0ffee0-0000-4000-8000-000000000009/points',
+    body: { points: [{ seq: 0, lat: 10.7, lng: 106.7, accuracy: 5, recordedAt: '2026-11-20T02:00:00.000Z' }] },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/runs/4c0ffee0-0000-4000-8000-000000000009/arrive',
+    body: {
+      arrivedAt: '2026-11-20T02:30:00.000Z',
+      gpsMeters: 100,
+      gpsState: 'OK',
+      editedMeters: null,
+      photo: { data: '/9j/2wAA/9k=', takenAt: '2026-11-20T02:30:00.000Z' },
+    },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/runs/4c0ffee0-0000-4000-8000-000000000009/cancel',
+    body: {},
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'PATCH',
+    path: '/me/runs/4c0ffee0-0000-4000-8000-000000000009/km',
+    body: { editedMeters: 100 },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'PATCH',
+    path: '/runs/4c0ffee0-0000-4000-8000-000000000009/km',
+    body: { editedMeters: 100, reason: 'Theo sổ km' },
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/runs/4c0ffee0-0000-4000-8000-000000000009/photo',
+    expected: { anonymous: 401, courier: 404, admin: 404 },
+  },
   {
     method: 'GET',
     path: '/settings',

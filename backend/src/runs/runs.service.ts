@@ -179,6 +179,19 @@ export class RunsService {
     return toRun(saved);
   }
 
+  /** Ảnh tới nơi: quản lý xem mọi ảnh, nhân viên chỉ ảnh lượt của mình. */
+  async photo(user: { id: string; role: string }, runId: string): Promise<Buffer> {
+    const id = parseRunId(runId);
+    const run = id ? await this.prisma.run.findUnique({ where: { id }, include: WITH_PHOTO }) : null;
+    if (!run || !run.photo) throw runNotFound();
+    if (user.role !== 'ADMIN' && run.courierId !== user.id) throw runNotFound();
+    try {
+      return await this.photos.read(run.photo.fileName);
+    } catch {
+      throw runNotFound();
+    }
+  }
+
   /** Quản lý chia lại, bỏ chia hoặc hủy đơn: đóng lượt đang mở trong cùng giao dịch. */
   async closeOpenRun(tx: Prisma.TransactionClient, orderId: string, reason: run_cancel_reason): Promise<void> {
     await tx.run.updateMany({

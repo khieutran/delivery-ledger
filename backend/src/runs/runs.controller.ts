@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Patch, Req, StreamableFile } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { Roles } from '../auth/decorators';
 import { parseManagerKmEdit } from './dto/run.dto';
@@ -8,6 +8,14 @@ import { RunsService } from './runs.service';
 @Controller('runs')
 export class RunsController {
   constructor(private readonly runs: RunsService) {}
+
+  @Roles('ADMIN', 'COURIER')
+  @Get(':id/photo')
+  @Header('Content-Type', 'image/jpeg')
+  @Header('Cache-Control', 'private, max-age=86400')
+  async photo(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return new StreamableFile(await this.runs.photo(request.user!, id));
+  }
 
   @Roles('ADMIN')
   @Patch(':id/km')

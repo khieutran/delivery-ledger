@@ -73,6 +73,13 @@ describe('route permissions', () => {
         'GET /me/route',
         'POST /me/route/confirm',
         'GET /routes',
+        'POST /me/runs',
+        'POST /me/runs/:id/points',
+        'POST /me/runs/:id/arrive',
+        'POST /me/runs/:id/cancel',
+        'PATCH /me/runs/:id/km',
+        'PATCH /runs/:id/km',
+        'GET /runs/:id/photo',
       ]),
     );
   });
