@@ -15,6 +15,7 @@ import '../features/profile/presentation/screens/profile_page.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/settings/presentation/screens/settings_page.dart';
 import '../features/staff/data/staff_repository.dart';
+import '../features/staff/data/staff_route_repository.dart';
 import '../features/staff/presentation/screens/staff_page.dart';
 import 'admin_shell.dart';
 import 'admin_theme.dart';
@@ -36,6 +37,7 @@ class _AdminAppState extends State<AdminApp> {
   late final _orders = OrdersRepository(api: widget.api, token: _token);
   late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _settings = SettingsRepository(api: widget.api, token: _token);
+  late final _routes = StaffRouteRepository(api: widget.api, token: _token);
   late final _ordersController = OrdersController(_orders);
 
   @override
@@ -106,7 +108,7 @@ class _AdminAppState extends State<AdminApp> {
         AdminSection(
           label: 'Nhân viên',
           icon: Icons.badge_outlined,
-          builder: (_) => StaffPage(repository: _staff),
+          builder: (_) => StaffPage(repository: _staff, routes: _routes),
         ),
         AdminSection(
           label: 'Cài đặt',

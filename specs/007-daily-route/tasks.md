@@ -32,21 +32,21 @@
 - [X] T011 [US1] Viết test e2e `backend/test/routes.e2e-spec.ts`: tuyến chưa chốt xếp theo giờ, đơn không giờ cuối, cùng giờ theo số đơn; có công ty và ngưỡng; chốt lưu thứ tự; chốt sai tập đơn 409 `ROUTE_STALE`; sau chốt chia thêm đơn thì chen theo giờ và `NEEDS_RECONFIRM` kèm lý do; chia lại hoặc hủy một đơn thì đơn rời tuyến kèm lý do; đổi giờ sau chốt kèm lý do; chốt lại thì về `CONFIRMED`; đổi địa chỉ công ty sau chốt vẫn `CONFIRMED`; chỉ đơn của mình; quản lý đọc `/routes`; `day` sai dạng 400
 - [X] T012 [US1] Viết `backend/src/routes/` (module, hai controller, service, dto), nối vào `app.module.ts`
 - [X] T013 [US1] Bổ sung `backend/test/permission-matrix.e2e-spec.ts` và `route-permissions.e2e-spec.ts` cho 5 route mới
-- [ ] T014 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/maps_links_test.dart`: chặng đầu từ công ty, chặng sau từ đơn trước, thiếu công ty thì bỏ điểm đi, địa chỉ có quận/huyện và thành phố, mã hóa ký tự tiếng Việt và dấu `|`, chia cả tuyến thành phần tối đa 8 điểm dừng nối tiếp nhau
-- [ ] T015 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/maps_links.dart`
-- [ ] T016 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/route_repository_test.dart`: tải tuyến, lưu bản sao, mất mạng trả bản sao, chốt gửi đúng thứ tự, 409 thì tải lại, mất mạng khi chốt báo cần mạng
-- [ ] T017 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/route_repository.dart`
-- [ ] T018 [P] [US1] Viết test widget `apps/mobile/test/features/assigned_orders/presentation/screens/route_view_test.dart`: mục Theo ngày hiện tuyến đánh số, dòng chặng ghi điểm đi, nút Chỉ đường mở đúng đường link, Xem cả tuyến; kéo hoặc bấm Lên, Xuống đổi thứ tự và cập nhật chặng; Chốt tuyến; nhãn trạng thái và lý do Cần chốt lại; nhắc một lần khi chưa có địa chỉ công ty; màn 320 điểm chữ 1,5 lần không tràn
-- [ ] T019 [US1] Viết màn tuyến trong `apps/mobile/lib/features/assigned_orders/presentation/` theo bộ thiết kế đã duyệt, nối vào mục Theo ngày
-- [ ] T020 [P] [US1] Viết test widget trang quản lý `apps/admin/test/features/staff/presentation/screens/staff_route_test.dart`: nút Xem tuyến trên dòng nhân viên, chọn ngày, thấy thứ tự, trạng thái, cảnh báo
-- [ ] T021 [US1] Viết màn tuyến của nhân viên trong `apps/admin/lib/features/staff/presentation/`
+- [X] T014 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/maps_links_test.dart`: chặng đầu từ công ty, chặng sau từ đơn trước, thiếu công ty thì bỏ điểm đi, địa chỉ có quận/huyện và thành phố, mã hóa ký tự tiếng Việt và dấu `|`, chia cả tuyến thành phần tối đa 8 điểm dừng nối tiếp nhau
+- [X] T015 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/maps_links.dart`
+- [X] T016 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/route_repository_test.dart`: tải tuyến, lưu bản sao, mất mạng trả bản sao, chốt gửi đúng thứ tự, 409 thì tải lại, mất mạng khi chốt báo cần mạng
+- [X] T017 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/route_repository.dart`
+- [X] T018 [P] [US1] Viết test widget `apps/mobile/test/features/assigned_orders/presentation/screens/route_view_test.dart`: mục Theo ngày hiện tuyến đánh số, dòng chặng ghi điểm đi, nút Chỉ đường mở đúng đường link, Xem cả tuyến; kéo hoặc bấm Lên, Xuống đổi thứ tự và cập nhật chặng; Chốt tuyến; nhãn trạng thái và lý do Cần chốt lại; nhắc một lần khi chưa có địa chỉ công ty; màn 320 điểm chữ 1,5 lần không tràn
+- [X] T019 [US1] Viết màn tuyến trong `apps/mobile/lib/features/assigned_orders/presentation/` theo bộ thiết kế đã duyệt, nối vào mục Theo ngày
+- [X] T020 [P] [US1] Viết test widget trang quản lý `apps/admin/test/features/staff/presentation/screens/staff_route_test.dart`: nút Xem tuyến trên dòng nhân viên, chọn ngày, thấy thứ tự, trạng thái, cảnh báo
+- [X] T021 [US1] Viết màn tuyến của nhân viên trong `apps/admin/lib/features/staff/presentation/`
 
 ## Phase 5: User Story 3 - Cảnh báo sát giờ (P2)
 
 **Independent Test**: Hai đơn 9:00 và 9:40, ngưỡng 60: có cảnh báo và Từ chối với lý do gợi ý.
 
-- [ ] T022 [P] [US3] Viết test widget bổ sung `route_view_test.dart`: cảnh báo Sát giờ, Sai thứ tự giờ, Cùng địa chỉ trên dòng chặng; bấm Từ chối trên cảnh báo mở hộp từ chối có lý do gợi ý "Sát giờ đơn <mã>", sửa được
-- [ ] T023 [US3] Viết dòng chặng có cảnh báo và nối luồng từ chối có lý do gợi ý trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/`
+- [X] T022 [P] [US3] Viết test widget bổ sung `route_view_test.dart`: cảnh báo Sát giờ, Sai thứ tự giờ, Cùng địa chỉ trên dòng chặng; bấm Từ chối trên cảnh báo mở hộp từ chối có lý do gợi ý "Sát giờ đơn <mã>", sửa được
+- [X] T023 [US3] Viết dòng chặng có cảnh báo và nối luồng từ chối có lý do gợi ý trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/`
 
 ## Phase 6: Polish
 
