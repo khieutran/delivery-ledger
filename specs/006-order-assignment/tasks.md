@@ -97,7 +97,7 @@ Bổ sung ngày 2026-11-09 theo luồng nghiệp vụ chủ dự án chốt: qu�
 - [x] T041 Rà phần của Codex: đúng hợp đồng API, đúng chuẩn cấu trúc, không file quá 500 dòng; chạy `flutter test` app nhân viên
 - [x] T042 `make check` đạt; build web, khởi động lại server 8090
 - [x] T043 Chạy `quickstart.md` từ bước 1 tới 10 (thêm bước từ chối đơn) trên Chrome và máy ảo Android (khởi động lạnh, kiểm tra `mCurrentFocus` trước mỗi lần chạm), đo thời gian thông báo tới máy, chụp ảnh vào `specs/006-order-assignment/screens/`
-- [ ] T044 Ghi `specs/006-order-assignment/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
+- [x] T044 Ghi `specs/006-order-assignment/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
 
 ## Dependencies
 

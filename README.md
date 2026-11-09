@@ -1,6 +1,6 @@
 # Sổ Giao Hàng
 
-Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Phase này có kiểm tra kết nối và dữ liệu người dùng giả; chưa có đăng nhập.
+Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn và thông báo đẩy.
 
 ## Công cụ cần có
 
@@ -94,3 +94,16 @@ Cấu trúc thư mục và cách đặt tên theo [docs/structure-standard.md](d
 ## Nhập đơn từ Excel
 
 Trang quản lý, mục Đơn hàng, nút Nhập Excel. File theo mẫu `specs/005-order-intake/don-hang-mau.xlsx`, tối đa 500 dòng. Sau khi thêm plugin cho web, build sạch bằng cách xóa `apps/admin/.dart_tool/flutter_build`.
+
+## Chia đơn và thông báo đẩy
+
+Quản lý chia đơn từ thanh "Đã chọn N đơn" trên mục Đơn hàng. Nhân viên thấy đơn ở mục Chờ liên hệ và Theo ngày của app, gọi khách, ghi kết quả (ghi được cả khi mất mạng) hoặc từ chối kèm lý do; đơn bị từ chối hiện dấu "Bị trả về" trên trang quản lý.
+
+Thông báo đẩy dùng Firebase Cloud Messaging. Hai file cấu hình chỉ nằm trên máy, không có trong git:
+
+| File | Đặt ở | Lấy từ |
+|---|---|---|
+| Khóa service account | `backend/secrets/firebase-service-account.json` | Firebase console → Project settings → Service accounts → Generate new private key |
+| Cấu hình app Android | `apps/mobile/android/app/google-services.json` | Firebase console → app Android `com.tvkhieu98.sogiaohang` |
+
+Không có khóa thì backend tự dùng bộ gửi giả (`PUSH_DRIVER=fake`), chỉ ghi lại thông báo vào bảng `notifications`; không có `google-services.json` thì app vẫn build và chạy, chỉ không nhận thông báo. Chi tiết kiểm chứng ở `specs/006-order-assignment/verification.md`.
