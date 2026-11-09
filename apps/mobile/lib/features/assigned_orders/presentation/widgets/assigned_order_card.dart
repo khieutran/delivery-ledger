@@ -71,16 +71,20 @@ class AssignedOrderCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                [
-                  order.code,
-                  order.packageName,
-                  if (showDate) '${formatDate(order.ceremonyDate)} · ${LunarDate.fromSolar(order.ceremonyDate).label}',
-                ].where((part) => part.isNotEmpty).join(' · '),
+                [order.code, order.packageName].where((part) => part.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 12),
+              if (showDate) ...[
+                _Line(
+                  icon: Icons.event_outlined,
+                  text: '${formatDate(order.ceremonyDate)} · ${LunarDate.fromSolar(order.ceremonyDate).label}',
+                  color: color,
+                ),
+                const SizedBox(height: 6),
+              ],
               _Line(icon: Icons.place_outlined, text: place, color: color, maxLines: 2),
               if (order.ceremonyTime.isNotEmpty) ...[
                 const SizedBox(height: 6),

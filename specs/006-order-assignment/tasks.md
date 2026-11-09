@@ -83,20 +83,20 @@ Bổ sung ngày 2026-11-09 theo luồng nghiệp vụ chủ dự án chốt: qu�
 
 **Independent Test**: Nhân viên từ chối một đơn với lý do; đơn biến khỏi app, trang quản lý thấy dấu "Bị trả về" kèm lý do, lọc được và chia lại được.
 
-- [ ] T045 [US6] Viết test schema bổ sung `backend/test/assignment-schema.e2e-spec.ts`: enum `REJECTED`, CHECK `returned_by_id` chỉ có khi `NEW`; thêm cột và migration `backend/prisma/migrations/<timestamp>_order_reject/`
-- [ ] T046 [US6] Viết test e2e `backend/test/courier-reject.e2e-spec.ts`: từ chối đơn Đã chia và Đã liên hệ; lý do thiếu, dưới 3 hoặc quá 500 ký tự 400; đơn của người khác 404; đơn đã hủy 409; đơn về `NEW`, bỏ người giữ, đặt lại số lần chưa gọi được, có `returned` và lịch sử `REJECTED`; chia lại hoặc hủy thì xóa `returned`; `GET /orders?returned=true`; bảng quyền thêm route
-- [ ] T047 [US6] Viết route `POST /me/orders/:id/reject` trong `backend/src/courier-orders/`, thêm `returned` vào `orders.service.ts` và `dto/order-response.dto.ts`, lọc `returned` trong `dto/order-query.dto.ts`, xóa `returned_*` khi chia và hủy trong `assignment.service.ts`, `orders.service.ts`
-- [ ] T048 [P] [US6] Viết test widget trang quản lý: dấu "Bị trả về" có lý do và người trả trên bảng đơn, bộ lọc "Bị trả về", lịch sử ghi "từ chối" trong `apps/admin/test/features/orders/presentation/`
-- [ ] T049 [US6] Sửa `apps/admin/lib/features/orders/` (model, bảng, bộ lọc, lịch sử) theo T048
-- [ ] T050 [P] [US6] Viết test app nhân viên: hộp Từ chối bắt buộc lý do 3–500 ký tự; gửi xong đơn biến khỏi danh sách; mất mạng thì báo cần có mạng và không đổi gì; 404 hoặc 409 thì bỏ đơn; màn Giao Hàng có hai mục Chờ liên hệ và Theo ngày, Chờ liên hệ sắp sát ngày nhất lên đầu, có nút Gọi và Từ chối trên thẻ, Theo ngày mặc định ngày mai; trong `apps/mobile/test/features/assigned_orders/`
-- [ ] T051 [US6] Viết `apps/mobile/lib/features/assigned_orders/` phần từ chối (repository, hộp lý do) và bố trí lại màn Giao Hàng theo FR-023, giữ đúng bộ thiết kế đã duyệt ở `specs/004-courier-screens/screens/`
-- [ ] T052 Đối chiếu từng màn app nhân viên với ảnh thiết kế đã duyệt, ghi các khác biệt có chủ đích (phần tạm ẩn theo FR-018) vào `verification.md`
+- [x] T045 [US6] Viết test schema bổ sung `backend/test/assignment-schema.e2e-spec.ts`: enum `REJECTED`, CHECK `returned_by_id` chỉ có khi `NEW`; thêm cột và migration `backend/prisma/migrations/<timestamp>_order_reject/`
+- [x] T046 [US6] Viết test e2e `backend/test/courier-reject.e2e-spec.ts`: từ chối đơn Đã chia và Đã liên hệ; lý do thiếu, dưới 3 hoặc quá 500 ký tự 400; đơn của người khác 404; đơn đã hủy 409; đơn về `NEW`, bỏ người giữ, đặt lại số lần chưa gọi được, có `returned` và lịch sử `REJECTED`; chia lại hoặc hủy thì xóa `returned`; `GET /orders?returned=true`; bảng quyền thêm route
+- [x] T047 [US6] Viết route `POST /me/orders/:id/reject` trong `backend/src/courier-orders/`, thêm `returned` vào `orders.service.ts` và `dto/order-response.dto.ts`, lọc `returned` trong `dto/order-query.dto.ts`, xóa `returned_*` khi chia và hủy trong `assignment.service.ts`, `orders.service.ts`
+- [x] T048 [P] [US6] Viết test widget trang quản lý: dấu "Bị trả về" có lý do và người trả trên bảng đơn, bộ lọc "Bị trả về", lịch sử ghi "từ chối" trong `apps/admin/test/features/orders/presentation/`
+- [x] T049 [US6] Sửa `apps/admin/lib/features/orders/` (model, bảng, bộ lọc, lịch sử) theo T048
+- [x] T050 [P] [US6] Viết test app nhân viên: hộp Từ chối bắt buộc lý do 3–500 ký tự; gửi xong đơn biến khỏi danh sách; mất mạng thì báo cần có mạng và không đổi gì; 404 hoặc 409 thì bỏ đơn; màn Giao Hàng có hai mục Chờ liên hệ và Theo ngày, Chờ liên hệ sắp sát ngày nhất lên đầu, có nút Gọi và Từ chối trên thẻ, Theo ngày mặc định ngày mai; trong `apps/mobile/test/features/assigned_orders/`
+- [x] T051 [US6] Viết `apps/mobile/lib/features/assigned_orders/` phần từ chối (repository, hộp lý do) và bố trí lại màn Giao Hàng theo FR-023, giữ đúng bộ thiết kế đã duyệt ở `specs/004-courier-screens/screens/`
+- [x] T052 Đối chiếu từng màn app nhân viên với ảnh thiết kế đã duyệt, ghi các khác biệt có chủ đích (phần tạm ẩn theo FR-018) vào `verification.md`
 
 ## Phase 8: Polish
 
 - [x] T041 Rà phần của Codex: đúng hợp đồng API, đúng chuẩn cấu trúc, không file quá 500 dòng; chạy `flutter test` app nhân viên
-- [ ] T042 `make check` đạt; build web, khởi động lại server 8090
-- [ ] T043 Chạy `quickstart.md` từ bước 1 tới 10 (thêm bước từ chối đơn) trên Chrome và máy ảo Android (khởi động lạnh, kiểm tra `mCurrentFocus` trước mỗi lần chạm), đo thời gian thông báo tới máy, chụp ảnh vào `specs/006-order-assignment/screens/`
+- [x] T042 `make check` đạt; build web, khởi động lại server 8090
+- [x] T043 Chạy `quickstart.md` từ bước 1 tới 10 (thêm bước từ chối đơn) trên Chrome và máy ảo Android (khởi động lạnh, kiểm tra `mCurrentFocus` trước mỗi lần chạm), đo thời gian thông báo tới máy, chụp ảnh vào `specs/006-order-assignment/screens/`
 - [ ] T044 Ghi `specs/006-order-assignment/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
 
 ## Dependencies
