@@ -2,13 +2,7 @@ import type { Order, OrderEvent, OrderItem, Run, RunPhoto } from '../../generate
 import { orderCode } from '../../orders/dto/order-response.dto';
 import { toRun } from '../../runs/dto/run.dto';
 
-/** Lượt chạy chưa hủy gần nhất của đơn, để gắn vào đơn trả ra API. */
-export const LIVE_RUN = {
-  where: { cancelledAt: null },
-  include: { photo: true },
-  orderBy: { startedAt: 'desc' },
-  take: 1,
-} as const;
+export { LIVE_RUN } from '../../runs/dto/run.dto';
 
 export function toContact(event: OrderEvent) {
   return {

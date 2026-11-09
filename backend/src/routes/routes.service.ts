@@ -3,6 +3,7 @@ import { ApiError } from '../common/api-error';
 import { LIVE_RUN, toCourierOrder } from '../courier-orders/dto/courier-order.dto';
 import type { Prisma } from '../generated/prisma/client';
 import { orderCode } from '../orders/dto/order-response.dto';
+import { lateOf } from '../orders/late';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Tuyến gồm đơn nhân viên đã đồng ý: đã liên hệ, đang tới, đã tới. */
@@ -42,6 +43,7 @@ export class RoutesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async forCourier(courierId: string, day: string) {
+    const now = new Date();
     const [settings, stops, saved] = await Promise.all([
       this.prisma.companySettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} }),
       this.prisma.order.findMany({
@@ -77,10 +79,14 @@ export class RoutesService {
       day,
       company: { name: settings.name, address: settings.address },
       nearMinutes: settings.nearMinutes,
+      lateMinutes: settings.lateMinutes,
       status: !saved ? 'UNCONFIRMED' : reasons.length ? 'NEEDS_RECONFIRM' : 'CONFIRMED',
       confirmedAt: saved?.confirmedAt.toISOString() ?? null,
       reasons,
-      stops: ordered.map(toCourierOrder),
+      stops: ordered.map((stop) => ({
+        ...toCourierOrder(stop),
+        ...lateOf(stop, stop.runs[0]?.arrivedAt, settings.lateMinutes, now),
+      })),
     };
   }
 

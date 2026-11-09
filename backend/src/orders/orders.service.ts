@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
 import { asObject, UUID } from '../common/input';
-import type { Prisma } from '../generated/prisma/client';
+import type { Prisma, Run, RunPhoto } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { type OrderInput, parseOrderInput } from './dto/order-input.dto';
 import type { OrderQuery } from './dto/order-query.dto';
@@ -10,7 +10,9 @@ import { numberFromCode, orderCode, PERSON, toOrderDetail, toOrderSummary } from
 import { orderCancelled, orderChanged } from '../notifications/messages';
 import { NotificationsService } from '../notifications/notifications.service';
 import { recordEvents } from './order-events';
+import { LIVE_RUN, toRun } from '../runs/dto/run.dto';
 import { RunsService } from '../runs/runs.service';
+import { lateOf, lateSql } from './late';
 
 /** Đơn đang trong tay nhân viên: thay đổi hay hủy thì phải báo cho người đó. */
 const HELD: readonly string[] = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'];
@@ -19,17 +21,28 @@ export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm t
 const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy, không sửa được');
 
 /** Đọc đơn kèm người giữ. */
-const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON } satisfies Prisma.OrderInclude;
+const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON, runs: LIVE_RUN } satisfies Prisma.OrderInclude;
 /** Đọc đủ một đơn: hàng hóa, người giữ, lịch sử mới nhất trước. */
 const DETAIL = {
   items: true,
   assignee: PERSON,
   returnedBy: PERSON,
+  runs: LIVE_RUN,
   events: {
     include: { actor: PERSON, fromAssignee: PERSON, toAssignee: PERSON },
     orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
   },
 } satisfies Prisma.OrderInclude;
+
+/** Lượt chạy và trạng thái trễ gắn vào đơn quản lý xem (Phase 5). */
+function tracking(
+  order: { status: string; ceremonyDate: Date; ceremonyTime: string | null; runs: (Run & { photo: RunPhoto | null })[] },
+  lateMinutes: number,
+  now: Date,
+) {
+  const run = order.runs[0] ?? null;
+  return { run: run ? toRun(run) : null, ...lateOf(order, run?.arrivedAt, lateMinutes, now) };
+}
 
 function day(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
@@ -77,9 +90,21 @@ export class OrdersService {
     return byDate;
   }
 
+  /** Ngưỡng cảnh báo trễ hiện tại (phút trước giờ hẹn). */
+  private async lateMinutes(): Promise<number> {
+    const settings = await this.prisma.companySettings.findUnique({ where: { id: 1 }, select: { lateMinutes: true } });
+    return settings?.lateMinutes ?? 30;
+  }
+
   async list(query: OrderQuery) {
-    const base = this.baseWhere(query);
+    const lateMinutes = await this.lateMinutes();
+    let base = this.baseWhere(query);
+    if (query.late) {
+      const late = await this.prisma.$queryRaw<{ id: string }[]>`SELECT id FROM orders WHERE ${lateSql(lateMinutes)}`;
+      base = { ...base, id: { in: late.map((row) => row.id) } };
+    }
     const where = query.districts.length ? { ...base, district: { in: query.districts } } : base;
+    const now = new Date();
     const [orders, counts] = await Promise.all([
       this.prisma.order.findMany({ where, orderBy: this.orderBy(query), include: WITH_ASSIGNEE }),
       this.prisma.order.groupBy({
@@ -89,7 +114,7 @@ export class OrdersService {
       }),
     ]);
     return {
-      items: orders.map(toOrderSummary),
+      items: orders.map((order) => ({ ...toOrderSummary(order), ...tracking(order, lateMinutes, now) })),
       total: orders.length,
       districtCounts: Object.fromEntries(counts.map((row) => [row.district, row._count._all])),
     };
@@ -99,7 +124,7 @@ export class OrdersService {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({ where: { id }, include: DETAIL });
     if (!order) throw orderNotFound();
-    return toOrderDetail(order);
+    return { ...toOrderDetail(order), ...tracking(order, await this.lateMinutes(), new Date()) };
   }
 
   async create(input: OrderInput, createdById: string) {

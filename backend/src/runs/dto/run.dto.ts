@@ -150,6 +150,14 @@ export function parseManagerKmEdit(body: unknown): { editedMeters: number; reaso
   return { editedMeters, reason: text };
 }
 
+/** Lượt chạy chưa hủy gần nhất của đơn, để gắn vào đơn trả ra API. */
+export const LIVE_RUN = {
+  where: { cancelledAt: null },
+  include: { photo: true },
+  orderBy: { startedAt: 'desc' },
+  take: 1,
+} as const;
+
 /** Lượt chạy trả ra API; km tính bằng mét. */
 export function toRun(run: Run & { photo: RunPhoto | null }) {
   return {
