@@ -26,8 +26,9 @@ class OrderHistory extends StatelessWidget {
     };
   }
 
+  /// Giờ nghiệp vụ là giờ Việt Nam (UTC+7), không theo múi giờ của máy đang mở trang.
   static String _when(DateTime time) {
-    final local = time.toLocal();
+    final local = time.toUtc().add(const Duration(hours: 7));
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
     return '${formatDay(local)} $hour:$minute';
