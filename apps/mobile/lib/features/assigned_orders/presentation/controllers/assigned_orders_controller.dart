@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/courier_orders_repository.dart';
+import '../../data/route_origins.dart';
 import '../../data/route_repository.dart';
 
 class AssignedOrdersController extends ChangeNotifier {
@@ -34,6 +35,85 @@ class AssignedOrdersController extends ChangeNotifier {
   List<String> rejectedOrders = [];
   DateTime? _lastDate;
 
+  /// Tuyến đã tải theo ngày (`yyyy-mm-dd`), để biết đơn cuối khi chỉ đường cho thẻ chờ.
+  final Map<String, CourierRoute> _routes = {};
+
+  /// Đơn nhân viên vừa bấm Đã liên hệ trên máy, theo thứ tự bấm, chưa thấy trong tuyến của máy chủ.
+  final List<String> _agreed = [];
+
+  /// Số vừa gọi cho từng đơn, dùng khi bấm Đã liên hệ.
+  final Map<String, String> _lastDialed = {};
+
+  bool isAgreed(String id) => _agreed.contains(id);
+
+  void noteDialed(String id, String phone) => _lastDialed[id] = phone;
+
+  /// Đơn đã lên tuyến của [day]: theo tuyến máy chủ, rồi tới đơn vừa đồng ý trên máy.
+  List<CourierOrder> routeStopsFor(DateTime day) {
+    final server = _routes[_dayKey(day)]?.stops ?? const <CourierOrder>[];
+    return [...server, ...unsyncedStopsFor(day)];
+  }
+
+  /// Đơn vừa đồng ý trên máy mà tuyến máy chủ chưa có.
+  List<CourierOrder> unsyncedStopsFor(DateTime day) {
+    final server = {for (final stop in _routes[_dayKey(day)]?.stops ?? const <CourierOrder>[]) stop.id};
+    final byId = {for (final order in orders) order.id: order};
+    return [
+      for (final id in _agreed)
+        if (!server.contains(id) && byId[id] != null && _dayKey(byId[id]!.ceremonyDate) == _dayKey(day)) byId[id]!,
+    ];
+  }
+
+  /// Điểm đi khi chỉ đường cho một thẻ chờ.
+  LegOrigin originFor(CourierOrder order) {
+    final company = _routes.values.isEmpty ? null : _routes.values.first;
+    return originForPending(
+      routeStops: routeStopsFor(order.ceremonyDate),
+      companyName: company?.companyName ?? '',
+      companyAddress: company?.companyAddress ?? '',
+    );
+  }
+
+  /// Đánh dấu đơn đã đồng ý (đã ghi Đã gọi được qua hàng chờ), đưa vào cuối tuyến trên máy.
+  void markAgreed(CourierOrder order) {
+    if (!_agreed.contains(order.id)) _agreed.add(order.id);
+    notifyListeners();
+  }
+
+  /// Nhân viên bấm Đã liên hệ: ghi Đã gọi được qua hàng chờ (mất mạng vẫn ghi) và đưa đơn lên cuối tuyến.
+  /// Trả false khi máy chủ báo đơn không còn của mình.
+  Future<bool> agree(CourierOrder order) async {
+    markAgreed(order);
+    final phone = _lastDialed[order.id] ?? (order.phones.isEmpty ? 'không có số' : order.phones.first);
+    final rejected = await queue?.record(orderId: order.id, result: 'REACHED', phone: phone) ?? const <String>[];
+    if (rejected.contains(order.id)) {
+      _agreed.remove(order.id);
+      orders = orders.where((item) => item.id != order.id).toList();
+      notifyListeners();
+      return false;
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Tải tuyến của những ngày có đơn đang giữ; lỗi mạng thì giữ bản đã có.
+  Future<void> _loadRoutes() async {
+    final days = {for (final order in orders) _dayKey(order.ceremonyDate): order.ceremonyDate};
+    for (final entry in days.entries) {
+      try {
+        _routes[entry.key] = await routes.load(entry.value);
+      } catch (_) {
+        // Không có mạng và chưa có bản sao: thẻ chờ đi từ đơn vừa đồng ý hoặc công ty đã biết.
+      }
+    }
+    final onServer = {for (final route in _routes.values) ...route.stops.map((stop) => stop.id)};
+    final held = {for (final order in orders) order.id};
+    _agreed.removeWhere((id) => onServer.contains(id) || !held.contains(id));
+  }
+
+  static String _dayKey(DateTime day) =>
+      '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+
   Future<void> clear() async {
     await repository.clear();
     orders = [];
@@ -42,6 +122,9 @@ class AssignedOrdersController extends ChangeNotifier {
     error = null;
     rejectedOrders = [];
     _lastDate = null;
+    _routes.clear();
+    _agreed.clear();
+    _lastDialed.clear();
     notifyListeners();
   }
 
@@ -61,6 +144,7 @@ class AssignedOrdersController extends ChangeNotifier {
           rejectedOrders = {...rejectedOrders, ...rejected}.toList();
         }
       }
+      await _loadRoutes();
     } catch (exception) {
       error = exception;
     } finally {

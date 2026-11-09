@@ -9,39 +9,26 @@ const _warningLabels = {
   LegWarning.sameAddress: 'Cùng địa chỉ',
 };
 
-/// Dòng chặng phía trên mỗi đơn: đi từ đâu, cách bao lâu, cảnh báo và nút Chỉ đường.
+/// Dòng chặng trong thẻ của mục Đơn lên tuyến: đi từ đâu, cách bao lâu, cảnh báo.
+/// Nằm trên nền thẻ đậm nên chữ trắng, cảnh báo là nhãn nền trắng chữ đỏ.
 class RouteLegRow extends StatelessWidget {
-  const RouteLegRow({
-    super.key,
-    required this.index,
-    required this.leg,
-    required this.companyName,
-    required this.onDirections,
-    this.onReject,
-  });
+  const RouteLegRow({super.key, required this.leg, required this.companyName, this.onReject});
 
-  final int index;
   final RouteLeg leg;
   final String companyName;
-  final VoidCallback onDirections;
 
   /// Có khi chặng Sát giờ: trả đơn này về quản lý với lý do gợi ý.
   final VoidCallback? onReject;
 
   @override
   Widget build(BuildContext context) {
-    final label = legLabel(leg, companyName: companyName);
     final warning = leg.warning;
     final serious = warning == LegWarning.near || warning == LegWarning.outOfOrder;
-    final color = serious ? AppPalette.errorText : AppPalette.noticeText;
     return Container(
       key: Key('route-leg-${leg.to.id}'),
-      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: warning == null ? AppPalette.surface : (serious ? AppPalette.errorSurface : AppPalette.noticeSurface),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CourierColors.line),
-      ),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(10)),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
@@ -50,43 +37,54 @@ class RouteLegRow extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.route_outlined, size: 18, color: AppPalette.muted),
-              const SizedBox(width: 6),
+              const Icon(Icons.subdirectory_arrow_right, size: 18, color: Colors.white),
+              const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  label,
-                  style: const TextStyle(color: AppPalette.ink, fontSize: 15),
+                  legLabel(leg, companyName: companyName),
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
                 ),
               ),
             ],
           ),
           if (warning != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(serious ? Icons.warning_amber_rounded : Icons.info_outline, size: 18, color: color),
-                const SizedBox(width: 4),
-                Text(
-                  _warningLabels[warning]!,
-                  key: Key('route-warning-${leg.to.id}'),
-                  style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: AppPalette.surface, borderRadius: BorderRadius.circular(8)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    serious ? Icons.warning_amber_rounded : Icons.info_outline,
+                    size: 16,
+                    color: serious ? AppPalette.errorText : AppPalette.noticeText,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _warningLabels[warning]!,
+                    key: Key('route-warning-${leg.to.id}'),
+                    style: TextStyle(
+                      color: serious ? AppPalette.errorText : AppPalette.noticeText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           if (onReject != null)
-            TextButton(
+            OutlinedButton(
               key: Key('route-reject-${leg.to.id}'),
               onPressed: onReject,
-              style: TextButton.styleFrom(foregroundColor: CourierColors.end, minimumSize: const Size(44, 44)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: CourierColors.end,
+                backgroundColor: AppPalette.surface,
+                side: const BorderSide(color: CourierColors.end),
+                minimumSize: const Size(44, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
               child: const Text('Từ chối'),
             ),
-          TextButton.icon(
-            key: Key('route-directions-${leg.to.id}'),
-            onPressed: onDirections,
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-            icon: const Icon(Icons.directions_outlined, size: 20),
-            label: const Text('Chỉ đường'),
-          ),
         ],
       ),
     );

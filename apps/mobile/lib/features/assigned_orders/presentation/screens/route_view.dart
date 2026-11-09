@@ -14,7 +14,8 @@ import '../widgets/route_leg_row.dart';
 
 typedef MapsLauncher = Future<bool> Function(Uri uri);
 
-Future<bool> _openExternally(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+/// Mở Google Maps (app nếu có, không thì trình duyệt).
+Future<bool> openMaps(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
 /// Mục Theo ngày: tuyến trong ngày xếp theo giờ cúng, kéo hoặc bấm Lên, Xuống để đổi thứ tự rồi Chốt tuyến.
 /// Mỗi đơn có một dòng chặng ghi điểm đi và nút Chỉ đường.
@@ -28,6 +29,8 @@ class RouteView extends StatefulWidget {
     this.queue,
     this.revision,
     this.launch,
+    this.extraStops = const [],
+    this.onCall,
   });
 
   final RouteRepository repository;
@@ -43,6 +46,12 @@ class RouteView extends StatefulWidget {
 
   /// Chỉ truyền trong test; mặc định mở app Google Maps hoặc trình duyệt.
   final MapsLauncher? launch;
+
+  /// Đơn vừa bấm Đã liên hệ trên máy mà tuyến máy chủ chưa có; đứng cuối, chưa đổi thứ tự hay chốt được.
+  final List<CourierOrder> extraStops;
+
+  /// Gọi khách từ icon điện thoại trên thẻ.
+  final void Function(CourierOrder order)? onCall;
 
   @override
   State<RouteView> createState() => _RouteViewState();
@@ -124,7 +133,7 @@ class _RouteViewState extends State<RouteView> {
 
   Future<void> _launch(Uri uri) async {
     try {
-      if (await (widget.launch ?? _openExternally)(uri)) return;
+      if (await (widget.launch ?? openMaps)(uri)) return;
     } on Exception {
       // Rơi xuống báo lỗi bên dưới.
     }
@@ -133,8 +142,15 @@ class _RouteViewState extends State<RouteView> {
 
   String _address(CourierOrder order) => mapsAddress(order.address, order.district);
 
+  /// Tuyến đang hiện: thứ tự của máy chủ rồi tới đơn vừa đồng ý chưa đồng bộ.
+  List<CourierOrder> get _all => [
+    ..._stops,
+    for (final extra in widget.extraStops)
+      if (!_stops.any((stop) => stop.id == extra.id)) extra,
+  ];
+
   List<RouteLeg> get _legs => routeLegs([
-    for (final stop in _stops)
+    for (final stop in _all)
       RouteStop(
         id: stop.id,
         code: stop.code,
@@ -145,7 +161,7 @@ class _RouteViewState extends State<RouteView> {
 
   Future<void> _wholeRoute() async {
     final company = _route!.companyAddress.trim();
-    final points = [if (company.isNotEmpty) company, for (final stop in _stops) _address(stop)];
+    final points = [if (company.isNotEmpty) company, for (final stop in _all) _address(stop)];
     final parts = wholeRouteUris(points);
     if (parts == null) return _launch(legUri(destination: points.single));
     if (parts.length == 1) return _launch(parts.single);
@@ -177,7 +193,7 @@ class _RouteViewState extends State<RouteView> {
   /// Phần thứ [index] đi từ đâu tới đơn nào, đánh số theo tuyến.
   String _partLabel(int index, bool fromCompany) {
     final step = defaultMaxWaypoints + 1;
-    final lastPoint = _stops.length - (fromCompany ? 0 : 1);
+    final lastPoint = _all.length - (fromCompany ? 0 : 1);
     final start = index * step;
     final end = (start + step).clamp(0, lastPoint);
     int stopNumber(int point) => fromCompany ? point : point + 1;
@@ -203,7 +219,12 @@ class _RouteViewState extends State<RouteView> {
             style: brandSerif(fontSize: 24, color: AppPalette.ink),
           ),
         ),
-        if (_stops.isNotEmpty) _StatusPanel(route: route, dirty: _dirty),
+        if (_all.isNotEmpty) _StatusPanel(route: route, dirty: _dirty),
+        if (widget.extraStops.isNotEmpty)
+          const _Hint(
+            icon: Icons.cloud_off_outlined,
+            text: 'Có đơn vừa nhận chưa đồng bộ. Chốt tuyến sau khi đồng bộ xong.',
+          ),
         if (route.isCached)
           _Hint(
             icon: Icons.cloud_off_outlined,
@@ -213,7 +234,7 @@ class _RouteViewState extends State<RouteView> {
           ),
         if (_error != null && !route.isCached)
           const _Hint(icon: Icons.cloud_off_outlined, text: 'Không tải lại được tuyến, đang xem bản trước.'),
-        if (_stops.isNotEmpty && route.companyAddress.trim().isEmpty)
+        if (_all.isNotEmpty && route.companyAddress.trim().isEmpty)
           const _Hint(
             key: Key('route-no-company'),
             icon: Icons.info_outline,
@@ -227,7 +248,7 @@ class _RouteViewState extends State<RouteView> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: _stops.isEmpty
+            child: _all.isEmpty
                 ? ListView(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                     children: [
@@ -236,8 +257,8 @@ class _RouteViewState extends State<RouteView> {
                         height: MediaQuery.sizeOf(context).height * .4,
                         child: StateView.empty(
                           icon: Icons.event_available_outlined,
-                          title: 'Không có đơn ngày này',
-                          message: 'Chọn ngày khác ở góc trên.',
+                          title: 'Chưa có đơn lên tuyến ngày này',
+                          message: 'Bấm Đã liên hệ ở mục Chờ liên hệ để đưa đơn lên tuyến.',
                           actionLabel: 'Thử lại',
                           onAction: _load,
                         ),
@@ -252,72 +273,70 @@ class _RouteViewState extends State<RouteView> {
                     itemCount: _stops.length,
                     onReorder: (from, to) => _move(from, to > from ? to - 1 : to),
                     itemBuilder: (context, index) => _stopTile(index, legs[index], route),
+                    footer: Column(
+                      children: [
+                        for (var index = _stops.length; index < _all.length; index++)
+                          _stopTile(index, legs[index], route, movable: false),
+                      ],
+                    ),
                   ),
           ),
         ),
-        if (_stops.isNotEmpty) _actions(route),
+        if (_all.isNotEmpty) _actions(route),
       ],
     );
   }
 
-  Widget _stopTile(int index, RouteLeg leg, CourierRoute route) {
-    final order = _stops[index];
-    final from = leg.from == null ? null : _stops.firstWhere((stop) => stop.id == leg.from!.id);
+  Widget _stopTile(int index, RouteLeg leg, CourierRoute route, {bool movable = true}) {
+    final all = _all;
+    final order = all[index];
+    final from = leg.from == null ? null : all.firstWhere((stop) => stop.id == leg.from!.id);
     final origin = from == null ? route.companyAddress : _address(from);
+    final unsynced = !movable || (widget.queue?.hasPending(order.id) ?? false);
     return Padding(
       key: ValueKey(order.id),
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Number(value: index + 1),
-              const SizedBox(width: 8),
-              Expanded(
-                child: RouteLegRow(
-                  index: index,
-                  leg: leg,
-                  companyName: route.companyName,
-                  onDirections: () => _launch(legUri(origin: origin, destination: _address(order))),
-                  onReject: leg.warning == LegWarning.near && from != null ? () => _rejectNear(order, from) : null,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          AssignedOrderCard(
-            order: order,
-            pending: widget.queue?.hasPending(order.id) ?? false,
-            pendingContacts: widget.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
-            onTap: () => widget.onOpen(order),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              IconButton(
-                key: Key('route-up-${order.id}'),
-                tooltip: 'Lên trên',
-                onPressed: index == 0 ? null : () => _move(index, index - 1),
-                icon: const Icon(Icons.keyboard_arrow_up),
-              ),
-              IconButton(
-                key: Key('route-down-${order.id}'),
-                tooltip: 'Xuống dưới',
-                onPressed: index == _stops.length - 1 ? null : () => _move(index, index + 1),
-                icon: const Icon(Icons.keyboard_arrow_down),
-              ),
-              ReorderableDragStartListener(
-                index: index,
-                child: const Tooltip(
-                  message: 'Giữ và kéo để đổi thứ tự',
-                  child: SizedBox(width: 48, height: 48, child: Icon(Icons.drag_indicator, color: AppPalette.muted)),
-                ),
-              ),
-            ],
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AssignedOrderCard(
+        order: order,
+        number: index + 1,
+        pending: unsynced,
+        onTap: () => widget.onOpen(order),
+        onCall: widget.onCall == null ? null : () => widget.onCall!(order),
+        directionsKey: Key('route-directions-${order.id}'),
+        onDirections: () => _launch(legUri(origin: origin, destination: _address(order))),
+        leg: RouteLegRow(
+          leg: leg,
+          companyName: route.companyName,
+          onReject: leg.warning == LegWarning.near && from != null ? () => _rejectNear(order, from) : null,
+        ),
+        footer: movable
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  _ToolButton(
+                    key: Key('route-up-${order.id}'),
+                    tooltip: 'Lên trên',
+                    icon: Icons.keyboard_arrow_up,
+                    onPressed: index == 0 ? null : () => _move(index, index - 1),
+                  ),
+                  const SizedBox(width: 6),
+                  _ToolButton(
+                    key: Key('route-down-${order.id}'),
+                    tooltip: 'Xuống dưới',
+                    icon: Icons.keyboard_arrow_down,
+                    onPressed: index == _stops.length - 1 ? null : () => _move(index, index + 1),
+                  ),
+                  const SizedBox(width: 6),
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: const Tooltip(
+                      message: 'Giữ và kéo để đổi thứ tự',
+                      child: SizedBox(width: 44, height: 44, child: Icon(Icons.drag_indicator, color: Colors.white)),
+                    ),
+                  ),
+                ],
+              )
+            : null,
       ),
     );
   }
@@ -328,7 +347,8 @@ class _RouteViewState extends State<RouteView> {
   }
 
   Widget _actions(CourierRoute route) {
-    final canConfirm = !_confirming && (_dirty || route.status != RouteStatus.confirmed);
+    final canConfirm =
+        !_confirming && widget.extraStops.isEmpty && (_dirty || route.status != RouteStatus.confirmed);
     return SafeArea(
       top: false,
       child: Container(
@@ -443,24 +463,27 @@ class _Hint extends StatelessWidget {
   }
 }
 
-/// Số thứ tự của đơn trong tuyến.
-class _Number extends StatelessWidget {
-  const _Number({required this.value});
+/// Nút nhỏ Lên, Xuống trên nền thẻ đậm.
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({super.key, required this.tooltip, required this.icon, required this.onPressed});
 
-  final int value;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 32,
-      height: 32,
-      margin: const EdgeInsets.only(top: 8),
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(color: AppPalette.primary, shape: BoxShape.circle),
-      child: Text(
-        '$value',
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white.withValues(alpha: .2),
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: Colors.white.withValues(alpha: .08),
+        disabledForegroundColor: Colors.white.withValues(alpha: .4),
+        fixedSize: const Size(44, 44),
       ),
+      icon: Icon(icon),
     );
   }
 }
