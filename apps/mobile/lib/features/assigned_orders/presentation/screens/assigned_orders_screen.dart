@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import '../../../../shared/formatters.dart';
 import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../controllers/assigned_orders_controller.dart';
@@ -9,6 +8,7 @@ import '../widgets/assigned_order_card.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
 import 'assigned_order_detail_screen.dart';
+import 'route_view.dart';
 
 /// Hai cách xem: đơn còn phải gọi khách, và toàn bộ đơn của một ngày.
 enum _Section { pending, day }
@@ -104,8 +104,6 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     return aTime.compareTo(bTime);
   }
 
-  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -192,43 +190,43 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               icon: Icons.info_outline,
               text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
             ),
-          Expanded(child: _body(_section == _Section.pending ? waiting : _dayOrders(orders))),
+          Expanded(child: _section == _Section.pending ? _body(waiting) : _route()),
         ],
       ),
     );
   }
 
-  List<CourierOrder> _dayOrders(List<CourierOrder> orders) =>
-      orders.where((order) => _sameDay(order.ceremonyDate, _day)).toList();
+  /// Mục Theo ngày là tuyến của ngày đang xem; tải lại mỗi lần danh sách đơn được tải lại.
+  Widget _route() => RouteView(
+    key: ValueKey(_day),
+    repository: _state.routes,
+    day: _day,
+    queue: _state.queue,
+    revision: _state.fetchedAt,
+    onOpen: _open,
+    onReject: (order, reason) => rejectOrder(context, controller: _state, order: order, initialReason: reason),
+  );
 
+  /// Mục Chờ liên hệ: đơn còn phải gọi khách của mọi ngày.
   Widget _body(List<CourierOrder> shown) {
     if (_state.loading && _state.orders.isEmpty) return const StateView.loading();
     if (_state.error != null && _state.orders.isEmpty) {
       return StateView.error(message: 'Không tải được đơn. Kiểm tra kết nối rồi thử lại.', onRetry: _state.refresh);
     }
-    final pending = _section == _Section.pending;
     return RefreshIndicator(
-      onRefresh: () => _state.refresh(date: pending ? null : _day),
+      onRefresh: _state.refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
-          if (!pending)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
-              child: Text(
-                '${formatDate(_day)} · ${LunarDate.fromSolar(_day).label}',
-                style: brandSerif(fontSize: 24, color: AppPalette.ink),
-              ),
-            ),
           if (shown.isEmpty)
             SizedBox(
               height: MediaQuery.sizeOf(context).height * .4,
               child: StateView.empty(
-                icon: pending ? Icons.task_alt : Icons.event_available_outlined,
-                title: pending ? 'Không còn đơn chờ liên hệ' : 'Không có đơn ngày này',
-                message: pending ? 'Đơn mới được chia sẽ hiện ở đây.' : 'Chọn ngày khác ở góc trên.',
+                icon: Icons.task_alt,
+                title: 'Không còn đơn chờ liên hệ',
+                message: 'Đơn mới được chia sẽ hiện ở đây.',
                 actionLabel: 'Thử lại',
-                onAction: () => _state.refresh(date: pending ? null : _day),
+                onAction: _state.refresh,
               ),
             ),
           for (final order in shown)
@@ -238,10 +236,10 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                 order: order,
                 pending: _state.queue?.hasPending(order.id) ?? false,
                 pendingContacts: _state.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
-                showDate: pending,
+                showDate: true,
                 onTap: () => _open(order),
-                onCall: pending ? () => _call(order) : null,
-                onReject: pending ? () => _reject(order) : null,
+                onCall: () => _call(order),
+                onReject: () => _reject(order),
               ),
             ),
         ],

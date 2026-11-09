@@ -70,8 +70,9 @@ Future<bool> rejectOrder(
   BuildContext context, {
   required AssignedOrdersController controller,
   required CourierOrder order,
+  String initialReason = '',
 }) async {
-  final reason = await showRejectDialog(context, orderCode: order.code);
+  final reason = await showRejectDialog(context, orderCode: order.code, initialReason: initialReason);
   if (reason == null || !context.mounted) return false;
   final outcome = await controller.reject(order.id, reason);
   if (!context.mounted) return outcome != RejectOutcome.offline;

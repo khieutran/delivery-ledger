@@ -26,6 +26,20 @@ class ListApi implements ApiClient {
     }
     loads++;
     if (offline) throw const ConnectionException();
+    if (path.startsWith('/me/route?day=')) {
+      final day = path.substring('/me/route?day='.length);
+      final stops = items.where((item) => item['ceremonyDate'] == day).toList()
+        ..sort((a, b) => (a['ceremonyTime'] as String).compareTo(b['ceremonyTime'] as String));
+      return {
+        'day': day,
+        'company': {'name': 'Công ty Mẫu', 'address': '1 Nguyễn Huệ'},
+        'nearMinutes': 60,
+        'status': 'UNCONFIRMED',
+        'confirmedAt': null,
+        'reasons': <String>[],
+        'stops': stops,
+      };
+    }
     return {'items': items, 'serverTime': '2026-11-11T02:00:00Z'};
   }
 }
@@ -113,6 +127,9 @@ void main() {
     expect(find.text('Khách 3'), findsNothing);
     final badge = find.byKey(const Key('order-status'));
     expect(find.descendant(of: badge, matching: find.text('Đã liên hệ')), findsOneWidget);
+    // Mục Theo ngày là tuyến trong ngày: chặng đầu từ công ty, có Chốt tuyến.
+    expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
+    expect(find.byKey(const Key('route-confirm')), findsOneWidget);
   });
 
   testWidgets('mở từ thông báo một ngày thì vào mục Theo ngày của ngày đó', (tester) async {

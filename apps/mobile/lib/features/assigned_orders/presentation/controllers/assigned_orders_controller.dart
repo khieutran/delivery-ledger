@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/courier_orders_repository.dart';
+import '../../data/route_repository.dart';
 
 class AssignedOrdersController extends ChangeNotifier {
-  AssignedOrdersController(this.repository, {this.queue}) {
+  AssignedOrdersController(this.repository, {this.queue})
+    : routes = RouteRepository(api: repository.api, box: repository.box, token: repository.token) {
     final snapshot = repository.cached;
     if (snapshot != null) _apply(snapshot);
     if (queue != null) {
@@ -20,6 +22,9 @@ class AssignedOrdersController extends ChangeNotifier {
   }
 
   final CourierOrdersRepository repository;
+
+  /// Tuyến trong ngày; chung hộp dữ liệu với đơn nên đăng xuất là xóa luôn bản sao tuyến.
+  final RouteRepository routes;
   final ContactQueue? queue;
   List<CourierOrder> orders = [];
   DateTime? fetchedAt;
