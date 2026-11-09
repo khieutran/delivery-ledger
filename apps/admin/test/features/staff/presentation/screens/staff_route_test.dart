@@ -73,6 +73,7 @@ void main() {
     expect(names, ['Khách 000002', 'Khách 000001', 'Khách 000003']);
     expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
     expect(find.text('Sai thứ tự giờ'), findsOneWidget);
+    expect(find.text('Từ DH000002 · sớm hơn 30 phút'), findsOneWidget);
     expect(find.text('Sát giờ'), findsOneWidget);
   });
 

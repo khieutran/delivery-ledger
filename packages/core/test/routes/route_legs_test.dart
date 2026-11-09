@@ -51,4 +51,13 @@ void main() {
     final legs = routeLegs([stop('A', '9h'), stop('B', '09:10')], nearMinutes: 60);
     expect(legs[1].warning, isNull);
   });
+
+  test('nhãn chặng: từ công ty, cách bao lâu, sớm hơn khi sai thứ tự', () {
+    final legs = routeLegs([stop('A', '09:00'), stop('B', '10:30'), stop('C', '09:00'), stop('D', null)], nearMinutes: 60);
+    expect(legLabel(legs[0], companyName: 'Công ty Mẫu'), 'Từ Công ty Mẫu');
+    expect(legLabel(legs[0], companyName: ' '), 'Từ công ty');
+    expect(legLabel(legs[1], companyName: ''), 'Từ A · cách 90 phút');
+    expect(legLabel(legs[2], companyName: ''), 'Từ B · sớm hơn 90 phút');
+    expect(legLabel(legs[3], companyName: ''), 'Từ C');
+  });
 }

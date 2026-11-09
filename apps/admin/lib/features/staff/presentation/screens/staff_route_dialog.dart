@@ -84,12 +84,13 @@ class _StaffRouteDialogState extends State<StaffRouteDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720, maxHeight: 760),
+      // Cao cố định để nút đổi ngày không nhảy chỗ khi số đơn thay đổi.
+      child: SizedBox(
+        width: 720,
+        height: (MediaQuery.sizeOf(context).height - 32).clamp(320, 760),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
@@ -120,7 +121,7 @@ class _StaffRouteDialogState extends State<StaffRouteDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              Flexible(child: _body()),
+              Expanded(child: _body()),
             ],
           ),
         ),
@@ -152,7 +153,6 @@ class _StaffRouteDialogState extends State<StaffRouteDialog> {
     }
     final legs = route.legs;
     return ListView(
-      shrinkWrap: true,
       children: [
         _Status(route: route),
         if (route.companyAddress.trim().isEmpty)
@@ -216,9 +216,6 @@ class _StopRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final from = leg.from;
-    final origin = from == null ? (companyName.trim().isEmpty ? 'Từ công ty' : 'Từ $companyName') : 'Từ ${from.code}';
-    final gap = leg.gapMinutes;
     final warning = leg.warning;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -251,7 +248,7 @@ class _StopRow extends StatelessWidget {
                   spacing: 10,
                   children: [
                     Text(
-                      from == null || gap == null ? origin : '$origin · cách $gap phút',
+                      legLabel(leg, companyName: companyName),
                       style: const TextStyle(color: AdminColors.muted),
                     ),
                     if (warning != null)

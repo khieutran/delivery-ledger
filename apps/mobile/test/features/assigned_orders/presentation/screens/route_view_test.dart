@@ -157,6 +157,7 @@ void main() {
     expect(find.text('• Bạn vừa đổi thứ tự'), findsOneWidget);
     expect(find.byKey(const Key('route-warning-000001')), findsOneWidget);
     expect(find.text('Sai thứ tự giờ'), findsOneWidget);
+    expect(find.text('Từ DH000002 · sớm hơn 90 phút'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('route-up-000003')));
     await tester.pumpAndSettle();

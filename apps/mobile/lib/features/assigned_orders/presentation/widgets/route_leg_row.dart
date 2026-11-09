@@ -30,9 +30,7 @@ class RouteLegRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final from = leg.from;
-    final origin = from == null ? (companyName.trim().isEmpty ? 'Từ công ty' : 'Từ $companyName') : 'Từ ${from.code}';
-    final gap = leg.gapMinutes;
+    final label = legLabel(leg, companyName: companyName);
     final warning = leg.warning;
     final serious = warning == LegWarning.near || warning == LegWarning.outOfOrder;
     final color = serious ? AppPalette.errorText : AppPalette.noticeText;
@@ -56,7 +54,7 @@ class RouteLegRow extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  gap == null || from == null ? origin : '$origin · cách $gap phút',
+                  label,
                   style: const TextStyle(color: AppPalette.ink, fontSize: 15),
                 ),
               ),

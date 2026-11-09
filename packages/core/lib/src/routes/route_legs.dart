@@ -76,3 +76,12 @@ List<RouteLeg> routeLegs(List<RouteStop> stops, {required int nearMinutes}) {
   }
   return legs;
 }
+
+/// Dòng chặng ghi điểm đi và khoảng giờ, dùng chung cho app nhân viên và trang quản lý.
+String legLabel(RouteLeg leg, {required String companyName}) {
+  final from = leg.from;
+  if (from == null) return companyName.trim().isEmpty ? 'Từ công ty' : 'Từ ${companyName.trim()}';
+  final gap = leg.gapMinutes;
+  if (gap == null) return 'Từ ${from.code}';
+  return gap < 0 ? 'Từ ${from.code} · sớm hơn ${-gap} phút' : 'Từ ${from.code} · cách $gap phút';
+}
