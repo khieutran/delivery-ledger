@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { testPool } from './support/db';
@@ -50,22 +51,37 @@ describe('daily route', () => {
   async function assign(ids: string[], to = courierA): Promise<void> {
     expect((await admin()('POST', '/orders/assign', { orderIds: ids, assigneeId: to })).status).toBe(200);
   }
+  /** Nhân viên bấm Đã liên hệ lúc [minute] phút sau mốc, theo thứ tự đó là thứ tự đồng ý. */
+  async function agree(id: string, minute: number, who = a, result = 'REACHED'): Promise<void> {
+    const response = await who()('POST', `/me/orders/${id}/contacts`, {
+      clientId: randomUUID(),
+      result,
+      phone: '0900000911',
+      recordedAt: new Date(Date.UTC(2026, 10, 11, 2, minute)).toISOString(),
+    });
+    expect(response.status).toBe(201);
+  }
   const names = (route: { stops: { customerName: string }[] }) => route.stops.map((stop) => stop.customerName);
 
-  it('orders an unconfirmed route by time, same time by number, no time last', async () => {
+  it('holds only orders the courier agreed to, in the order they were agreed', async () => {
     const ids = await insertOrders(adminId, [
-      { name: 'không giờ', date: DAY, time: null },
       { name: 'chiều', date: DAY, time: '14:00' },
-      { name: 'sáng 2', date: DAY, time: '09:00' },
-      { name: 'sáng 1', date: DAY, time: '09:00' },
+      { name: 'sáng', date: DAY, time: '09:00' },
+      { name: 'chưa liên hệ', date: DAY, time: '08:00' },
+      { name: 'chưa gọi được', date: DAY, time: '10:00' },
       { name: 'ngày khác', date: '2026-11-13', time: '08:00' },
     ]);
     await assign(ids);
+    const [afternoon, morning, , missed, otherDay] = ids;
+    await agree(afternoon, 1);
+    await agree(morning, 2);
+    await agree(missed, 3, a, 'NOT_REACHED');
+    await agree(otherDay, 4);
 
     const response = await a()('GET', `/me/route?day=${DAY}`);
 
     expect(response.status).toBe(200);
-    expect(names(response.body)).toEqual(['sáng 2', 'sáng 1', 'chiều', 'không giờ']);
+    expect(names(response.body)).toEqual(['chiều', 'sáng']);
     expect(response.body).toMatchObject({
       day: DAY,
       company: { name: 'Công ty Mẫu', address: '1 Nguyễn Huệ, Quận 1' },
@@ -78,16 +94,20 @@ describe('daily route', () => {
   });
 
   it('confirms an order and keeps it, refuses a stale set', async () => {
-    const [first, second, third] = await insertOrders(adminId, [
+    const [first, second, third, waiting] = await insertOrders(adminId, [
       { name: 'một', date: DAY, time: '09:00' },
       { name: 'hai', date: DAY, time: '10:00' },
       { name: 'ba', date: DAY, time: '11:00' },
+      { name: 'chờ', date: DAY, time: '12:00' },
     ]);
-    await assign([first, second, third]);
+    await assign([first, second, third, waiting]);
+    for (const [index, id] of [first, second, third].entries()) await agree(id, index);
 
     const stale = await a()('POST', '/me/route/confirm', { day: DAY, orderIds: [third, first] });
     expect(stale.status).toBe(409);
     expect(stale.body.code).toBe('ROUTE_STALE');
+    const withWaiting = await a()('POST', '/me/route/confirm', { day: DAY, orderIds: [third, first, second, waiting] });
+    expect(withWaiting.status).toBe(409);
 
     const confirmed = await a()('POST', '/me/route/confirm', { day: DAY, orderIds: [third, first, second] });
     expect(confirmed.status).toBe(200);
@@ -97,23 +117,26 @@ describe('daily route', () => {
     expect(names((await a()('GET', `/me/route?day=${DAY}`)).body)).toEqual(['ba', 'một', 'hai']);
   });
 
-  it('needs reconfirming after new, removed or changed orders, with reasons', async () => {
+  it('appends orders agreed after confirming, and needs reconfirming with reasons', async () => {
     const [early, late, moved, extra] = await insertOrders(adminId, [
       { name: 'sớm', date: DAY, time: '09:00' },
       { name: 'muộn', date: DAY, time: '15:00' },
       { name: 'bị chuyển', date: DAY, time: '12:00' },
-      { name: 'thêm', date: DAY, time: '10:30' },
+      { name: 'thêm', date: DAY, time: '08:00' },
     ]);
-    await assign([early, late, moved]);
+    await assign([early, late, moved, extra]);
+    await agree(early, 1);
+    await agree(late, 2);
+    await agree(moved, 3);
     await a()('POST', '/me/route/confirm', { day: DAY, orderIds: [late, early, moved] });
 
-    await assign([extra]);
+    await agree(extra, 10);
     await assign([moved], courierB);
     await admin()('PATCH', `/orders/${early}`, { ceremonyTime: '09:30' });
 
     const route = (await a()('GET', `/me/route?day=${DAY}`)).body;
     expect(route.status).toBe('NEEDS_RECONFIRM');
-    // Đơn mới chen theo giờ: sau đơn cuối có giờ nhỏ hơn hoặc bằng 10:30 trong thứ tự đã chốt.
+    // Đơn đồng ý sau lúc chốt nối vào cuối, dù giờ cúng sớm hơn.
     expect(names(route)).toEqual(['muộn', 'sớm', 'thêm']);
     expect(route.reasons).toEqual(
       expect.arrayContaining([
@@ -131,6 +154,7 @@ describe('daily route', () => {
   it('stays confirmed when only the company address changes', async () => {
     const [only] = await insertOrders(adminId, [{ name: 'một', date: DAY, time: '09:00' }]);
     await assign([only]);
+    await agree(only, 1);
     await a()('POST', '/me/route/confirm', { day: DAY, orderIds: [only] });
     await admin()('PUT', '/settings', { name: 'Công ty Mẫu', address: '2 Lê Lợi, Quận 1', nearMinutes: 60 });
     const route = (await a()('GET', `/me/route?day=${DAY}`)).body;
@@ -145,6 +169,8 @@ describe('daily route', () => {
     ]);
     await assign([mine]);
     await assign([theirs], courierB);
+    await agree(mine, 1);
+    await agree(theirs, 2, b);
 
     expect(names((await a()('GET', `/me/route?day=${DAY}`)).body)).toEqual(['của A']);
     expect(names((await b()('GET', `/me/route?day=${DAY}`)).body)).toEqual(['của B']);

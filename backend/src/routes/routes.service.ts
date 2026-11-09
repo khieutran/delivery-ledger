@@ -5,7 +5,8 @@ import type { Order, OrderEvent, OrderItem, Prisma } from '../generated/prisma/c
 import { orderCode } from '../orders/dto/order-response.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
-const HELD = ['ASSIGNED', 'CONTACTED'] as const;
+/** Tuyến chỉ gồm đơn nhân viên đã đồng ý (Đã liên hệ). */
+const ON_ROUTE = ['CONTACTED'] as const;
 const STOP_VIEW = {
   items: true,
   events: {
@@ -24,24 +25,15 @@ function dayDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }
 
-/** Thứ tự mặc định: giờ cúng tăng dần, cùng giờ theo số đơn, không giờ đứng cuối. */
-function byTime(a: Order, b: Order): number {
-  if (a.ceremonyTime && b.ceremonyTime && a.ceremonyTime !== b.ceremonyTime) {
-    return a.ceremonyTime.localeCompare(b.ceremonyTime);
-  }
-  if (a.ceremonyTime && !b.ceremonyTime) return -1;
-  if (!a.ceremonyTime && b.ceremonyTime) return 1;
-  return a.number - b.number;
+/** Lúc nhân viên đồng ý: lần ghi Đã gọi được đầu tiên. */
+function agreedAt(stop: Stop): number {
+  const reached = stop.events.find((event) => event.type === 'CONTACT_SUCCEEDED');
+  return reached ? reached.recordedAt.getTime() : Number.MAX_SAFE_INTEGER;
 }
 
-/** Chen đơn mới vào sau đơn cuối có giờ nhỏ hơn hoặc bằng; không có giờ thì đứng cuối. */
-function insertByTime(route: Stop[], stop: Stop): Stop[] {
-  if (!stop.ceremonyTime) return [...route, stop];
-  let at = 0;
-  route.forEach((other, index) => {
-    if (other.ceremonyTime && other.ceremonyTime <= stop.ceremonyTime!) at = index + 1;
-  });
-  return [...route.slice(0, at), stop, ...route.slice(at)];
+/** Thứ tự mặc định: đồng ý trước đứng trước, cùng lúc thì theo số đơn. */
+function byAgreement(a: Stop, b: Stop): number {
+  return agreedAt(a) - agreedAt(b) || a.number - b.number;
 }
 
 @Injectable()
@@ -52,7 +44,7 @@ export class RoutesService {
     const [settings, stops, saved] = await Promise.all([
       this.prisma.companySettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} }),
       this.prisma.order.findMany({
-        where: { assigneeId: courierId, status: { in: [...HELD] }, ceremonyDate: dayDate(day) },
+        where: { assigneeId: courierId, status: { in: [...ON_ROUTE] }, ceremonyDate: dayDate(day) },
         include: STOP_VIEW,
       }),
       this.prisma.route.findUnique({ where: { courierId_day: { courierId, day: dayDate(day) } } }),
@@ -61,11 +53,12 @@ export class RoutesService {
     let ordered: Stop[];
     const reasons: string[] = [];
     if (!saved) {
-      ordered = [...stops].sort(byTime);
+      ordered = [...stops].sort(byAgreement);
     } else {
       ordered = saved.orderIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
-      const fresh = stops.filter((stop) => !saved.orderIds.includes(stop.id)).sort(byTime);
-      for (const stop of fresh) ordered = insertByTime(ordered, stop);
+      // Đơn đồng ý sau lúc chốt nối vào cuối theo lúc đồng ý.
+      const fresh = stops.filter((stop) => !saved.orderIds.includes(stop.id)).sort(byAgreement);
+      ordered = [...ordered, ...fresh];
       if (fresh.length) reasons.push(`Có ${fresh.length} đơn mới`);
       const gone = saved.orderIds.filter((id) => !byId.has(id));
       if (gone.length) {
@@ -90,10 +83,10 @@ export class RoutesService {
     };
   }
 
-  /** Chốt đúng thứ tự gửi lên; tập đơn phải trùng khớp tập đơn đang giữ trong ngày. */
+  /** Chốt đúng thứ tự gửi lên; tập đơn phải trùng khớp tập đơn đã đồng ý trong ngày. */
   async confirm(courierId: string, day: string, orderIds: string[]) {
     const held = await this.prisma.order.findMany({
-      where: { assigneeId: courierId, status: { in: [...HELD] }, ceremonyDate: dayDate(day) },
+      where: { assigneeId: courierId, status: { in: [...ON_ROUTE] }, ceremonyDate: dayDate(day) },
       select: { id: true },
     });
     const current = new Set(held.map((order) => order.id));
