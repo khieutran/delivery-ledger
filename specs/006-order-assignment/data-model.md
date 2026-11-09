@@ -15,6 +15,9 @@ Thêm `ASSIGNED`, `CONTACTED`. Thứ tự giá trị: `NEW`, `ASSIGNED`, `CONTAC
 | `assignee_id` | uuid null, FK `users.id` | Người đang giữ đơn |
 | `assigned_at` | timestamptz null | Lần chia gần nhất |
 | `failed_contact_count` | int, mặc định 0 | Số lần Chưa gọi được kể từ lần chia gần nhất |
+| `returned_by_id` | uuid null, FK `users.id` | Nhân viên vừa trả đơn; xóa khi chia lại hoặc hủy |
+| `returned_at` | timestamptz null | |
+| `return_reason` | text null | 3–500 ký tự |
 
 Ràng buộc CHECK:
 - `status IN ('ASSIGNED','CONTACTED')` khi và chỉ khi `assignee_id IS NOT NULL`. Đơn hủy thì `assignee_id` giữ người cuối cùng để tra cứu, nên CHECK viết là: `status = 'NEW'` thì `assignee_id IS NULL`; `status IN ('ASSIGNED','CONTACTED')` thì `assignee_id IS NOT NULL`.
@@ -30,7 +33,7 @@ Chỉ mục: `(assignee_id, ceremony_date)`.
 |---|---|---|
 | `id` | uuid | |
 | `order_id` | uuid FK | |
-| `type` | enum `order_event_type`: `ASSIGNED`, `REASSIGNED`, `UNASSIGNED`, `CANCELLED`, `DETAILS_CHANGED`, `CONTACT_SUCCEEDED`, `CONTACT_FAILED` | |
+| `type` | enum `order_event_type`: `ASSIGNED`, `REASSIGNED`, `UNASSIGNED`, `REJECTED`, `CANCELLED`, `DETAILS_CHANGED`, `CONTACT_SUCCEEDED`, `CONTACT_FAILED` | |
 | `actor_id` | uuid FK `users.id` | Người làm |
 | `from_assignee_id` | uuid null FK | Chia lại, bỏ chia |
 | `to_assignee_id` | uuid null FK | Chia, chia lại |
@@ -80,13 +83,16 @@ Một thông báo gửi tới mọi thiết bị của người nhận; `status`
 | `ASSIGNED`, `CONTACTED` | Bỏ chia | `NEW` | `UNASSIGNED` | người cũ: `ORDER_UNASSIGNED` |
 | `ASSIGNED`, `CONTACTED` | Hủy | `CANCELLED` | `CANCELLED` | người giữ: `ORDER_CANCELLED` |
 | `NEW` | Hủy | `CANCELLED` | `CANCELLED` | không gửi |
+| `ASSIGNED`, `CONTACTED` của A | A từ chối kèm lý do | `NEW`, bỏ người giữ, đặt `returned_*` | `REJECTED` (note = lý do) | không gửi |
 | `ASSIGNED`, `CONTACTED` | Sửa ngày, giờ hoặc địa chỉ | không đổi | `DETAILS_CHANGED` | người giữ: `ORDER_CHANGED` |
 | `ASSIGNED` | Nhân viên ghi Đã gọi được | `CONTACTED` | `CONTACT_SUCCEEDED` | không gửi |
 | `CONTACTED` | Nhân viên ghi Đã gọi được | không đổi | `CONTACT_SUCCEEDED` | không gửi |
 | `ASSIGNED`, `CONTACTED` | Nhân viên ghi Chưa gọi được | không đổi, `failed_contact_count + 1` | `CONTACT_FAILED` | không gửi |
 | `CANCELLED` | Chia, bỏ chia, ghi liên hệ | từ chối (409 `ORDER_CANCELLED`) | | |
 
-Chia lại đặt `failed_contact_count = 0` vì người mới chưa gọi.
+Chia lại đặt `failed_contact_count = 0` vì người mới chưa gọi. Chia hoặc hủy xóa `returned_*`.
+
+CHECK: `returned_by_id` chỉ có khi `status = 'NEW'`.
 
 ## Dữ liệu trên app nhân viên (Hive, không có adapter)
 

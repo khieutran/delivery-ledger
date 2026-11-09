@@ -10,5 +10,6 @@ Chuẩn bị: `backend/secrets/firebase-service-account.json` và `apps/mobile/a
 6. Trang quản lý: chia lại một đơn sang nhân viên khác, hủy một đơn, đổi giờ một đơn. Máy ảo nhận ba thông báo tương ứng; đơn chuyển và đơn hủy biến khỏi app.
 7. Mở chi tiết đơn trên trang quản lý: thấy lịch sử chia, chia lại, các lần liên hệ.
 8. Đăng xuất app: chia thêm đơn, máy ảo không nhận thông báo; bảng `notifications` ghi kết quả không có thiết bị.
+9a. App nhân viên, mục Chờ liên hệ: bấm Từ chối một đơn, gõ lý do "Trùng giờ đơn khác". Đơn biến khỏi app; trang quản lý thấy dấu "Bị trả về" kèm lý do, lọc "Bị trả về" ra đúng đơn đó; chia lại cho nhân viên khác thì dấu mất.
 9. Đổi `PUSH_DRIVER=fake`, chia một đơn: không có thông báo trên máy, bảng `notifications` có dòng `FAKE`.
 10. `make check` đạt, gồm bảng quyền mới.

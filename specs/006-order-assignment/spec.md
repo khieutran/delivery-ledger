@@ -101,7 +101,28 @@ Nhân viên chỉ xem và ghi được đơn được chia cho chính mình. Ch�
 
 ---
 
+### User Story 6 - Nhân viên từ chối đơn không nhận được (Priority: P1)
+
+Quản lý thường chia đơn trước một ngày. Khi gọi khách hoặc xem lịch, nhân viên thấy đơn trùng hoặc quá sát giờ với đơn khác thì bấm Từ chối, gõ lý do. Đơn quay về quản lý để chia cho người khác.
+
+**Why this priority**: Không có đường trả đơn thì nhân viên phải nhắn riêng cho quản lý, dễ sót và trễ giờ cúng.
+
+**Independent Test**: Nhân viên từ chối một đơn đã chia với lý do "Trùng giờ đơn chị Lan"; đơn biến khỏi app, trên trang quản lý đơn về Mới có dấu "Bị trả về" kèm lý do và tên người trả; quản lý chia lại cho người khác được.
+
+**Acceptance Scenarios**:
+
+1. **Given** đơn Đã chia hoặc Đã liên hệ, **When** nhân viên bấm Từ chối, **Then** app hỏi lý do và chỉ cho gửi khi đã gõ lý do.
+2. **Given** đã gõ lý do và xác nhận, **When** gửi xong, **Then** đơn biến khỏi danh sách của nhân viên, trên trang quản lý đơn về Mới, không thuộc ai, có dấu "Bị trả về" cùng lý do, người trả và giờ trả.
+3. **Given** danh sách đơn của quản lý, **When** lọc "Bị trả về", **Then** chỉ còn các đơn bị trả về chưa được chia lại.
+4. **Given** đơn bị trả về, **When** quản lý chia lại cho người khác, **Then** dấu "Bị trả về" mất đi, lịch sử vẫn giữ lần trả về.
+5. **Given** đang mất mạng, **When** nhân viên từ chối, **Then** app báo cần có mạng để trả đơn và không đổi gì; đơn vẫn nằm trong danh sách.
+6. **Given** quản lý vừa chia đơn đó cho người khác hoặc hủy, **When** nhân viên gửi từ chối, **Then** máy chủ báo đơn không còn của mình, app bỏ đơn khỏi danh sách.
+
+---
+
 ### Edge Cases
+
+- Nhân viên từ chối đơn cuối cùng của một ngày: số đếm và danh sách cập nhật ngay, không cần tải lại tay.
 
 - Hai quản lý cùng chia một đơn gần như cùng lúc: lần lưu sau thắng, cả hai đều thấy kết quả cuối cùng sau khi tải lại, nhân viên bị lấy đơn nhận thông báo.
 - Chia một đơn cho đúng người đang giữ: không đổi gì, không gửi thông báo.
@@ -134,12 +155,16 @@ Nhân viên chỉ xem và ghi được đơn được chia cho chính mình. Ch�
 - **FR-016**: Máy chủ chỉ cho nhân viên đọc và ghi đơn đang được chia cho chính mình; đơn khác trả về như không tồn tại. Chỉ quản lý được chia, chia lại, bỏ chia.
 - **FR-017**: Quản lý sửa hoặc hủy được đơn đã chia như ở Phase 2; người đang giữ đơn được báo theo FR-009.
 - **FR-018**: App nhân viên tạm ẩn các chức năng chạy trên dữ liệu cục bộ: tự thêm đơn, bắt đầu và kết thúc ca, hoàn thành đơn với km và tiền tip, màn thu nhập. Các chức năng này quay lại ở Phase 5 và 6, chạy trên dữ liệu máy chủ. Đơn cục bộ cũ trên máy không còn hiện và không bị gửi lên máy chủ.
+- **FR-020**: Nhân viên từ chối được đơn Đã chia hoặc Đã liên hệ của mình, bắt buộc gõ lý do từ 3 tới 500 ký tự. Đơn về Mới, bỏ người giữ, đặt lại số lần chưa gọi được, ghi lịch sử loại Từ chối kèm lý do. Phase 5 sẽ khóa từ chối khi đơn đã sang Đang đi.
+- **FR-021**: Đơn bị trả về mang dấu "Bị trả về" trên danh sách và chi tiết đơn của quản lý, kèm lý do, người trả, giờ trả, cho tới khi được chia lại hoặc bị hủy. Danh sách đơn có bộ lọc "Bị trả về".
+- **FR-022**: Từ chối cần có mạng: gửi thẳng lên máy chủ, không xếp hàng chờ như ghi liên hệ, vì quản lý cần biết ngay để chia lại.
+- **FR-023**: Màn Giao Hàng của nhân viên có hai mục: "Chờ liên hệ" gồm mọi đơn Đã chia chưa liên hệ được, sát ngày nhất lên đầu, có nút Gọi và Từ chối ngay trên thẻ; "Theo ngày" xem từng ngày theo bản thiết kế đã duyệt, mặc định là ngày mai. Giao diện theo bộ thiết kế đã duyệt ở `specs/004-courier-screens/screens/`.
 - **FR-019**: Trạng thái đơn trên app và trang quản lý luôn có chữ đi kèm màu; thông báo và màn mới đạt các chuẩn đã có: vùng bấm tối thiểu 44 điểm, không tràn ở màn 320 điểm và chữ 1,5 lần.
 
 ### Key Entities
 
 - **Đơn**: thêm người được chia, thời điểm chia, trạng thái mới Đã chia và Đã liên hệ, số lần chưa gọi được.
-- **Lịch sử đơn**: một dòng cho mỗi lần chia, chia lại, bỏ chia, hủy, sửa thông tin quan trọng hoặc ghi liên hệ; gồm người làm, thời điểm, người nhận cũ và mới, kết quả, ghi chú.
+- **Lịch sử đơn**: một dòng cho mỗi lần chia, chia lại, bỏ chia, từ chối, hủy, sửa thông tin quan trọng hoặc ghi liên hệ; gồm người làm, thời điểm, người nhận cũ và mới, kết quả, ghi chú.
 - **Lần liên hệ**: thuộc một đơn và một nhân viên; kết quả đã gọi được hoặc chưa gọi được; số đã gọi; ghi chú; thời điểm trên máy; mã chống trùng khi gửi lại.
 - **Đăng ký nhận thông báo**: gắn một người với một máy; tạo khi đăng nhập, bỏ khi đăng xuất hoặc khi máy chủ thông báo không còn hợp lệ.
 
@@ -152,9 +177,12 @@ Nhân viên chỉ xem và ghi được đơn được chia cho chính mình. Ch�
 - **SC-003**: Sau khi chia, chia lại hoặc bỏ chia, app nhân viên phản ánh đúng danh sách ở lần mở app hoặc làm mới kế tiếp, không còn đơn của người khác trong mọi trường hợp đã kiểm thử.
 - **SC-004**: Khi mất mạng, nhân viên vẫn mở được danh sách và chi tiết mọi đơn đã tải, và ghi được kết quả liên hệ; 100% bản ghi chờ được gửi đúng một lần khi có mạng lại.
 - **SC-005**: Mọi thao tác chia đơn và mọi truy cập đơn của người khác bằng tài khoản nhân viên đều bị từ chối trong test phân quyền.
+- **SC-007**: Nhân viên trả một đơn về quản lý trong không quá 3 thao tác kể từ màn Chờ liên hệ; quản lý thấy dấu "Bị trả về" ở lần tải danh sách kế tiếp.
 - **SC-006**: Quản lý biết đơn nào trong ngày mai chưa có ai liên hệ chỉ bằng một lần lọc trên danh sách đơn.
 
 ## Assumptions
+
+- Luồng nghiệp vụ chủ dự án chốt ngày 2026-11-09: sale chốt đơn trong ngày gửi về quản lý (phase sau), quản lý chia đơn trước một ngày, nhân viên gọi khách từ màn Chờ liên hệ và từ chối được đơn không nhận nổi để quản lý chia lại. Quản lý không nhận thông báo đẩy khi có đơn bị trả về ở phase này, chỉ thấy dấu "Bị trả về" trên trang quản lý.
 
 - Quy mô hiện tại là 1 quản lý và vài nhân viên, mỗi ngày dưới 100 đơn.
 - Phase 3 chưa có bước xuất phát, nên "trước khi xuất phát" nghĩa là ở mọi trạng thái Đã chia và Đã liên hệ. Phase 5 sẽ khóa chia lại khi đơn đã sang Đang đi.
