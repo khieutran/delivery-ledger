@@ -17,6 +17,7 @@ class CourierRoute {
     : companyName = (json['company'] as Map?)?['name'] as String? ?? '',
       companyAddress = (json['company'] as Map?)?['address'] as String? ?? '',
       nearMinutes = (json['nearMinutes'] as num? ?? 60).toInt(),
+      lateMinutes = (json['lateMinutes'] as num? ?? 30).toInt(),
       status = _statuses[json['status']] ?? RouteStatus.unconfirmed,
       confirmedAt = json['confirmedAt'] == null ? null : DateTime.parse(json['confirmedAt'] as String),
       reasons = List<String>.from(json['reasons'] as List? ?? []),
@@ -27,6 +28,9 @@ class CourierRoute {
 
   final String companyName, companyAddress;
   final int nearMinutes;
+
+  /// Nhắc trễ trước giờ hẹn bao nhiêu phút (Phase 5).
+  final int lateMinutes;
   final RouteStatus status;
   final DateTime? confirmedAt;
   final List<String> reasons;

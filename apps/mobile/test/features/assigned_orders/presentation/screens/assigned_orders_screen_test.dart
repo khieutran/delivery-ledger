@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/contact_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/late_reminders.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import '../../data/late_reminders_test.dart' show FakeScheduler;
 
 class ListApi implements ApiClient {
   @override
@@ -47,6 +50,7 @@ class ListApi implements ApiClient {
         'day': day,
         'company': {'name': 'Công ty Mẫu', 'address': '1 Nguyễn Huệ'},
         'nearMinutes': 60,
+        'lateMinutes': 45,
         'status': 'UNCONFIRMED',
         'confirmedAt': null,
         'reasons': <String>[],
@@ -274,5 +278,15 @@ void main() {
     api.items = [order('1', '2026-11-12', failed: 1)];
     await show(tester, size: const Size(320, 568), scale: 1.5);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mỗi lần tải đơn thì đặt lại nhắc trễ theo ngưỡng của công ty', (tester) async {
+    final scheduler = FakeScheduler();
+    controller.reminders = LateReminders(scheduler, now: () => DateTime.utc(2026, 11, 11));
+    api.agreed.add('9');
+    api.items = [order('1', '2026-11-12', time: '10:00'), order('9', '2026-11-12', status: 'CONTACTED')];
+    await show(tester);
+    expect(scheduler.scheduled, hasLength(2));
+    expect(scheduler.scheduled[reminderId('1')]!.title, 'Còn 45 phút tới giờ hẹn đơn DH1');
   });
 }

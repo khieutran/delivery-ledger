@@ -8,6 +8,7 @@ import 'app/app_theme.dart';
 import 'app/home_shell.dart';
 import 'features/assigned_orders/data/contact_queue.dart';
 import 'features/assigned_orders/data/courier_orders_repository.dart';
+import 'features/assigned_orders/data/late_reminders.dart';
 import 'features/assigned_orders/data/location_tracker.dart';
 import 'features/assigned_orders/data/photo_taker.dart';
 import 'features/assigned_orders/data/run_queue.dart';
@@ -37,6 +38,9 @@ Future<void> main() async {
     tracker: tracker,
     camera: SystemCamera(tracker),
   );
+  orders
+    ..reminders = LateReminders(LocalNotificationScheduler())
+    ..statusOf = runs.statusOf;
   final push = PushService(
     gateway: FirebaseMessagingGateway(),
     api: api,
@@ -83,6 +87,8 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       }
     };
     widget.runs.queue.onSynced = () => widget.orders.refresh();
+    // Xuất phát, Tới nơi, Hủy xuất phát đổi nội dung hoặc bỏ nhắc trễ.
+    widget.runs.addListener(widget.orders.syncReminders);
   }
 
   /// Mỗi lần tải xong đơn: đơn đang chạy bị lấy lại thì dừng ghi vị trí.
@@ -97,6 +103,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       widget.orders.clear();
       widget.contacts.clear();
       widget.runs.stopForLogout();
+      widget.orders.reminders?.scheduler.cancelAll();
     }
   }
 
@@ -104,6 +111,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
   void dispose() {
     widget.session.removeListener(_onSession);
     widget.orders.removeListener(_onOrders);
+    widget.runs.removeListener(widget.orders.syncReminders);
     widget.runs.dispose();
     widget.push.dispose();
     widget.contacts.dispose();
