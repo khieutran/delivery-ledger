@@ -9,7 +9,7 @@ import 'staff_route_dialog.dart';
 import '../widgets/staff_form_dialog.dart';
 
 class StaffPage extends StatefulWidget {
-  const StaffPage({super.key, required this.repository, this.routes, this.today});
+  const StaffPage({super.key, required this.repository, this.routes, this.today, this.openUrl});
 
   final StaffRepository repository;
 
@@ -18,6 +18,9 @@ class StaffPage extends StatefulWidget {
 
   /// Chỉ truyền trong test; mặc định là hôm nay của máy.
   final DateTime Function()? today;
+
+  /// Chỉ truyền trong test; mặc định mở đường link ở thẻ mới.
+  final UrlOpener? openUrl;
 
   @override
   State<StaffPage> createState() => _StaffPageState();
@@ -305,6 +308,7 @@ class _StaffPageState extends State<StaffPage> {
       repository: widget.routes!,
       member: member,
       day: DateTime(now.year, now.month, now.day + 1),
+      openUrl: widget.openUrl,
     );
   }
 

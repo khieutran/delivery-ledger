@@ -16,6 +16,31 @@ String orderWhen(OrderSummary order) => order.ceremonyTime == null
 /// Ngày âm lịch dưới ngày cúng, vì nghề cúng tính theo lịch âm.
 String lunarLabel(DateTime date) => LunarDate.fromSolar(date).label;
 
+/// Nhãn trễ của đơn: Sắp trễ, Trễ, Tới trễ N phút; null khi không trễ.
+String? lateLabel({String? late, int? arrivedLateMinutes}) {
+  if (late == 'LATE') return 'Trễ';
+  if (late == 'SOON') return 'Sắp trễ';
+  if (arrivedLateMinutes != null && arrivedLateMinutes > 0) return 'Tới trễ $arrivedLateMinutes phút';
+  return null;
+}
+
+/// Nhãn trễ chữ son, luôn có chữ chứ không chỉ màu.
+class LateTag extends StatelessWidget {
+  const LateTag({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      border: Border.all(color: AdminColors.son),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Text(text, style: const TextStyle(color: AdminColors.son, fontSize: 12.5, fontWeight: FontWeight.w700)),
+  );
+}
+
 /// Màu ngọc cho đơn đã liên hệ được khách.
 const _jade = Color(0xFF1F6B4F);
 
@@ -30,6 +55,8 @@ class OrderStatusChip extends StatelessWidget {
     'NEW': (text: 'Mới', label: 'Đơn mới', color: AdminColors.lam),
     'ASSIGNED': (text: 'Chia', label: 'Đã chia', color: AdminColors.lamDeep),
     'CONTACTED': (text: 'Gọi', label: 'Đã liên hệ', color: _jade),
+    'ON_THE_WAY': (text: 'Đi', label: 'Đang tới', color: AdminColors.lam),
+    'ARRIVED': (text: 'Tới', label: 'Đã tới', color: _jade),
     'CANCELLED': (text: 'Hủy', label: 'Đã hủy', color: AdminColors.son),
   };
 

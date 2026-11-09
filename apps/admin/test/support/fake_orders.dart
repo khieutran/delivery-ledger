@@ -16,6 +16,9 @@ OrderSummary sampleOrder({
   int failedContactCount = 0,
   List<OrderEvent> events = const [],
   OrderReturn? returned,
+  String? late,
+  int? arrivedLateMinutes,
+  OrderRun? run,
 }) {
   return OrderSummary(
     id: id,
@@ -36,6 +39,9 @@ OrderSummary sampleOrder({
     failedContactCount: failedContactCount,
     events: events,
     returned: returned,
+    late: late,
+    arrivedLateMinutes: arrivedLateMinutes,
+    run: run,
   );
 }
 
