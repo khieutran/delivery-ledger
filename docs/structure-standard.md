@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.5 | 08/11/2026
+Phiên bản 1.6 | 09/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -39,7 +39,8 @@ backend/src/
 ├── main.ts
 ├── app.module.ts
 ├── <tinh-nang>/                  # auth, users, catalog (gói, mẫu), orders (đơn, nhập Excel, chia đơn),
-│                                 # courier-orders (đơn của nhân viên), devices, notifications...
+│                                 # courier-orders (đơn của nhân viên), devices, notifications,
+│                                 # settings (cài đặt công ty), routes (tuyến trong ngày)...
 │   ├── dto/
 │   │   └── create-order.dto.ts   # Dữ liệu vào và ra của API
 │   ├── <tinh-nang>.module.ts
@@ -53,7 +54,7 @@ backend/src/
 └── cli/                          # Lệnh chạy tay
 backend/prisma/                   # schema.prisma, migrations
 backend/secrets/                  # Khóa dịch vụ (Firebase), chỉ trên máy, không vào git và image
-backend/test/                     # Test e2e và tích hợp, support/
+backend/test/                     # Test e2e và tích hợp; support/ (testPool có thời gian chờ), wait-for-db.mjs
 ```
 
 **Quy tắc:**
@@ -102,6 +103,7 @@ packages/core/lib/
     ├── health/                   # Kiểm tra kết nối
     ├── intro/                    # Màn mở đầu và hoạt ảnh vào app
     ├── orders/                   # Đọc tin nhắn, đọc dòng bảng đơn, quận/huyện, tiền
+    ├── routes/                   # Chặng của tuyến và cảnh báo sát giờ
     └── theme/                    # Màu và kiểu chữ dùng chung
 packages/core/test/               # Phản chiếu src/
 ```
