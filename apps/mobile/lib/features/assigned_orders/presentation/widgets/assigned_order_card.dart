@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import '../../../../app/app_theme.dart';
+import '../../../../shared/formatters.dart';
 
 import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
@@ -12,6 +16,9 @@ class AssignedOrderCard extends StatelessWidget {
     required this.onTap,
     this.pending = false,
     this.pendingContacts = const [],
+    this.showDate = false,
+    this.onCall,
+    this.onReject,
   });
 
   final CourierOrder order;
@@ -20,6 +27,13 @@ class AssignedOrderCard extends StatelessWidget {
   /// Còn bản ghi liên hệ chưa gửi lên máy chủ.
   final bool pending;
   final List<PendingContact> pendingContacts;
+
+  /// Ở mục Chờ liên hệ, đơn của nhiều ngày nằm chung nên ghi ngày trên thẻ.
+  final bool showDate;
+
+  /// Có thì hiện hai nút Gọi và Từ chối ngay trên thẻ.
+  final VoidCallback? onCall;
+  final VoidCallback? onReject;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +71,11 @@ class AssignedOrderCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${order.code} · ${order.packageName}',
+                [
+                  order.code,
+                  order.packageName,
+                  if (showDate) '${formatDate(order.ceremonyDate)} · ${LunarDate.fromSolar(order.ceremonyDate).label}',
+                ].where((part) => part.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w500),
@@ -75,6 +93,36 @@ class AssignedOrderCard extends StatelessWidget {
               if (pending) ...[
                 const SizedBox(height: 6),
                 _Line(icon: Icons.cloud_off_outlined, text: 'Chưa đồng bộ', color: color),
+              ],
+              if (onCall != null || onReject != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (onReject != null)
+                      OutlinedButton(
+                        key: Key('card-reject-${order.id}'),
+                        onPressed: onReject,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: CourierColors.end,
+                          backgroundColor: AppPalette.surface,
+                          side: const BorderSide(color: CourierColors.end),
+                          minimumSize: const Size(44, 44),
+                        ),
+                        child: const Text('Từ chối'),
+                      ),
+                    const SizedBox(width: 10),
+                    if (onCall != null)
+                      Expanded(
+                        child: FilledButton.icon(
+                          key: Key('card-call-${order.id}'),
+                          onPressed: order.phones.isEmpty ? null : onCall,
+                          style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
+                          icon: const Icon(Icons.call, size: 20),
+                          label: const Text('Gọi'),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ],
           ),

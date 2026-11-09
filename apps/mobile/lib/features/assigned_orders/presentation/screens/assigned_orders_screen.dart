@@ -6,26 +6,58 @@ import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../controllers/assigned_orders_controller.dart';
 import '../widgets/assigned_order_card.dart';
+import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
 import 'assigned_order_detail_screen.dart';
 
+/// Hai cách xem: đơn còn phải gọi khách, và toàn bộ đơn của một ngày.
+enum _Section { pending, day }
+
+/// Màn Giao Hàng: quản lý chia đơn trước một ngày, nhân viên gọi khách từ mục Chờ liên hệ
+/// và xem lịch từng ngày ở mục Theo ngày.
 class AssignedOrdersScreen extends StatefulWidget {
-  const AssignedOrdersScreen({super.key, required this.controller, this.initialDate});
+  const AssignedOrdersScreen({super.key, required this.controller, this.initialDate, this.today});
+
   final AssignedOrdersController controller;
+
+  /// Mở từ thông báo của một ngày: vào thẳng mục Theo ngày của ngày đó.
   final DateTime? initialDate;
+
+  /// Chỉ truyền trong test; mặc định là hôm nay của máy.
+  final DateTime Function()? today;
+
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
 }
 
 class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with WidgetsBindingObserver {
-  DateTime? selectedDate;
+  _Section _section = _Section.pending;
+  late DateTime _day;
+
+  AssignedOrdersController get _state => widget.controller;
+
+  DateTime get _today {
+    final now = (widget.today ?? DateTime.now)();
+    return DateTime(now.year, now.month, now.day);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    selectedDate = widget.initialDate;
-    widget.controller.addListener(_changed);
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.controller.refresh(date: selectedDate));
+    _openDay(widget.initialDate);
+    _state.addListener(_changed);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
+  }
+
+  /// Có ngày thì vào mục Theo ngày của ngày đó; không có thì mục Theo ngày mặc định là ngày mai.
+  void _openDay(DateTime? date) {
+    if (date == null) {
+      _day = _today.add(const Duration(days: 1));
+      return;
+    }
+    _day = DateTime(date.year, date.month, date.day);
+    _section = _Section.day;
   }
 
   @override
@@ -34,11 +66,11 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_changed);
       widget.controller.addListener(_changed);
-      widget.controller.refresh(date: selectedDate);
+      widget.controller.refresh();
     }
-    if (oldWidget.initialDate != widget.initialDate) {
-      selectedDate = widget.initialDate;
-      widget.controller.refresh(date: selectedDate);
+    if (oldWidget.initialDate != widget.initialDate && widget.initialDate != null) {
+      setState(() => _openDay(widget.initialDate));
+      _state.refresh(date: widget.initialDate);
     }
   }
 
@@ -48,161 +80,173 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.controller.refresh(date: selectedDate);
+    if (state == AppLifecycleState.resumed) _state.refresh(date: _section == _Section.day ? _day : null);
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_changed);
+    _state.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
+  /// Đơn đã có kết quả "Đã gọi được" đang chờ gửi thì coi như đã liên hệ.
+  String _statusOf(CourierOrder order) {
+    final reached = _state.queue?.pending.any((item) => item.orderId == order.id && item.result == 'REACHED') ?? false;
+    return reached ? 'CONTACTED' : order.status;
+  }
+
+  int _byTime(CourierOrder a, CourierOrder b) {
+    final day = a.ceremonyDate.compareTo(b.ceremonyDate);
+    if (day != 0) return day;
+    final aTime = a.ceremonyTime.isEmpty ? '99:99' : a.ceremonyTime;
+    final bTime = b.ceremonyTime.isEmpty ? '99:99' : b.ceremonyTime;
+    return aTime.compareTo(bTime);
+  }
+
+  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _day,
+      firstDate: _today.subtract(const Duration(days: 30)),
+      lastDate: _today.add(const Duration(days: 60)),
+      helpText: 'Xem đơn ngày',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _day = picked;
+      _section = _Section.day;
+    });
+    _state.refresh(date: picked);
+  }
+
+  Future<void> _open(CourierOrder order) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AssignedOrderDetailScreen(order: order, queue: _state.queue, controller: _state),
+      ),
+    );
+    if (mounted) _state.refresh(date: _section == _Section.day ? _day : null);
+  }
+
+  Future<void> _call(CourierOrder order) async {
+    final chosen = await callAndRecord(context, order: order, queue: _state.queue);
+    if (chosen != null && mounted) setState(() {});
+  }
+
+  Future<void> _reject(CourierOrder order) => rejectOrder(context, controller: _state, order: order);
+
   @override
   Widget build(BuildContext context) {
-    final state = widget.controller;
-    final grouped = <DateTime, List<CourierOrder>>{};
-    for (final order in state.orders) {
-      final date = DateTime(order.ceremonyDate.year, order.ceremonyDate.month, order.ceremonyDate.day);
-      (grouped[date] ??= []).add(order);
-    }
-    final dates = grouped.keys.toList()..sort();
-    final assigned = state.orders.where((order) => order.status == 'ASSIGNED').length;
-    final contacted = state.orders.where((order) => order.status == 'CONTACTED').length;
-    final notReached = state.orders.where((order) => order.status == 'ASSIGNED' && order.failedContactCount > 0).length;
+    final orders = [..._state.orders]..sort(_byTime);
+    final waiting = orders.where((order) => _statusOf(order) == 'ASSIGNED').toList();
+    final contacted = orders.length - waiting.length;
+    final notReached = waiting.where((order) => order.failedContactCount > 0).length;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OrdersHeader(
-            date: selectedDate,
-            assigned: assigned,
+            date: _day,
+            assigned: waiting.length,
             contacted: contacted,
             notReached: notReached,
             onPickDate: _pickDate,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+            padding: const EdgeInsets.fromLTRB(16, 12, 4, 4),
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Đơn hàng', style: brandSerif(fontSize: 26, color: AppPalette.ink)),
-                ),
-                if (selectedDate != null)
-                  TextButton(
-                    key: const Key('all-days'),
-                    onPressed: () => setState(() {
-                      selectedDate = null;
-                      state.refresh();
-                    }),
-                    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                    child: const Text('Mọi ngày'),
+                  child: SegmentedButton<_Section>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: _Section.pending,
+                        label: Text('Chờ liên hệ (${waiting.length})', key: const Key('segment-pending')),
+                      ),
+                      const ButtonSegment(
+                        value: _Section.day,
+                        label: Text('Theo ngày', key: Key('segment-day')),
+                      ),
+                    ],
+                    selected: {_section},
+                    onSelectionChanged: (value) => setState(() => _section = value.first),
                   ),
+                ),
                 IconButton(
                   tooltip: 'Làm mới đơn',
                   icon: const Icon(Icons.refresh),
-                  onPressed: () => state.refresh(date: selectedDate),
+                  onPressed: () => _state.refresh(date: _section == _Section.day ? _day : null),
                 ),
               ],
             ),
           ),
-          if (state.isCached && state.fetchedAt != null)
-            _Notice(icon: Icons.cloud_off_outlined, text: 'Đang xem dữ liệu lúc ${_cacheTime(state.fetchedAt!)}'),
-          for (final id in state.rejectedOrders)
+          if (_state.isCached && _state.fetchedAt != null)
+            _Notice(icon: Icons.cloud_off_outlined, text: 'Đang xem dữ liệu lúc ${_cacheTime(_state.fetchedAt!)}'),
+          for (final id in _state.rejectedOrders)
             _Notice(
               icon: Icons.info_outline,
               text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
             ),
-          Expanded(
-            child: state.loading && state.orders.isEmpty
-                ? const StateView.loading()
-                : state.error != null && state.orders.isEmpty
-                ? StateView.error(message: 'Không tải được đơn. Kiểm tra kết nối rồi thử lại.', onRetry: state.refresh)
-                : RefreshIndicator(
-                    onRefresh: () => state.refresh(date: selectedDate),
-                    child: dates.isEmpty
-                        ? ListView(
-                            children: [
-                              SizedBox(
-                                height: MediaQuery.sizeOf(context).height * .45,
-                                child: StateView.empty(
-                                  icon: Icons.inbox_outlined,
-                                  title: 'Chưa có đơn được chia',
-                                  message: 'Kéo xuống để tải lại.',
-                                  actionLabel: 'Thử lại',
-                                  onAction: state.refresh,
-                                ),
-                              ),
-                            ],
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                            itemCount: dates.length,
-                            itemBuilder: (context, index) {
-                              final date = dates[index];
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-                                    child: Text(
-                                      '${formatDate(date)} · ${LunarDate.fromSolar(date).label}',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppPalette.muted,
-                                      ),
-                                    ),
-                                  ),
-                                  for (final order in grouped[date]!)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 12),
-                                      child: AssignedOrderCard(
-                                        order: order,
-                                        pending: state.queue?.hasPending(order.id) ?? false,
-                                        pendingContacts:
-                                            state.queue?.pending.where((item) => item.orderId == order.id).toList() ??
-                                            [],
-                                        onTap: () => _open(order),
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                  ),
-          ),
+          Expanded(child: _body(_section == _Section.pending ? waiting : _dayOrders(orders))),
         ],
       ),
     );
   }
 
-  Future<void> _open(CourierOrder order) async {
-    final state = widget.controller;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => AssignedOrderDetailScreen(order: order, queue: state.queue),
+  List<CourierOrder> _dayOrders(List<CourierOrder> orders) =>
+      orders.where((order) => _sameDay(order.ceremonyDate, _day)).toList();
+
+  Widget _body(List<CourierOrder> shown) {
+    if (_state.loading && _state.orders.isEmpty) return const StateView.loading();
+    if (_state.error != null && _state.orders.isEmpty) {
+      return StateView.error(message: 'Không tải được đơn. Kiểm tra kết nối rồi thử lại.', onRetry: _state.refresh);
+    }
+    final pending = _section == _Section.pending;
+    return RefreshIndicator(
+      onRefresh: () => _state.refresh(date: pending ? null : _day),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        children: [
+          if (!pending)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
+              child: Text(
+                '${formatDate(_day)} · ${LunarDate.fromSolar(_day).label}',
+                style: brandSerif(fontSize: 24, color: AppPalette.ink),
+              ),
+            ),
+          if (shown.isEmpty)
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height * .4,
+              child: StateView.empty(
+                icon: pending ? Icons.task_alt : Icons.event_available_outlined,
+                title: pending ? 'Không còn đơn chờ liên hệ' : 'Không có đơn ngày này',
+                message: pending ? 'Đơn mới được chia sẽ hiện ở đây.' : 'Chọn ngày khác ở góc trên.',
+                actionLabel: 'Thử lại',
+                onAction: () => _state.refresh(date: pending ? null : _day),
+              ),
+            ),
+          for (final order in shown)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AssignedOrderCard(
+                order: order,
+                pending: _state.queue?.hasPending(order.id) ?? false,
+                pendingContacts: _state.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
+                showDate: pending,
+                onTap: () => _open(order),
+                onCall: pending ? () => _call(order) : null,
+                onReject: pending ? () => _reject(order) : null,
+              ),
+            ),
+        ],
       ),
     );
-    if (mounted) {
-      setState(() {});
-      state.refresh(date: selectedDate);
-    }
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: selectedDate ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 1, 12, 31),
-      helpText: 'Xem đơn ngày',
-    );
-    if (picked == null || !mounted) return;
-    setState(() => selectedDate = picked);
-    widget.controller.refresh(date: picked);
   }
 
   String _cacheTime(DateTime utc) {

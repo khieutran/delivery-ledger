@@ -40,13 +40,16 @@ class AssignedOrdersController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tải mọi đơn từ hôm nay tới 30 ngày sau; [date] trước hôm nay (mở từ thông báo cũ) thì tải từ ngày đó.
   Future<void> refresh({DateTime? date}) async {
     _lastDate = date;
     loading = true;
     error = null;
     notifyListeners();
     try {
-      _apply(await repository.load(from: date, to: date));
+      final today = DateTime.now();
+      final past = date != null && date.isBefore(DateTime(today.year, today.month, today.day));
+      _apply(await repository.load(from: past ? date : null, to: past ? today.add(const Duration(days: 30)) : null));
       if (queue != null) {
         final rejected = await queue!.sync();
         if (rejected.isNotEmpty) {
@@ -59,6 +62,16 @@ class AssignedOrdersController extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
+  }
+
+  /// Trả đơn về quản lý; đơn biến khỏi danh sách khi máy chủ đã nhận hoặc đơn không còn của mình.
+  Future<RejectOutcome> reject(String id, String reason) async {
+    final outcome = await repository.reject(id, reason);
+    if (outcome != RejectOutcome.offline) {
+      orders = orders.where((order) => order.id != id).toList();
+      notifyListeners();
+    }
+    return outcome;
   }
 
   void _apply(OrdersSnapshot snapshot) {

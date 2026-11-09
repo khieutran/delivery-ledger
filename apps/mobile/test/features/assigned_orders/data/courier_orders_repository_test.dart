@@ -12,10 +12,18 @@ class OrdersApi implements ApiClient {
   bool notFound = false;
   List<Map<String, dynamic>> items = [];
   String? seenToken;
+  final posts = <String, Object?>{};
+  bool cancelled = false;
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     seenToken = token;
     if (offline) throw const ConnectionException();
+    if (method == 'POST') {
+      if (cancelled) throw const ApiException('ORDER_CANCELLED', 'Đơn đã bị hủy', 409);
+      if (notFound) throw const ApiException('ORDER_NOT_FOUND', 'Không có đơn', 404);
+      posts[path] = body;
+      return {'id': 'a', 'status': 'NEW'};
+    }
     if (notFound && path != '/me/orders') throw const ApiException('ORDER_NOT_FOUND', 'Không có đơn', 404);
     if (path == '/me/orders') return {'items': items, 'serverTime': '2026-11-08T02:00:00Z'};
     return items.singleWhere((item) => item['id'] == path.split('/').last);
@@ -94,5 +102,38 @@ void main() {
     api.offline = false;
     api.notFound = true;
     await expectLater(repository.detail('a'), throwsA(isA<ApiException>()));
+  });
+
+  group('từ chối đơn', () {
+    test('gửi lý do lên máy chủ và bỏ đơn khỏi bản sao', () async {
+      api.items = [
+        {'id': 'a', 'code': 'A', 'customerName': 'Khách A', 'ceremonyDate': '2026-11-12'},
+        {'id': 'b', 'code': 'B', 'customerName': 'Khách B', 'ceremonyDate': '2026-11-12'},
+      ];
+      await repository.load();
+      expect(await repository.reject('a', 'Trùng giờ'), RejectOutcome.done);
+      expect(api.posts['/me/orders/a/reject'], {'reason': 'Trùng giờ'});
+      expect(repository.cached!.orders.map((order) => order.id), ['b']);
+    });
+
+    test('mất mạng thì báo cần mạng và không đổi gì', () async {
+      api.items = [
+        {'id': 'a', 'code': 'A', 'customerName': 'Khách A', 'ceremonyDate': '2026-11-12'},
+      ];
+      await repository.load();
+      api.offline = true;
+      expect(await repository.reject('a', 'Trùng giờ'), RejectOutcome.offline);
+      expect(repository.cached!.orders, hasLength(1));
+    });
+
+    test('đơn không còn của mình hoặc đã hủy thì bỏ đơn', () async {
+      api.items = [
+        {'id': 'a', 'code': 'A', 'customerName': 'Khách A', 'ceremonyDate': '2026-11-12'},
+      ];
+      await repository.load();
+      api.cancelled = true;
+      expect(await repository.reject('a', 'Trùng giờ'), RejectOutcome.gone);
+      expect(repository.cached!.orders, isEmpty);
+    });
   });
 }

@@ -69,7 +69,7 @@ class _HomeShellState extends State<HomeShell> {
         setState(() => _index = 0);
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => AssignedOrderDetailScreen(order: order, queue: widget.contacts),
+            builder: (_) => AssignedOrderDetailScreen(order: order, queue: widget.contacts, controller: widget.orders),
           ),
         );
       } on Object {
