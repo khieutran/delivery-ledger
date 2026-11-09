@@ -3,6 +3,8 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../features/assigned_orders/data/contact_queue.dart';
 import '../features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
+import '../features/assigned_orders/presentation/controllers/run_controller.dart';
+import '../features/assigned_orders/presentation/widgets/run_actions.dart';
 import '../features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
 import '../features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
@@ -17,12 +19,16 @@ class HomeShell extends StatefulWidget {
     required this.contacts,
     this.push,
     this.healthCheck,
+    this.runs,
   });
   final SessionController session;
   final AssignedOrdersController orders;
   final ContactQueue contacts;
   final PushService? push;
   final HealthCheck? healthCheck;
+
+  /// Chạy đơn (Phase 5).
+  final RunController? runs;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -79,6 +85,13 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _logout() async {
+    final runs = widget.runs;
+    if (runs != null) {
+      if (!await confirmLogoutWhileRunning(context, runs)) return;
+      await runs.queue.sync();
+      await runs.queue.clear();
+      await runs.repository.clear();
+    }
     await widget.push?.beforeLogout();
     await widget.orders.clear();
     await widget.contacts.clear();
@@ -94,7 +107,7 @@ class _HomeShellState extends State<HomeShell> {
     body: IndexedStack(
       index: _index,
       children: [
-        AssignedOrdersScreen(controller: widget.orders, initialDate: _selectedDate),
+        AssignedOrdersScreen(controller: widget.orders, initialDate: _selectedDate, runs: widget.runs),
         MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),
       ],
     ),

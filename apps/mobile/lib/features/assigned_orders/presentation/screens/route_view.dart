@@ -10,7 +10,9 @@ import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
 import '../../data/route_repository.dart';
 import '../widgets/assigned_order_card.dart';
+import '../controllers/run_controller.dart';
 import '../widgets/route_leg_row.dart';
+import '../widgets/run_actions.dart';
 
 typedef MapsLauncher = Future<bool> Function(Uri uri);
 
@@ -31,6 +33,7 @@ class RouteView extends StatefulWidget {
     this.launch,
     this.extraStops = const [],
     this.onCall,
+    this.runs,
   });
 
   final RouteRepository repository;
@@ -52,6 +55,9 @@ class RouteView extends StatefulWidget {
 
   /// Gọi khách từ icon điện thoại trên thẻ.
   final void Function(CourierOrder order)? onCall;
+
+  /// Chạy đơn (Phase 5): có thì thẻ hiện Xuất phát, Tới nơi, Hủy xuất phát, Đã tới.
+  final RunController? runs;
 
   @override
   State<RouteView> createState() => _RouteViewState();
@@ -148,6 +154,16 @@ class _RouteViewState extends State<RouteView> {
     for (final extra in widget.extraStops)
       if (!_stops.any((stop) => stop.id == extra.id)) extra,
   ];
+
+  /// Đơn đầu tiên chưa tới theo thứ tự tuyến: nút Xuất phát của nó nổi bật.
+  int get _firstNotArrived {
+    final all = _all;
+    for (var index = 0; index < all.length; index++) {
+      final status = widget.runs?.statusOf(all[index].id, all[index].status) ?? all[index].status;
+      if (status != 'ARRIVED') return index;
+    }
+    return -1;
+  }
 
   List<RouteLeg> get _legs => routeLegs([
     for (final stop in _all)
@@ -310,7 +326,19 @@ class _RouteViewState extends State<RouteView> {
           onReject: leg.warning == LegWarning.near && from != null ? () => _rejectNear(order, from) : null,
         ),
         footer: movable
-            ? Row(
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.runs != null) ...[
+                    const SizedBox(height: 10),
+                    RunActions(
+                      order: order,
+                      controller: widget.runs!,
+                      primary: index == _firstNotArrived,
+                      onDirections: (_) => _launch(legUri(origin: origin, destination: _address(order))),
+                    ),
+                  ],
+                  Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   _ToolButton(
@@ -334,6 +362,8 @@ class _RouteViewState extends State<RouteView> {
                       child: SizedBox(width: 44, height: 44, child: Icon(Icons.drag_indicator, color: Colors.white)),
                     ),
                   ),
+                ],
+              ),
                 ],
               )
             : null,

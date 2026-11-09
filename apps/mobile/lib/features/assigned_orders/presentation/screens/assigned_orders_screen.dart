@@ -5,6 +5,7 @@ import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
 import '../controllers/assigned_orders_controller.dart';
+import '../controllers/run_controller.dart';
 import '../widgets/assigned_order_card.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
@@ -17,7 +18,14 @@ enum _Section { pending, day }
 /// Màn Giao Hàng: quản lý chia đơn trước một ngày; ở mục Chờ liên hệ nhân viên gọi khách, xem đường
 /// từ đơn cuối đã nhận rồi bấm Đã liên hệ (đơn lên tuyến) hoặc Từ chối; mục Đơn lên tuyến là tuyến từng ngày.
 class AssignedOrdersScreen extends StatefulWidget {
-  const AssignedOrdersScreen({super.key, required this.controller, this.initialDate, this.today, this.launch});
+  const AssignedOrdersScreen({
+    super.key,
+    required this.controller,
+    this.initialDate,
+    this.today,
+    this.launch,
+    this.runs,
+  });
 
   final AssignedOrdersController controller;
 
@@ -29,6 +37,9 @@ class AssignedOrdersScreen extends StatefulWidget {
 
   /// Chỉ truyền trong test; mặc định mở app Google Maps.
   final MapsLauncher? launch;
+
+  /// Chạy đơn (Phase 5); null thì mục Đơn lên tuyến chỉ có tuyến như Phase 4.
+  final RunController? runs;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
@@ -238,8 +249,15 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
   }
 
   /// Mục Theo ngày là tuyến của ngày đang xem; tải lại mỗi lần danh sách đơn được tải lại.
-  Widget _route() => RouteView(
+  Widget _route() {
+    final runs = widget.runs;
+    if (runs == null) return _routeView(null);
+    return ListenableBuilder(listenable: runs, builder: (context, _) => _routeView(runs));
+  }
+
+  Widget _routeView(RunController? runs) => RouteView(
     key: ValueKey(_day),
+    runs: runs,
     repository: _state.routes,
     day: _day,
     queue: _state.queue,

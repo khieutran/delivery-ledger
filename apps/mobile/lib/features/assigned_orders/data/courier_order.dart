@@ -1,3 +1,5 @@
+import 'run.dart';
+
 class CourierOrder {
   CourierOrder.fromJson(Map<String, dynamic> json)
     : raw = Map<String, dynamic>.from(json),
@@ -17,7 +19,8 @@ class CourierOrder {
       gifts = json['gifts'],
       note = json['note'] as String? ?? '',
       failedContactCount = (json['failedContactCount'] as num? ?? 0).toInt(),
-      contacts = (json['contacts'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      contacts = (json['contacts'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
+      run = json['run'] == null ? null : CourierRun.fromJson(Map<String, dynamic>.from(json['run'] as Map));
 
   final Map<String, dynamic> raw;
   final String id, code, status, customerName, district, address, ceremonyTime, packageName, templateName, note;
@@ -26,4 +29,7 @@ class CourierOrder {
   final List<Map<String, dynamic>> items, contacts;
   final int depositVnd, failedContactCount;
   final dynamic gifts;
+
+  /// Lượt chạy chưa hủy gần nhất trên máy chủ (Phase 5).
+  final CourierRun? run;
 }

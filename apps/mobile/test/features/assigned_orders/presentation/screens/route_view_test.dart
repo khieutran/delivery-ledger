@@ -7,13 +7,18 @@ import 'package:hive/hive.dart';
 import 'package:so_giao_hang/app/app_theme.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/route_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/route_view.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import '../../../../support/run_fakes.dart';
 
 Map<String, dynamic> stop(String id, String time, {String address = ''}) => {
   'id': id,
   'code': 'DH$id',
-  'status': 'ASSIGNED',
+  'status': 'CONTACTED',
   'customerName': 'Khách $id',
   'phones': ['0900000911'],
   'district': 'Quận 3',
@@ -76,7 +81,12 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  Future<void> show(WidgetTester tester, {Size size = const Size(400, 1800), double textScale = 1}) async {
+  Future<void> show(
+    WidgetTester tester, {
+    Size size = const Size(400, 1800),
+    double textScale = 1,
+    RunController? runs,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -89,6 +99,7 @@ void main() {
             body: RouteView(
               repository: RouteRepository(api: api, box: box, token: () => 't'),
               day: DateTime(2026, 11, 12),
+              runs: runs,
               onOpen: (_) async {},
               onReject: (CourierOrder order, String reason) async {
                 rejected.add((order.code, reason));
@@ -249,5 +260,19 @@ void main() {
     api.stops = [stop('000001', '09:00'), stop('000002', '09:40')];
     await show(tester, size: const Size(320, 640), textScale: 1.5);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('có chạy đơn thì thẻ tuyến có Xuất phát, nổi bật ở đơn đầu', (tester) async {
+    final runQueue = RunQueue(api: RecordingApi(), box: box, token: () => 't');
+    final runs = RunController(
+      repository: RunRepository(box),
+      queue: runQueue,
+      tracker: FakeTracker(),
+      camera: FakeCamera(),
+    );
+    await show(tester, runs: runs);
+    expect(tester.widget(find.byKey(const Key('run-start-000001'))), isA<FilledButton>());
+    expect(tester.widget(find.byKey(const Key('run-start-000002'))), isA<OutlinedButton>());
+    runQueue.dispose();
   });
 }
