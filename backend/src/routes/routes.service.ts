@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
-import { toCourierOrder } from '../courier-orders/dto/courier-order.dto';
-import type { Order, OrderEvent, OrderItem, Prisma } from '../generated/prisma/client';
+import { LIVE_RUN, toCourierOrder } from '../courier-orders/dto/courier-order.dto';
+import type { Prisma } from '../generated/prisma/client';
 import { orderCode } from '../orders/dto/order-response.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,9 +13,10 @@ const STOP_VIEW = {
     where: { type: { in: ['CONTACT_SUCCEEDED', 'CONTACT_FAILED'] } },
     orderBy: [{ recordedAt: 'asc' }, { createdAt: 'asc' }],
   },
+  runs: LIVE_RUN,
 } satisfies Prisma.OrderInclude;
 
-type Stop = Order & { items: OrderItem[]; events: OrderEvent[] };
+type Stop = Prisma.OrderGetPayload<{ include: typeof STOP_VIEW }>;
 
 const routeStale = () =>
   new ApiError(409, 'ROUTE_STALE', 'Đơn trong ngày đã thay đổi, tải lại tuyến rồi chốt lại');

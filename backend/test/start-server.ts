@@ -1,5 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 async function freePort(): Promise<number> {
@@ -13,8 +15,10 @@ async function freePort(): Promise<number> {
 
 export async function startServer(
   extraEnv: Record<string, string> = {},
-): Promise<{ url: string; stop: () => Promise<void> }> {
+): Promise<{ url: string; uploadDir: string; stop: () => Promise<void> }> {
   const port = await freePort();
+  // Mỗi server test có thư mục ảnh tạm riêng, xóa khi dừng.
+  const uploadDir = extraEnv.UPLOAD_DIR ?? mkdtempSync(join(tmpdir(), 'sgh-uploads-'));
   const child: ChildProcess = spawn('node', [join(__dirname, '../dist/main.js')], {
     cwd: join(__dirname, '..'),
     env: {
@@ -23,6 +27,7 @@ export async function startServer(
       DATABASE_URL: process.env.TEST_DATABASE_URL,
       // Test không bao giờ gửi thông báo thật.
       PUSH_DRIVER: 'fake',
+      UPLOAD_DIR: uploadDir,
       ...extraEnv,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -37,9 +42,11 @@ export async function startServer(
       await fetch(url);
       return {
         url,
+        uploadDir,
         stop: async () => {
           child.kill('SIGTERM');
           await new Promise<void>((resolve) => child.once('exit', () => resolve()));
+          if (!extraEnv.UPLOAD_DIR) rmSync(uploadDir, { recursive: true, force: true });
         },
       };
     } catch {

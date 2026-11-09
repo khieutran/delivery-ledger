@@ -3,7 +3,7 @@ import { ApiError } from '../common/api-error';
 import { UUID } from '../common/input';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { toContact, toCourierOrder } from './dto/courier-order.dto';
+import { LIVE_RUN, toContact, toCourierOrder } from './dto/courier-order.dto';
 import type { ContactInput } from './dto/courier-query.dto';
 
 /** Đơn nhân viên đang giữ: chờ liên hệ, đã lên tuyến, đang tới, đã tới. */
@@ -12,10 +12,13 @@ const isHeld = (status: string) => (HELD as readonly string[]).includes(status);
 const CONTACT_TYPES = ['CONTACT_SUCCEEDED', 'CONTACT_FAILED'] as const;
 const orderNotFound = () => new ApiError(404, 'ORDER_NOT_FOUND', 'Đơn không còn được giao cho bạn');
 const orderCancelled = () => new ApiError(409, 'ORDER_CANCELLED', 'Đơn đã bị hủy');
+const orderRunning = () =>
+  new ApiError(409, 'ORDER_RUNNING', 'Đơn đang chạy hoặc đã tới nơi; hủy xuất phát trước khi trả đơn');
 
 const COURIER_VIEW = {
   items: true,
   events: { where: { type: { in: [...CONTACT_TYPES] } }, orderBy: [{ recordedAt: 'asc' }, { createdAt: 'asc' }] },
+  runs: LIVE_RUN,
 } satisfies Prisma.OrderInclude;
 
 function day(value: string): Date {
@@ -56,6 +59,7 @@ export class CourierOrdersService {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order || order.assigneeId !== courierId) throw orderNotFound();
       if (order.status === 'CANCELLED') throw orderCancelled();
+      if (order.status === 'ON_THE_WAY' || order.status === 'ARRIVED') throw orderRunning();
       if (order.status !== 'ASSIGNED' && order.status !== 'CONTACTED') throw orderNotFound();
       const now = new Date();
       await tx.order.update({

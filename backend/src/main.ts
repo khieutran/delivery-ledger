@@ -6,8 +6,9 @@ import { APP_CONFIG, type AppConfig } from './config/env.validation';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // Một lượt nhập 500 đơn lớn hơn giới hạn mặc định 100 KB.
-  app.useBodyParser('json', { limit: '2mb' });
+  // Một lượt nhập 500 đơn lớn hơn giới hạn mặc định 100 KB; ảnh tới nơi tối đa 1,5 MB
+  // gửi dạng base64 nên cần khoảng 2,1 MB.
+  app.useBodyParser('json', { limit: '3mb' });
   const config = app.get<AppConfig>(APP_CONFIG);
   app.enableCors({
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {

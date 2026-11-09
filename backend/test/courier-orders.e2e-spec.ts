@@ -102,6 +102,7 @@ describe('courier reads and works on assigned orders', () => {
         note: '',
         failedContactCount: 0,
         contacts: [],
+        run: null,
       });
       expect(first).not.toHaveProperty('priceVnd');
       expect(second.status).toBe('CONTACTED');

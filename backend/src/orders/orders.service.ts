@@ -10,6 +10,10 @@ import { numberFromCode, orderCode, PERSON, toOrderDetail, toOrderSummary } from
 import { orderCancelled, orderChanged } from '../notifications/messages';
 import { NotificationsService } from '../notifications/notifications.service';
 import { recordEvents } from './order-events';
+import { RunsService } from '../runs/runs.service';
+
+/** Đơn đang trong tay nhân viên: thay đổi hay hủy thì phải báo cho người đó. */
+const HELD: readonly string[] = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'];
 
 export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đơn');
 const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy, không sửa được');
@@ -36,6 +40,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly runs: RunsService,
   ) {}
 
   /** Bộ lọc chung, trừ quận/huyện để còn đếm số đơn theo từng quận. */
@@ -115,7 +120,7 @@ export class OrdersService {
       templateId: current.templateId,
       ...changes,
     });
-    const held = current.status === 'ASSIGNED' || current.status === 'CONTACTED';
+    const held = HELD.includes(current.status);
     const notificationIds = await this.prisma.$transaction(async (tx) => {
       await ensureCatalogRefs(tx, [merged]);
       if (changes.items !== undefined) {
@@ -146,7 +151,8 @@ export class OrdersService {
         data: { status: 'CANCELLED', returnedById: null, returnedAt: null, returnReason: null },
       });
       await recordEvents(tx, [{ orderId: id, type: 'CANCELLED', actorId, fromAssigneeId: current.assigneeId }]);
-      if (current.status !== 'ASSIGNED' && current.status !== 'CONTACTED') return [];
+      await this.runs.closeOpenRun(tx, id, 'ORDER_CANCELLED');
+      if (!HELD.includes(current.status)) return [];
       return [await this.notifications.enqueue(tx, current.assigneeId!, orderCancelled(this.ref(order)))];
     });
     this.notifications.dispatch(notificationIds);

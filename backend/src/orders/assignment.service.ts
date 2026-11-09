@@ -4,14 +4,16 @@ import type { Order } from '../generated/prisma/client';
 import { ordersAssigned, orderUnassigned } from '../notifications/messages';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RunsService } from '../runs/runs.service';
 import { orderCode } from './dto/order-response.dto';
 import { recordEvents } from './order-events';
 
-const HELD = ['ASSIGNED', 'CONTACTED'] as const;
+/** Đơn nhân viên đang giữ; đơn Đã tới không chia lại hay bỏ chia được. */
+const HELD = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'] as const;
 const assigneeInvalid = () =>
   new ApiError(400, 'ASSIGNEE_INVALID', 'Chỉ chia được cho nhân viên giao hàng đang hoạt động');
 
-type Skip = { id: string; reason: 'CANCELLED' | 'NOT_FOUND' | 'NOT_ASSIGNED' };
+type Skip = { id: string; reason: 'CANCELLED' | 'NOT_FOUND' | 'NOT_ASSIGNED' | 'ARRIVED' };
 
 function isHeld(order: Pick<Order, 'status'>): boolean {
   return (HELD as readonly string[]).includes(order.status);
@@ -31,6 +33,7 @@ export class AssignmentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly runs: RunsService,
   ) {}
 
   /** Nhân viên đang hoạt động, kèm số đơn đang giữ trong các ngày đã cho. */
@@ -69,10 +72,12 @@ export class AssignmentService {
         if (!order) skipped.push({ id, reason: 'NOT_FOUND' });
         else if (order.status === 'CANCELLED') skipped.push({ id, reason: 'CANCELLED' });
         else if (isHeld(order) && order.assigneeId === assigneeId) unchanged.push(id);
+        else if (order.status === 'ARRIVED') skipped.push({ id, reason: 'ARRIVED' });
         else if (isHeld(order)) moved.push(order);
         else fresh.push(order);
       }
       const changed = [...fresh, ...moved];
+      for (const order of moved) await this.runs.closeOpenRun(tx, order.id, 'REASSIGNED');
       if (changed.length) {
         await tx.order.updateMany({
           where: { id: { in: changed.map((order) => order.id) }, status: { not: 'CANCELLED' } },
@@ -137,8 +142,10 @@ export class AssignmentService {
         if (!order) skipped.push({ id, reason: 'NOT_FOUND' });
         else if (order.status === 'CANCELLED') skipped.push({ id, reason: 'CANCELLED' });
         else if (!isHeld(order)) skipped.push({ id, reason: 'NOT_ASSIGNED' });
+        else if (order.status === 'ARRIVED') skipped.push({ id, reason: 'ARRIVED' });
         else held.push(order);
       }
+      for (const order of held) await this.runs.closeOpenRun(tx, order.id, 'UNASSIGNED');
       if (held.length) {
         await tx.order.updateMany({
           where: { id: { in: held.map((order) => order.id) }, status: { in: [...HELD] } },
