@@ -50,10 +50,10 @@
 
 ## Phase 6: Polish
 
-- [ ] T024 Đối chiếu từng màn mới với bộ thiết kế đã duyệt (`specs/004-courier-screens/screens/` cho app, giao diện men lam cho web), ghi khác biệt ở đầu `verification.md`
-- [ ] T025 `make check` đạt ba lần liền; build web, khởi động lại server 8090
-- [ ] T026 Chạy `quickstart.md` từ bước 1 tới 10 trên Chrome và máy ảo Android có Google Maps (khởi động lạnh, máy ảo chạy tách phiên, kiểm tra `mCurrentFocus` trước mỗi lần chạm), chụp ảnh vào `specs/007-daily-route/screens/`
-- [ ] T027 Ghi `specs/007-daily-route/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
+- [X] T024 Đối chiếu từng màn mới với bộ thiết kế đã duyệt (`specs/004-courier-screens/screens/` cho app, giao diện men lam cho web), ghi khác biệt ở đầu `verification.md`
+- [X] T025 `make check` đạt ba lần liền; build web, khởi động lại server 8090
+- [X] T026 Chạy `quickstart.md` từ bước 1 tới 10 trên Chrome và máy ảo Android có Google Maps (khởi động lạnh, máy ảo chạy tách phiên, kiểm tra `mCurrentFocus` trước mỗi lần chạm), chụp ảnh vào `specs/007-daily-route/screens/`
+- [X] T027 Ghi `specs/007-daily-route/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
 
 ## Dependencies
 
