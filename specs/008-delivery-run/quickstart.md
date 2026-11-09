@@ -1,6 +1,6 @@
 # Quickstart: Kiểm chứng Phase 5
 
-Chuẩn bị: `make up`; mục Cài đặt có địa chỉ công ty, ngưỡng sát giờ 60, cảnh báo trễ 30; nhân viên `0900000002` có ba đơn Đã liên hệ trong ngày hôm nay, giờ hẹn cách nhau ít nhất 1 giờ; máy ảo Android khởi động lạnh, cài APK mới, đăng nhập `0900000002`. Script giả lập đường đi: `adb emu geo fix` mỗi 3 giây dọc một tuyến phố khoảng 2 km.
+Chuẩn bị: `make up`; mục Cài đặt có địa chỉ công ty, ngưỡng sát giờ 60, cảnh báo trễ 30; nhân viên `0900000002` có ba đơn Đã liên hệ trong ngày hôm nay, giờ hẹn cách nhau ít nhất 1 giờ; máy ảo Android khởi động lạnh, cài APK mới, đăng nhập `0900000002`. Script giả lập đường đi: `scripts/emulator-route.sh 2000` (đi thẳng về phía bắc 2 km, 50 m mỗi 3 giây, gửi `adb emu geo fix`; đổi điểm đầu bằng `START_LAT`, `START_LNG`).
 
 1. Mục Đơn lên tuyến: đơn 1 có nút Xuất phát nổi bật. Lần đầu bấm, app giải thích lý do ghi vị trí và xin quyền; cho phép.
 2. Đơn 1 chuyển "Đang tới", có thông báo thường trực "Đang chạy đơn …"; app hỏi mở Chỉ đường. Bấm Xuất phát ở đơn 2: app không cho.

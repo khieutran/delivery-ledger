@@ -10,7 +10,7 @@
 
 **Language/Version**: TypeScript 5.9 trên Node 24, Dart 3.10 với Flutter 3.38.10
 
-**Primary Dependencies**: NestJS 12, Prisma 7.10.1, PostgreSQL 18. App nhân viên thêm `geolocator` 14.1.x, `image_picker` 1.2.x, `flutter_local_notifications` 22.3.x, `timezone` 0.11.x (lý do ở research R1, R3, R6). Backend và trang quản lý không thêm thư viện.
+**Primary Dependencies**: NestJS 12, Prisma 7.10.1, PostgreSQL 18. App nhân viên thêm `geolocator` 14.1.x, `image_picker` 1.2.x, `flutter_local_notifications` 22.3.x, `timezone` 0.11.x (lý do ở research R1, R3, R6). Backend không thêm thư viện. Trang quản lý thêm `url_launcher` 6.3.x (bản app nhân viên đang dùng) để mở vị trí chụp ảnh trên Google Maps ở thẻ mới; core thêm `HttpApiClient.bytes()` để tải ảnh kèm token, không thêm thư viện.
 
 **Storage**: PostgreSQL qua migration; file ảnh trong Docker volume `uploads` (`UPLOAD_DIR`); Hive trên app (lượt chạy đang mở, điểm chưa gửi, hàng chờ)
 
@@ -37,7 +37,7 @@
 | V. Chịu được mất mạng | Đạt. `RunQueue` trong Hive, id lượt do app sinh, điểm có `seq`, máy chủ nhận lại không trùng; "Chưa đồng bộ" hiện trên đơn |
 | VI. Trung tính, không lộ bí mật | Đạt. Ảnh và `UPLOAD_DIR` ngoài git, ngoài image; không khóa mới |
 | VII. Riêng tư vị trí | Đạt. Chỉ ghi khi có lượt mở, dịch vụ nền có thông báo thường trực, giải thích trước khi xin quyền, không xin quyền vị trí nền; điểm giữ 30 ngày, ảnh 12 tháng, `RetentionService` tự xóa; quản lý không xem vị trí trực tiếp |
-| VIII. Đơn giản, thư viện có lý do | Bốn thư viện cho app nhân viên, lý do ở research; backend không thêm thư viện (ảnh gửi base64, dọn dữ liệu bằng `setInterval`) |
+| VIII. Đơn giản, thư viện có lý do | Bốn thư viện cho app nhân viên, lý do ở research; trang quản lý thêm `url_launcher` để mở vị trí chụp; backend không thêm thư viện (ảnh gửi base64, dọn dữ liệu bằng `setInterval`) |
 | IX. Cấu trúc | Đạt, theo bảng dưới; cập nhật `docs/structure-standard.md` lên 1.7 |
 
 ## Project Structure

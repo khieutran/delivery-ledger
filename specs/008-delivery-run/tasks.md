@@ -58,20 +58,20 @@
 
 **Independent Test**: Nhân viên chạy xong một đơn; trang quản lý thấy "Đã tới 09:12 · 3,4 km", mở ảnh và vị trí chụp.
 
-- [ ] T030 [US4] Viết test e2e `backend/test/run-photo.e2e-spec.ts` (quản lý xem mọi ảnh, nhân viên chỉ ảnh lượt mình, không có ảnh thì 404) và bổ sung bảng quyền `backend/test/permission-matrix.e2e-spec.ts`, `backend/test/route-permissions.e2e-spec.ts` cho 7 route mới
-- [ ] T031 [US4] Viết `GET /runs/:id/photo` trong `backend/src/runs/runs.controller.ts`
-- [ ] T032 [P] [US4] Viết test widget bổ sung `apps/admin/test/features/orders/presentation/screens/orders_page_test.dart`: lọc Đang tới, Đã tới, Trễ; nhãn trạng thái mới, "Sắp trễ", "Trễ" và "Tới trễ N phút" trên dòng đơn
-- [ ] T033 [US4] Sửa `apps/admin/lib/features/orders/` cho T032 qua
-- [ ] T034 [P] [US4] Viết test widget bổ sung `apps/admin/test/features/staff/presentation/screens/staff_route_test.dart`: giờ xuất phát, giờ tới, "N km (GPS M km)", "Sắp trễ", "Trễ", "Tới trễ N phút", xem ảnh và mở vị trí chụp, quản lý sửa km kèm lý do
-- [ ] T035 [US4] Sửa `apps/admin/lib/features/staff/` cho T034 qua
-- [ ] T036 [P] [US4] Viết test widget bổ sung `apps/admin/test/features/settings/presentation/screens/settings_page_test.dart`: ô "Cảnh báo trễ trước giờ hẹn" 10–120, báo lỗi cạnh trường
-- [ ] T037 [US4] Sửa `apps/admin/lib/features/settings/` cho T036 qua
+- [X] T030 [US4] Viết test e2e `backend/test/run-photo.e2e-spec.ts` (quản lý xem mọi ảnh, nhân viên chỉ ảnh lượt mình, không có ảnh thì 404) và bổ sung bảng quyền `backend/test/permission-matrix.e2e-spec.ts`, `backend/test/route-permissions.e2e-spec.ts` cho 7 route mới
+- [X] T031 [US4] Viết `GET /runs/:id/photo` trong `backend/src/runs/runs.controller.ts`
+- [X] T032 [P] [US4] Viết test widget bổ sung `apps/admin/test/features/orders/presentation/screens/orders_page_test.dart`: lọc Đang tới, Đã tới, Trễ; nhãn trạng thái mới, "Sắp trễ", "Trễ" và "Tới trễ N phút" trên dòng đơn
+- [X] T033 [US4] Sửa `apps/admin/lib/features/orders/` cho T032 qua
+- [X] T034 [P] [US4] Viết test widget bổ sung `apps/admin/test/features/staff/presentation/screens/staff_route_test.dart`: giờ xuất phát, giờ tới, "N km (GPS M km)", "Sắp trễ", "Trễ", "Tới trễ N phút", xem ảnh và mở vị trí chụp, quản lý sửa km kèm lý do
+- [X] T035 [US4] Sửa `apps/admin/lib/features/staff/` cho T034 qua
+- [X] T036 [P] [US4] Viết test widget bổ sung `apps/admin/test/features/settings/presentation/screens/settings_page_test.dart`: ô "Cảnh báo trễ trước giờ hẹn" 10–120, báo lỗi cạnh trường
+- [X] T037 [US4] Sửa `apps/admin/lib/features/settings/` cho T036 qua
 
 ## Phase 7: Polish
 
-- [ ] T038 Viết test e2e `backend/test/retention.e2e-spec.ts`: điểm quá 30 ngày và ảnh quá 12 tháng bị xóa (file và dòng), km và mốc giờ còn
-- [ ] T039 Viết `backend/src/runs/retention.service.ts` chạy lúc khởi động và mỗi 24 giờ
-- [ ] T040 Script giả lập đường đi cho máy ảo `scripts/emulator-route.sh` (không chứa dữ liệu thật), ghi cách dùng trong `quickstart.md`
+- [X] T038 Viết test e2e `backend/test/retention.e2e-spec.ts`: điểm quá 30 ngày và ảnh quá 12 tháng bị xóa (file và dòng), km và mốc giờ còn
+- [X] T039 Viết `backend/src/runs/retention.service.ts` chạy lúc khởi động và mỗi 24 giờ
+- [X] T040 Script giả lập đường đi cho máy ảo `scripts/emulator-route.sh` (không chứa dữ liệu thật), ghi cách dùng trong `quickstart.md`
 - [ ] T041 Đối chiếu từng màn mới với bộ thiết kế đã duyệt (thẻ mục Đơn lên tuyến, khuôn men lam), ghi khác biệt ở đầu `specs/008-delivery-run/verification.md`
 - [ ] T042 `make check` đạt; chạy `quickstart.md` bước 1–11 trên Chrome và máy ảo (khởi động lạnh, chạy tách phiên, kiểm `mCurrentFocus` trước mỗi lần chạm), đo thời gian quản lý thấy trạng thái mới (SC-006), chụp ảnh vào `specs/008-delivery-run/screens/`
 - [ ] T043 Cài APK lên máy Android thật của chủ dự án, chạy bước 12 của `quickstart.md`
