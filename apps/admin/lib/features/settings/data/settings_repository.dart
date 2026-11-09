@@ -1,0 +1,48 @@
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+/// Thông tin công ty và ngưỡng cảnh báo sát giờ.
+class CompanySettings {
+  const CompanySettings({
+    required this.name,
+    required this.address,
+    required this.nearMinutes,
+    this.updatedAt,
+    this.updatedBy,
+  });
+
+  factory CompanySettings.fromJson(Map<String, dynamic> json) => CompanySettings(
+    name: json['name'] as String? ?? '',
+    address: json['address'] as String? ?? '',
+    nearMinutes: json['nearMinutes'] as int,
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
+    updatedBy: (json['updatedBy'] as Map<String, dynamic>?)?['fullName'] as String?,
+  );
+
+  final String name;
+  final String address;
+  final int nearMinutes;
+  final DateTime? updatedAt;
+  final String? updatedBy;
+}
+
+/// Đọc và lưu cài đặt công ty trên máy chủ.
+class SettingsRepository {
+  SettingsRepository({required ApiClient api, required String? Function() token}) : _api = api, _token = token;
+
+  final ApiClient _api;
+  final String? Function() _token;
+
+  Future<CompanySettings> get() async =>
+      CompanySettings.fromJson(await _api.request('GET', '/settings', token: _token()) as Map<String, dynamic>);
+
+  Future<CompanySettings> save({required String name, required String address, required int nearMinutes}) async =>
+      CompanySettings.fromJson(
+        await _api.request(
+              'PUT',
+              '/settings',
+              token: _token(),
+              body: {'name': name, 'address': address, 'nearMinutes': nearMinutes},
+            )
+            as Map<String, dynamic>,
+      );
+}

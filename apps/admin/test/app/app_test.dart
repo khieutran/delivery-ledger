@@ -28,6 +28,7 @@ class _Api implements ApiClient {
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     if (path == '/me') return {..._admin.toJson(), 'isActive': true};
+    if (path == '/settings') return {'name': '', 'address': '', 'nearMinutes': 60, 'updatedAt': null, 'updatedBy': null};
     if (path.startsWith('/orders/assignees')) return <dynamic>[];
     if (path.startsWith('/orders')) return {'items': <dynamic>[], 'total': 0, 'districtCounts': <String, dynamic>{}};
     return <dynamic>[];
@@ -35,7 +36,7 @@ class _Api implements ApiClient {
 }
 
 void main() {
-  testWidgets('đăng nhập rồi thấy khung quản lý với ba mục, đăng xuất về màn đăng nhập', (tester) async {
+  testWidgets('đăng nhập rồi thấy khung quản lý với bốn mục, đăng xuất về màn đăng nhập', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -52,9 +53,13 @@ void main() {
 
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
-    for (final label in ['Đơn hàng', 'Bảng giá', 'Nhân viên']) {
+    for (final label in ['Đơn hàng', 'Bảng giá', 'Nhân viên', 'Cài đặt']) {
       expect(find.text(label), findsWidgets);
     }
+
+    await tester.tap(find.text('Cài đặt').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-near')), findsOneWidget);
 
     await tester.tap(find.byTooltip('Đăng xuất'));
     await tester.pumpAndSettle();

@@ -6,32 +6,32 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Sửa test backend treo (research R7): thêm `connect_timeout=10` vào `TEST_DATABASE_URL` trong `backend/.env.example`; `Makefile` mục `test-backend` chờ tới khi `SELECT 1` qua cổng máy thành công (tối đa 60 giây) trước khi migrate; `backend/jest.config.ts` thêm file cài đặt bật `jest.retryTimes(1)` cho `*.e2e-spec.ts`. Kiểm bằng ba lần `make check` liền không treo
-- [ ] T002 Cập nhật `docs/structure-standard.md`: thêm `src/settings`, `src/routes`, `packages/core/lib/src/routes`, `apps/admin/lib/features/settings`; tăng phiên bản
+- [X] T001 Sửa test backend treo (research R7): thêm `backend/test/support/db.ts` với `testPool()` đặt `connectionTimeoutMillis: 10000` và thay mọi `new Pool(...)` trong `backend/test/`; `Makefile` mục `test-backend` chờ tới khi `SELECT 1` qua cổng máy thành công (tối đa 60 giây) trước khi migrate; `backend/jest.config.ts` thêm file cài đặt bật `jest.retryTimes(1)` cho `*.e2e-spec.ts`. Kiểm bằng ba lần `make check` liền không treo
+- [X] T002 Cập nhật `docs/structure-standard.md`: thêm `src/settings`, `src/routes`, `packages/core/lib/src/routes`, `apps/admin/lib/features/settings`; tăng phiên bản
 
 ## Phase 2: Foundational
 
-- [ ] T003 Viết test schema `backend/test/route-schema.e2e-spec.ts`: `company_settings` chỉ một dòng `id = 1` có sẵn sau migrate, `near_minutes` 15–240; `routes` duy nhất theo `(courier_id, day)`
-- [ ] T004 Thêm model CompanySettings, Route vào `backend/prisma/schema.prisma`, tạo migration `backend/prisma/migrations/<timestamp>_daily_route/` có dòng mặc định
-- [ ] T005 [P] Viết test `packages/core/test/routes/route_legs_test.dart`: chặng đầu từ công ty, chặng sau từ đơn trước; Sát giờ dưới ngưỡng, đúng ngưỡng thì không; Sai thứ tự giờ; đơn không giờ không cảnh báo; Cùng địa chỉ không phân biệt hoa thường và khoảng trắng thừa; tuyến một đơn
-- [ ] T006 [P] Viết `packages/core/lib/src/routes/route_legs.dart`, xuất qua `so_giao_hang_core.dart`
+- [X] T003 Viết test schema `backend/test/route-schema.e2e-spec.ts`: `company_settings` chỉ một dòng `id = 1` có sẵn sau migrate, `near_minutes` 15–240; `routes` duy nhất theo `(courier_id, day)`
+- [X] T004 Thêm model CompanySettings, Route vào `backend/prisma/schema.prisma`, tạo migration `backend/prisma/migrations/<timestamp>_daily_route/` có dòng mặc định
+- [X] T005 [P] Viết test `packages/core/test/routes/route_legs_test.dart`: chặng đầu từ công ty, chặng sau từ đơn trước; Sát giờ dưới ngưỡng, đúng ngưỡng thì không; Sai thứ tự giờ; đơn không giờ không cảnh báo; Cùng địa chỉ không phân biệt hoa thường và khoảng trắng thừa; tuyến một đơn
+- [X] T006 [P] Viết `packages/core/lib/src/routes/route_legs.dart`, xuất qua `so_giao_hang_core.dart`
 
 ## Phase 3: User Story 4 - Cài đặt công ty và xem tuyến (P2, làm trước vì US1 cần địa chỉ công ty)
 
 **Independent Test**: Lưu địa chỉ công ty; nhân viên đọc tuyến thấy địa chỉ đó.
 
-- [ ] T007 [US4] Viết test e2e `backend/test/settings.e2e-spec.ts`: đọc mặc định, sửa hợp lệ ghi người sửa và giờ, tên quá 120, địa chỉ ngoài 3–300, ngưỡng ngoài 15–240 đều 400
-- [ ] T008 [US4] Viết `backend/src/settings/` (module, controller, service, dto), nối vào `app.module.ts`
-- [ ] T009 [P] [US4] Viết test widget `apps/admin/test/features/settings/presentation/screens/settings_page_test.dart`: tải, sửa, lỗi cạnh trường, lưu xong báo; thanh bên có mục Cài đặt
-- [ ] T010 [US4] Viết `apps/admin/lib/features/settings/`, thêm mục Cài đặt vào `apps/admin/lib/app/app.dart`
+- [X] T007 [US4] Viết test e2e `backend/test/settings.e2e-spec.ts`: đọc mặc định, sửa hợp lệ ghi người sửa và giờ, tên quá 120, địa chỉ ngoài 3–300, ngưỡng ngoài 15–240 đều 400
+- [X] T008 [US4] Viết `backend/src/settings/` (module, controller, service, dto), nối vào `app.module.ts`
+- [X] T009 [P] [US4] Viết test widget `apps/admin/test/features/settings/presentation/screens/settings_page_test.dart`: tải, sửa, lỗi cạnh trường, lưu xong báo; thanh bên có mục Cài đặt
+- [X] T010 [US4] Viết `apps/admin/lib/features/settings/`, thêm mục Cài đặt vào `apps/admin/lib/app/app.dart`
 
 ## Phase 4: User Story 1 và 2 - Tuyến, chỉ đường, chốt (P1)
 
 **Independent Test**: Ba đơn trong ngày; Chỉ đường đúng điểm đi từng chặng; kéo đổi và chốt; quản lý thấy đúng thứ tự.
 
-- [ ] T011 [US1] Viết test e2e `backend/test/routes.e2e-spec.ts`: tuyến chưa chốt xếp theo giờ, đơn không giờ cuối, cùng giờ theo số đơn; có công ty và ngưỡng; chốt lưu thứ tự; chốt sai tập đơn 409 `ROUTE_STALE`; sau chốt chia thêm đơn thì chen theo giờ và `NEEDS_RECONFIRM` kèm lý do; chia lại hoặc hủy một đơn thì đơn rời tuyến kèm lý do; đổi giờ sau chốt kèm lý do; chốt lại thì về `CONFIRMED`; đổi địa chỉ công ty sau chốt vẫn `CONFIRMED`; chỉ đơn của mình; quản lý đọc `/routes`; `day` sai dạng 400
-- [ ] T012 [US1] Viết `backend/src/routes/` (module, hai controller, service, dto), nối vào `app.module.ts`
-- [ ] T013 [US1] Bổ sung `backend/test/permission-matrix.e2e-spec.ts` và `route-permissions.e2e-spec.ts` cho 5 route mới
+- [X] T011 [US1] Viết test e2e `backend/test/routes.e2e-spec.ts`: tuyến chưa chốt xếp theo giờ, đơn không giờ cuối, cùng giờ theo số đơn; có công ty và ngưỡng; chốt lưu thứ tự; chốt sai tập đơn 409 `ROUTE_STALE`; sau chốt chia thêm đơn thì chen theo giờ và `NEEDS_RECONFIRM` kèm lý do; chia lại hoặc hủy một đơn thì đơn rời tuyến kèm lý do; đổi giờ sau chốt kèm lý do; chốt lại thì về `CONFIRMED`; đổi địa chỉ công ty sau chốt vẫn `CONFIRMED`; chỉ đơn của mình; quản lý đọc `/routes`; `day` sai dạng 400
+- [X] T012 [US1] Viết `backend/src/routes/` (module, hai controller, service, dto), nối vào `app.module.ts`
+- [X] T013 [US1] Bổ sung `backend/test/permission-matrix.e2e-spec.ts` và `route-permissions.e2e-spec.ts` cho 5 route mới
 - [ ] T014 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/maps_links_test.dart`: chặng đầu từ công ty, chặng sau từ đơn trước, thiếu công ty thì bỏ điểm đi, địa chỉ có quận/huyện và thành phố, mã hóa ký tự tiếng Việt và dấu `|`, chia cả tuyến thành phần tối đa 8 điểm dừng nối tiếp nhau
 - [ ] T015 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/maps_links.dart`
 - [ ] T016 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/route_repository_test.dart`: tải tuyến, lưu bản sao, mất mạng trả bản sao, chốt gửi đúng thứ tự, 409 thì tải lại, mất mạng khi chốt báo cần mạng
