@@ -41,6 +41,9 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
+  String _messageOf(Object error) =>
+      error is ApiException ? error.message : 'Không kết nối được máy chủ, vui lòng thử lại';
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -48,8 +51,8 @@ class _SettingsPageState extends State<SettingsPage> {
     });
     try {
       _show(await widget.repository.get());
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _loadError = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _loadError = _messageOf(error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -75,8 +78,8 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!mounted) return;
       setState(() => _show(saved));
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu cài đặt')));
-    } on ApiException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(_messageOf(error))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

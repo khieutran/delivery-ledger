@@ -13,6 +13,7 @@ class FakeSettings implements SettingsRepository {
     updatedBy: 'Quản Lý Mẫu',
   );
   Object? failure;
+  Object? saveFailure;
   final saved = <({String name, String address, int nearMinutes})>[];
 
   @override
@@ -23,6 +24,7 @@ class FakeSettings implements SettingsRepository {
 
   @override
   Future<CompanySettings> save({required String name, required String address, required int nearMinutes}) async {
+    if (saveFailure != null) throw saveFailure!;
     saved.add((name: name, address: address, nearMinutes: nearMinutes));
     value = CompanySettings(
       name: name,
@@ -85,6 +87,21 @@ void main() {
     expect(find.text('Địa chỉ từ 3 tới 300 ký tự'), findsOneWidget);
     expect(find.text('Từ 15 tới 240 phút'), findsOneWidget);
     expect(settings.saved, isEmpty);
+  });
+
+  testWidgets('mất kết nối khi lưu thì báo, nút lưu bấm lại được', (tester) async {
+    await show(tester);
+    settings.saveFailure = const ConnectionException();
+    await tester.tap(find.byKey(const Key('settings-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Không kết nối được máy chủ, vui lòng thử lại'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('settings-save'))).onPressed, isNotNull);
+  });
+
+  testWidgets('mất kết nối khi tải thì báo và thử lại được', (tester) async {
+    settings.failure = const ConnectionException();
+    await show(tester);
+    expect(find.text('Không kết nối được máy chủ, vui lòng thử lại'), findsOneWidget);
   });
 
   testWidgets('tải lỗi thì báo và thử lại được', (tester) async {
