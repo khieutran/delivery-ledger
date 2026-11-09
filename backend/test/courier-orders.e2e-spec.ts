@@ -128,6 +128,25 @@ describe('courier reads and works on assigned orders', () => {
       }
       void b;
     });
+
+    it('keeps orders that are on the way or arrived among my held orders', async () => {
+      const [onTheWay, arrived] = await insertOrders(adminId, [
+        { name: 'đang tới', date: today(1) },
+        { name: 'đã tới', date: today(1) },
+      ]);
+      await assign([onTheWay, arrived], courierA);
+      await pool.query("UPDATE orders SET status = 'ON_THE_WAY' WHERE id = $1", [onTheWay]);
+      await pool.query("UPDATE orders SET status = 'ARRIVED' WHERE id = $1", [arrived]);
+
+      const list = (await a()('GET', '/me/orders')).body.items as { id: string; status: string }[];
+      expect(list.map((item) => [item.id, item.status]).sort()).toEqual(
+        [
+          [onTheWay, 'ON_THE_WAY'],
+          [arrived, 'ARRIVED'],
+        ].sort(),
+      );
+      expect((await a()('GET', `/me/orders/${arrived}`)).body.status).toBe('ARRIVED');
+    });
   });
 
   describe('contacts', () => {

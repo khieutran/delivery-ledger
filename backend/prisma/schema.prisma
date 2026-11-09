@@ -22,6 +22,8 @@ enum order_status {
   NEW
   ASSIGNED
   CONTACTED
+  ON_THE_WAY
+  ARRIVED
   CANCELLED
 }
 
@@ -34,6 +36,23 @@ enum order_event_type {
   DETAILS_CHANGED
   CONTACT_SUCCEEDED
   CONTACT_FAILED
+  RUN_STARTED
+  RUN_CANCELLED
+  ARRIVED
+  KM_EDITED
+}
+
+enum run_cancel_reason {
+  COURIER
+  REASSIGNED
+  UNASSIGNED
+  ORDER_CANCELLED
+}
+
+enum run_gps_state {
+  OK
+  GAP
+  NONE
 }
 
 enum device_platform {
@@ -99,6 +118,8 @@ model User {
   notifications    Notification[]
   settingsEdits    CompanySettings[]
   routes           Route[]
+  runs             Run[]             @relation("RunCourier")
+  runEdits         Run[]             @relation("RunEditor")
 
   @@map("users")
 }
@@ -228,6 +249,7 @@ model Order {
   returnedBy User?             @relation("OrderReturnedBy", fields: [returnedById], references: [id])
   items      OrderItem[]
   events     OrderEvent[]
+  runs       Run[]
 
   @@index([ceremonyDate])
   @@index([district])
@@ -331,6 +353,7 @@ model CompanySettings {
   name        String   @default("") @db.Text
   address     String   @default("") @db.Text
   nearMinutes Int      @default(60) @map("near_minutes")
+  lateMinutes Int      @default(30) @map("late_minutes")
   updatedById String?  @map("updated_by_id") @db.Uuid
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -351,4 +374,64 @@ model Route {
 
   @@unique([courierId, day])
   @@map("routes")
+}
+
+/// Một lượt chạy đơn: từ lúc Xuất phát tới lúc Tới nơi hoặc bị hủy. Id do app sinh để gửi lại không trùng.
+/// Chỉ mục duy nhất một phần (một lượt mở mỗi nhân viên, một lượt chưa hủy mỗi đơn) nằm trong migration.
+model Run {
+  id           String             @id @db.Uuid
+  orderId      String             @map("order_id") @db.Uuid
+  courierId    String             @map("courier_id") @db.Uuid
+  startedAt    DateTime           @map("started_at") @db.Timestamptz(6)
+  arrivedAt    DateTime?          @map("arrived_at") @db.Timestamptz(6)
+  cancelledAt  DateTime?          @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason run_cancel_reason? @map("cancel_reason")
+  gpsMeters    Int?               @map("gps_meters")
+  editedMeters Int?               @map("edited_meters")
+  editedById   String?            @map("edited_by_id") @db.Uuid
+  editReason   String             @default("") @map("edit_reason") @db.Text
+  gpsState     run_gps_state      @default(OK) @map("gps_state")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order    Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier  User       @relation("RunCourier", fields: [courierId], references: [id])
+  editedBy User?      @relation("RunEditor", fields: [editedById], references: [id])
+  points   RunPoint[]
+  photo    RunPhoto?
+
+  @@index([orderId])
+  @@map("runs")
+}
+
+/// Điểm vị trí ghi trong lúc chạy đơn; giữ 30 ngày.
+model RunPoint {
+  runId      String   @map("run_id") @db.Uuid
+  seq        Int
+  lat        Float
+  lng        Float
+  accuracy   Float    @db.Real
+  recordedAt DateTime @map("recorded_at") @db.Timestamptz(6)
+
+  run Run @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, seq])
+  @@index([recordedAt])
+  @@map("run_points")
+}
+
+/// Ảnh chụp lúc Tới nơi; file nằm trong UPLOAD_DIR, giữ 12 tháng.
+model RunPhoto {
+  runId     String   @id @map("run_id") @db.Uuid
+  fileName  String   @map("file_name") @db.Text
+  takenAt   DateTime @map("taken_at") @db.Timestamptz(6)
+  lat       Float?
+  lng       Float?
+  accuracy  Float?   @db.Real
+  sizeBytes Int      @map("size_bytes")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  run Run @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("run_photos")
 }

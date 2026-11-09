@@ -5,8 +5,8 @@ import type { Order, OrderEvent, OrderItem, Prisma } from '../generated/prisma/c
 import { orderCode } from '../orders/dto/order-response.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Tuyến chỉ gồm đơn nhân viên đã đồng ý (Đã liên hệ). */
-const ON_ROUTE = ['CONTACTED'] as const;
+/** Tuyến gồm đơn nhân viên đã đồng ý: đã liên hệ, đang tới, đã tới. */
+const ON_ROUTE = ['CONTACTED', 'ON_THE_WAY', 'ARRIVED'] as const;
 const STOP_VIEW = {
   items: true,
   events: {

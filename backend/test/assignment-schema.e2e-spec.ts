@@ -44,7 +44,7 @@ afterAll(async () => pool.end());
 describe('order assignment database constraints', () => {
   it('has the new order statuses in order', async () => {
     const result = await pool.query<{ value: string }>('SELECT unnest(enum_range(NULL::order_status))::text AS value');
-    expect(result.rows.map((row) => row.value)).toEqual(['NEW', 'ASSIGNED', 'CONTACTED', 'CANCELLED']);
+    expect(result.rows.map((row) => row.value)).toEqual(['NEW', 'ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED', 'CANCELLED']);
   });
 
   it('keeps NEW orders without an assignee', async () => {

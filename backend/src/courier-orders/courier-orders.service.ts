@@ -6,7 +6,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { toContact, toCourierOrder } from './dto/courier-order.dto';
 import type { ContactInput } from './dto/courier-query.dto';
 
-const HELD = ['ASSIGNED', 'CONTACTED'] as const;
+/** Đơn nhân viên đang giữ: chờ liên hệ, đã lên tuyến, đang tới, đã tới. */
+const HELD = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'] as const;
+const isHeld = (status: string) => (HELD as readonly string[]).includes(status);
 const CONTACT_TYPES = ['CONTACT_SUCCEEDED', 'CONTACT_FAILED'] as const;
 const orderNotFound = () => new ApiError(404, 'ORDER_NOT_FOUND', 'Đơn không còn được giao cho bạn');
 const orderCancelled = () => new ApiError(409, 'ORDER_CANCELLED', 'Đơn đã bị hủy');
@@ -94,12 +96,14 @@ export class CourierOrdersService {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order || order.assigneeId !== courierId) throw orderNotFound();
       if (order.status === 'CANCELLED') throw orderCancelled();
-      if (order.status !== 'ASSIGNED' && order.status !== 'CONTACTED') throw orderNotFound();
+      if (!isHeld(order.status)) throw orderNotFound();
       const reached = input.result === 'REACHED';
-      await tx.order.update({
-        where: { id: orderId },
-        data: reached ? { status: 'CONTACTED' } : { failedContactCount: { increment: 1 } },
-      });
+      // Gọi được chỉ đưa đơn còn chờ liên hệ lên Đã liên hệ, không kéo đơn đang chạy hay đã tới lùi lại.
+      if (!reached) {
+        await tx.order.update({ where: { id: orderId }, data: { failedContactCount: { increment: 1 } } });
+      } else if (order.status === 'ASSIGNED') {
+        await tx.order.update({ where: { id: orderId }, data: { status: 'CONTACTED' } });
+      }
       return tx.orderEvent.create({
         data: {
           orderId,

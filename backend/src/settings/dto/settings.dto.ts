@@ -3,11 +3,15 @@ import type { CompanySettings } from '../../generated/prisma/client';
 
 export const NEAR_MIN = 15;
 export const NEAR_MAX = 240;
+export const LATE_MIN = 10;
+export const LATE_MAX = 120;
 
 export interface SettingsInput {
   name: string;
   address: string;
   nearMinutes: number;
+  /** Không gửi thì giữ giá trị cũ (app quản lý bản cũ chưa có ô này). */
+  lateMinutes?: number;
 }
 
 export function parseSettingsInput(body: unknown): SettingsInput {
@@ -20,7 +24,11 @@ export function parseSettingsInput(body: unknown): SettingsInput {
   if (typeof near !== 'number' || !Number.isInteger(near) || near < NEAR_MIN || near > NEAR_MAX) {
     throw invalidInput(`Ngưỡng sát giờ từ ${NEAR_MIN} tới ${NEAR_MAX} phút`);
   }
-  return { name, address, nearMinutes: near };
+  const late = input.lateMinutes;
+  if (late !== undefined && (typeof late !== 'number' || !Number.isInteger(late) || late < LATE_MIN || late > LATE_MAX)) {
+    throw invalidInput(`Cảnh báo trễ từ ${LATE_MIN} tới ${LATE_MAX} phút trước giờ hẹn`);
+  }
+  return { name, address, nearMinutes: near, ...(late === undefined ? {} : { lateMinutes: late }) };
 }
 
 export function toSettingsResponse(settings: CompanySettings & { updatedBy: { id: string; fullName: string } | null }) {
@@ -28,6 +36,7 @@ export function toSettingsResponse(settings: CompanySettings & { updatedBy: { id
     name: settings.name,
     address: settings.address,
     nearMinutes: settings.nearMinutes,
+    lateMinutes: settings.lateMinutes,
     updatedAt: settings.updatedAt.toISOString(),
     updatedBy: settings.updatedBy ? { id: settings.updatedBy.id, fullName: settings.updatedBy.fullName } : null,
   };
