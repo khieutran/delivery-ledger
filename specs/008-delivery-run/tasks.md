@@ -49,10 +49,10 @@
 
 **Independent Test**: Ngưỡng 30, đơn hẹn bây giờ + 32 phút chưa xuất phát: sau 2 phút máy nhắc; trang quản lý "Sắp trễ"; qua giờ hẹn "Trễ".
 
-- [ ] T026 [P] [US3] Viết test `apps/mobile/test/features/assigned_orders/data/late_reminders_test.dart` với bộ hẹn giả: đặt nhắc đúng mốc giờ Việt Nam cho đơn chưa tới có giờ hẹn ở tương lai; không đặt cho đơn đã tới, không có giờ, mốc đã qua; tải lại thì hủy nhắc cũ đặt lại theo ngưỡng mới; nội dung ghi chưa xuất phát hay đang trên đường
-- [ ] T027 [US3] Viết `apps/mobile/lib/features/assigned_orders/data/late_reminders.dart`, gọi sau mỗi lần tải đơn trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart`, xin quyền thông báo và báo thức chính xác
-- [ ] T028 [US3] Viết test e2e `backend/test/late.e2e-spec.ts` với giờ giả của máy chủ: `late` là `SOON`, `LATE`, null đúng mốc; `arrivedLateMinutes`; lọc `GET /orders?late=1`; đơn không giờ không tính; đổi `lateMinutes` có hiệu lực ngay
-- [ ] T029 [US3] Tính `late`, `arrivedLateMinutes` và lọc `late=1` trong `backend/src/orders/` và `backend/src/routes/` (hàm dùng chung đặt trong `backend/src/orders/late.ts`)
+- [X] T026 [P] [US3] Viết test `apps/mobile/test/features/assigned_orders/data/late_reminders_test.dart` với bộ hẹn giả: đặt nhắc đúng mốc giờ Việt Nam cho đơn chưa tới có giờ hẹn ở tương lai; không đặt cho đơn đã tới, không có giờ, mốc đã qua; tải lại thì hủy nhắc cũ đặt lại theo ngưỡng mới; nội dung ghi chưa xuất phát hay đang trên đường
+- [X] T027 [US3] Viết `apps/mobile/lib/features/assigned_orders/data/late_reminders.dart`, gọi sau mỗi lần tải đơn trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart`, xin quyền thông báo và báo thức chính xác
+- [X] T028 [US3] Viết test e2e `backend/test/late.e2e-spec.ts` với giờ giả của máy chủ: `late` là `SOON`, `LATE`, null đúng mốc; `arrivedLateMinutes`; lọc `GET /orders?late=1`; đơn không giờ không tính; đổi `lateMinutes` có hiệu lực ngay
+- [X] T029 [US3] Tính `late`, `arrivedLateMinutes` và lọc `late=1` trong `backend/src/orders/` và `backend/src/routes/` (hàm dùng chung đặt trong `backend/src/orders/late.ts`)
 
 ## Phase 6: User Story 4 - Quản lý theo dõi chuyến giao (P2)
 
