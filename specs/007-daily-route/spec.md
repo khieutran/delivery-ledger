@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-09
 
-**Status**: Draft
+**Status**: Draft, điều chỉnh 2026-11-09 (xem mục Điều chỉnh sau lần chạy thử đầu)
 
 **Input**: Phase 4. Tuyến giao trong ngày và chỉ đường từng chặng, miễn phí, không dùng dịch vụ bản đồ trả phí. Quản lý nhập tên, địa chỉ công ty và ngưỡng cảnh báo sát giờ (mặc định 60 phút) trong mục Cài đặt mới. Nhân viên xem tuyến trong ngày xếp theo giờ cúng, kéo để đổi thứ tự rồi Chốt tuyến; quản lý thấy tuyến đã chốt. Mỗi đơn có nút Chỉ đường mở Google Maps điền sẵn điểm đi và điểm đến: chặng đầu từ công ty tới đơn đầu, chặng sau từ đơn trước tới đơn sau. Có nút xem cả tuyến (chia nhiều phần khi quá số điểm Maps nhận). Hai đơn liền nhau cách nhau dưới ngưỡng thì cảnh báo Sát giờ và gợi ý Từ chối. Chia lại, hủy, đổi giờ cập nhật tuyến.
 
@@ -93,23 +93,60 @@ Quản lý nhập tên và địa chỉ công ty cùng ngưỡng cảnh báo tro
 - Nhân viên mở tuyến lúc mất mạng: hiện tuyến lần tải trước kèm giờ cập nhật; Chỉ đường vẫn mở được vì chỉ cần địa chỉ.
 - Quản lý đổi địa chỉ công ty khi đã có tuyến chốt: chặng đầu dùng địa chỉ mới, không cần chốt lại.
 
+## Điều chỉnh sau lần chạy thử đầu (2026-11-09)
+
+Chủ dự án xem bản chạy thật và đổi luồng. Phần này thay các yêu cầu cũ ở chỗ mâu thuẫn; các yêu cầu bị thay ghi rõ bên dưới.
+
+### Quyết định của chủ dự án
+
+- Tuyến chỉ gồm đơn nhân viên **đã đồng ý** (Đã liên hệ). Đơn mới chia nằm ở mục Chờ liên hệ, chưa vào tuyến.
+- Đơn đồng ý **nối vào cuối tuyến theo lúc đồng ý**: đơn đồng ý trước là 1, sau là 2… Vẫn kéo hoặc bấm Lên, Xuống để đổi.
+- Mục thứ hai đổi tên từ "Theo ngày" thành **"Đơn lên tuyến"**.
+- Thẻ ở hai mục cùng một khuôn, chỉ khác màu; thẻ ở Đơn lên tuyến có số 1, 2, 3.
+- Thẻ chờ bỏ chữ "Đã chia", thay bằng **icon điện thoại xanh lá** ở góc phải để gọi; ngay dưới icon là nút **Maps**; đáy thẻ có **Từ chối** và **Đã liên hệ**.
+- Maps ở thẻ chờ đi **từ đơn cuối của tuyến cùng ngày với đơn đó**; tuyến ngày đó chưa có đơn thì đi từ công ty. Đồng ý một đơn thì thẻ chờ kế tiếp cùng ngày tự lấy đơn vừa đồng ý làm điểm đi.
+- **Giữ** bước Chốt tuyến và các trạng thái Chưa chốt, Đã chốt, Cần chốt lại.
+
+### User Story 5 - Duyệt đơn chờ theo chuỗi đường đi (Priority: P1)
+
+Nhân viên mở mục Chờ liên hệ, ở mỗi thẻ bấm Maps để xem đường từ đơn cuối đã nhận trong ngày (hoặc từ công ty) tới đơn này, gọi khách bằng icon điện thoại, rồi bấm Đã liên hệ để nhận đơn lên tuyến hoặc Từ chối để trả về quản lý.
+
+**Why this priority**: Quyết định nhận hay trả đơn phụ thuộc đơn đó có nằm thuận đường với các đơn đã nhận không; nhân viên cần thấy ngay khi đang duyệt.
+
+**Independent Test**: Công ty ở Quận 1, ba đơn chờ cùng ngày A, B, C. Maps ở A đi từ công ty. Bấm Đã liên hệ ở A: A thành đơn 1 ở mục Đơn lên tuyến; Maps ở B giờ đi từ A. Bấm Đã liên hệ ở B: B là đơn 2; Maps ở C đi từ B.
+
+**Acceptance Scenarios**:
+
+1. **Given** tuyến của ngày D chưa có đơn, **When** bấm Maps ở thẻ chờ ngày D, **Then** bản đồ mở từ địa chỉ công ty tới đơn đó.
+2. **Given** tuyến ngày D có đơn cuối X, **When** bấm Maps ở thẻ chờ ngày D, **Then** bản đồ mở từ X tới đơn đó.
+3. **Given** thẻ chờ, **When** bấm Đã liên hệ, **Then** đơn rời mục Chờ liên hệ, vào cuối tuyến của ngày đó ở mục Đơn lên tuyến với số thứ tự kế tiếp; nếu tuyến đã chốt thì chuyển Cần chốt lại kèm lý do "Có 1 đơn mới".
+4. **Given** đang mất mạng, **When** bấm Đã liên hệ, **Then** đơn vẫn lên cuối tuyến trên máy với dấu "Chưa đồng bộ" và gửi lên khi có mạng (như ghi liên hệ ở Phase 3).
+5. **Given** thẻ chờ, **When** bấm icon điện thoại, **Then** mở trình gọi đúng số (nhiều số thì cho chọn); gọi xong vẫn ghi Đã gọi được hoặc Chưa gọi được như Phase 3.
+6. **Given** thẻ chờ, **When** bấm Từ chối, **Then** chạy luồng từ chối của Phase 3, không đổi.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: Trang quản lý có mục Cài đặt cho quản lý nhập tên công ty, địa chỉ công ty (3–300 ký tự) và ngưỡng cảnh báo sát giờ (15–240 phút, mặc định 60). Chỉ quản lý đọc và sửa toàn bộ cài đặt; nhân viên chỉ nhận địa chỉ công ty và ngưỡng kèm tuyến của mình.
-- **FR-002**: Tuyến là danh sách đơn Đã chia hoặc Đã liên hệ của một nhân viên trong một ngày, theo thứ tự. Mặc định xếp theo giờ cúng tăng dần, đơn không có giờ đứng cuối, cùng giờ thì theo mã đơn.
-- **FR-003**: Mục Theo ngày của app nhân viên hiển thị tuyến của ngày đang xem: số thứ tự, thẻ đơn theo bộ thiết kế đã duyệt, dòng chặng giữa hai đơn ghi điểm đi.
+- **FR-002**: Tuyến là danh sách đơn Đã chia hoặc Đã liên hệ của một nhân viên trong một ngày, theo thứ tự. Mặc định xếp theo giờ cúng tăng dần, đơn không có giờ đứng cuối, cùng giờ thì theo mã đơn. *(Điều chỉnh: thay bằng FR-015, FR-016)*
+- **FR-003**: Mục Theo ngày của app nhân viên hiển thị tuyến của ngày đang xem: số thứ tự, thẻ đơn theo bộ thiết kế đã duyệt, dòng chặng giữa hai đơn ghi điểm đi. *(Điều chỉnh: mục đổi tên Đơn lên tuyến, xem FR-019)*
 - **FR-004**: Nút Chỉ đường ở mỗi đơn mở ứng dụng bản đồ trên máy với điểm đi và điểm đến điền sẵn: đơn đầu đi từ địa chỉ công ty, đơn sau đi từ đơn ngay trước theo thứ tự tuyến hiện tại. Không gọi dịch vụ bản đồ trả phí nào.
 - **FR-005**: Nút Xem cả tuyến mở bản đồ với công ty và các đơn theo thứ tự; vượt số điểm bản đồ nhận một lần thì chia thành nhiều phần nối tiếp, mỗi phần bắt đầu từ điểm cuối của phần trước.
 - **FR-006**: Nhân viên kéo để đổi thứ tự đơn trong tuyến; bấm Chốt tuyến lưu thứ tự lên máy chủ kèm thời điểm chốt. Chốt cần có mạng.
 - **FR-007**: Tuyến có ba trạng thái: Chưa chốt, Đã chốt (kèm giờ), Cần chốt lại. Tuyến đã chốt chuyển sang Cần chốt lại khi có đơn được thêm, bị lấy đi, hủy, đổi giờ hoặc khi nhân viên đổi thứ tự sau khi chốt; kèm lý do ngắn.
-- **FR-008**: Đơn mới vào tuyến đã chốt chen theo giờ cúng; đơn rời tuyến thì các đơn còn lại giữ thứ tự tương đối.
+- **FR-008**: Đơn mới vào tuyến đã chốt chen theo giờ cúng; đơn rời tuyến thì các đơn còn lại giữ thứ tự tương đối. *(Điều chỉnh: đơn mới nối cuối theo lúc đồng ý, xem FR-016)*
 - **FR-009**: Giữa hai đơn liền nhau có cảnh báo Sát giờ khi giờ cúng cách nhau dưới ngưỡng, và cảnh báo Sai thứ tự giờ khi đơn sau sớm hơn đơn trước. Không cảnh báo khi một trong hai đơn không có giờ. Cảnh báo luôn có chữ.
 - **FR-010**: Từ cảnh báo, nhân viên mở được luồng từ chối của Phase 3 cho đơn sau với lý do gợi ý sẵn, sửa được trước khi gửi.
 - **FR-011**: Trang quản lý xem được tuyến của một nhân viên trong một ngày với thứ tự, trạng thái tuyến và cảnh báo giống app.
 - **FR-012**: Nhân viên chỉ đọc và chốt tuyến của chính mình; chỉ quản lý đọc tuyến của mọi nhân viên và sửa cài đặt.
 - **FR-013**: App giữ bản sao tuyến đã tải để xem khi mất mạng, kèm giờ cập nhật.
+- **FR-015**: Tuyến chỉ gồm đơn Đã liên hệ của nhân viên trong ngày. Đơn Đã chia chưa liên hệ không thuộc tuyến.
+- **FR-016**: Chưa chốt: tuyến xếp theo lúc nhân viên đồng ý (thời điểm ghi Đã gọi được đầu tiên), sớm trước. Đã chốt: giữ thứ tự đã chốt, đơn đồng ý sau lúc chốt nối vào cuối theo lúc đồng ý; đơn rời tuyến thì các đơn còn lại giữ thứ tự.
+- **FR-017**: Thẻ ở mục Chờ liên hệ: góc phải là icon điện thoại xanh lá để gọi (thay chữ trạng thái "Đã chia"), ngay dưới là nút Maps; đáy thẻ có Từ chối và Đã liên hệ. Thẻ vẫn ghi số lần chưa gọi được và "Chưa đồng bộ" như Phase 3.
+- **FR-018**: Maps ở thẻ chờ mở chặng từ đơn cuối của tuyến cùng ngày với đơn đó tới đơn đó; tuyến ngày đó chưa có đơn thì từ địa chỉ công ty; chưa có địa chỉ công ty thì bỏ điểm đi. Đơn đã đồng ý nhưng chưa đồng bộ cũng tính là đơn cuối.
+- **FR-019**: Mục thứ hai của màn Giao Hàng tên "Đơn lên tuyến", hiện tuyến của ngày đang chọn. Thẻ cùng khuôn với thẻ chờ, khác màu, có số thứ tự; Maps của thẻ là chặng từ đơn trước (đơn 1 từ công ty); dòng khoảng cách giờ và cảnh báo nằm trong thẻ.
+- **FR-020**: Bấm Đã liên hệ ghi kết quả Đã gọi được với số đã gọi gần nhất trên máy cho đơn đó, không có thì số đầu tiên của đơn; dùng hàng chờ của Phase 3 nên ghi được khi mất mạng.
 - **FR-014**: Giao diện mới theo bộ thiết kế đã duyệt của từng ứng dụng; vùng bấm tối thiểu 44 điểm, không tràn ở màn 320 điểm và chữ 1,5 lần; kéo đổi thứ tự có cách thay thế không cần kéo (nút lên, xuống) cho người dùng trình đọc màn hình.
 
 ### Key Entities

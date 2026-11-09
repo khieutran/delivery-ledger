@@ -29,7 +29,7 @@ Route:
 }
 ```
 
-`stops` theo thứ tự tuyến, cùng dạng CourierOrder của Phase 3 (không có giá bán). Cảnh báo không trả từ máy chủ: hai ứng dụng tự tính bằng `routeLegs` trong `packages/core`.
+`stops` theo thứ tự tuyến, chỉ gồm đơn `CONTACTED` (điều chỉnh 2026-11-09), cùng dạng CourierOrder của Phase 3 (không có giá bán). Cảnh báo không trả từ máy chủ: hai ứng dụng tự tính bằng `routeLegs` trong `packages/core`.
 
 ## Chỉ đường (trên app, không qua máy chủ)
 

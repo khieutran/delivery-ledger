@@ -29,9 +29,9 @@ Duy nhất `(courier_id, day)`. Chốt lại thì ghi đè `order_ids` và `conf
 
 ## Tuyến khi đọc (không lưu)
 
-1. Lấy đơn `ASSIGNED`/`CONTACTED` của nhân viên trong ngày.
-2. Có dòng `routes`: giữ thứ tự `order_ids` cho các đơn còn giữ; đơn mới chen theo giờ cúng (sau đơn cuối có giờ nhỏ hơn hoặc bằng); đơn không giờ đứng cuối.
-3. Không có dòng: xếp theo giờ cúng, cùng giờ theo số đơn, không giờ đứng cuối.
+1. Lấy đơn `CONTACTED` của nhân viên trong ngày (điều chỉnh 2026-11-09: đơn `ASSIGNED` chưa thuộc tuyến). Lúc đồng ý của mỗi đơn là `recorded_at` của sự kiện `CONTACT_SUCCEEDED` sớm nhất.
+2. Có dòng `routes`: giữ thứ tự `order_ids` cho các đơn còn trong tuyến; đơn mới nối vào cuối theo lúc đồng ý.
+3. Không có dòng: xếp theo lúc đồng ý, sớm trước; cùng lúc thì theo số đơn.
 4. Trạng thái:
    - `UNCONFIRMED`: chưa có dòng `routes`.
    - `NEEDS_RECONFIRM`: có đơn mới, có đơn rời, hoặc có `DETAILS_CHANGED` của đơn trong tuyến sau `confirmed_at`. `reasons` là danh sách chữ, ví dụ `Có 1 đơn mới`, `DH000017 không còn trong tuyến`, `DH000028 đổi giờ hoặc địa chỉ`.

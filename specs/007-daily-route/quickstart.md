@@ -12,3 +12,10 @@ Chuẩn bị: `make up`, có đơn mẫu, máy ảo Android có app Google Maps,
 8. Từ cảnh báo sát giờ bấm Từ chối: hộp từ chối có lý do gợi ý sẵn; gửi xong đơn rời tuyến.
 9. Tắt mạng, mở tuyến: thấy tuyến lần tải trước; bấm Chốt tuyến báo cần có mạng.
 10. `make check` đạt; chạy `make check` ba lần liền không lần nào treo.
+
+## Bản điều chỉnh 2026-11-09 (US5)
+
+11. Chia cho `0900000002` ba đơn cùng ngày A, B, C. Mục Chờ liên hệ: thẻ không còn chữ "Đã chia", góc phải có icon điện thoại xanh lá, dưới là Maps, đáy có Từ chối và Đã liên hệ. Mục Đơn lên tuyến của ngày đó trống.
+12. Maps ở A: công ty → A. Bấm Đã liên hệ ở A: A rời mục chờ, là đơn 1 ở Đơn lên tuyến. Maps ở B: A → B.
+13. Tắt mạng, bấm Đã liên hệ ở B: B là đơn 2 kèm "Chưa đồng bộ"; Maps ở C: B → C. Bật mạng: B đồng bộ, tuyến trên trang quản lý có A, B; C chưa có.
+14. Chốt tuyến, rồi Đã liên hệ ở C: C nối cuối là đơn 3, tuyến "Cần chốt lại · Có 1 đơn mới".

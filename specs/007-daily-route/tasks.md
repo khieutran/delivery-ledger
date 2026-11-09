@@ -55,12 +55,26 @@
 - [X] T026 Chạy `quickstart.md` từ bước 1 tới 10 trên Chrome và máy ảo Android có Google Maps (khởi động lạnh, máy ảo chạy tách phiên, kiểm tra `mCurrentFocus` trước mỗi lần chạm), chụp ảnh vào `specs/007-daily-route/screens/`
 - [X] T027 Ghi `specs/007-daily-route/verification.md`, cập nhật `README.md`, đánh dấu task, trình chủ dự án duyệt
 
+## Phase 7: Điều chỉnh luồng sau lần chạy thử đầu (US5, FR-015 tới FR-020)
+
+**Independent Test**: Ba đơn chờ cùng ngày A, B, C; Maps ở A đi từ công ty; Đã liên hệ A thì A là đơn 1 ở Đơn lên tuyến và Maps ở B đi từ A.
+
+- [ ] T028 [US5] Sửa test `backend/test/routes.e2e-spec.ts`: tuyến chỉ có đơn `CONTACTED`; chưa chốt xếp theo lúc đồng ý; đã chốt thì đơn đồng ý sau nối cuối; đơn `ASSIGNED` không vào tuyến; quản lý đọc `/routes` cũng vậy
+- [ ] T029 [US5] Sửa `backend/src/routes/routes.service.ts` theo data-model mới
+- [ ] T030 [P] [US5] Test và code `apps/mobile/lib/features/assigned_orders/data/route_origins.dart`: điểm đi cho thẻ chờ theo ngày (đơn cuối tuyến cùng ngày, gồm đơn Đã liên hệ chưa đồng bộ; không có thì công ty; không có công ty thì bỏ)
+- [ ] T031 [US5] Test widget thẻ chờ: icon điện thoại xanh lá thay chữ "Đã chia", nút Maps ngay dưới mở đúng chặng, đáy có Từ chối và Đã liên hệ; Đã liên hệ ghi Đã gọi được qua hàng chờ (cả khi mất mạng) và đơn rời mục chờ; Maps thẻ kế tiếp đổi điểm đi; màn 320 điểm chữ 1,5 lần không tràn
+- [ ] T032 [US5] Viết lại `assigned_order_card.dart` thành một khuôn thẻ dùng cho cả hai mục (biến thể chờ và biến thể tuyến), nối vào `assigned_orders_screen.dart`
+- [ ] T033 [US5] Test và code mục "Đơn lên tuyến": đổi tên mục, thẻ cùng khuôn khác màu có số thứ tự, Maps là chặng từ đơn trước, dòng khoảng cách giờ và cảnh báo nằm trong thẻ; đơn Đã liên hệ chưa đồng bộ hiện ở cuối kèm "Chưa đồng bộ"; giữ Lên, Xuống, kéo, Chốt tuyến, Xem cả tuyến
+- [ ] T034 Trang quản lý: tuyến của nhân viên chỉ gồm đơn đã liên hệ (sửa test `staff_route_test.dart` nếu cần)
+- [ ] T035 `make check`, build, chạy lại `quickstart.md` (bản điều chỉnh) trên Chrome và máy ảo, chụp ảnh, cập nhật `verification.md`, README
+
 ## Dependencies
 
 - T001, T002 trước mọi phần; T003–T006 chặn các phần sau.
 - US4 (T007–T010) trước US1 vì tuyến cần cài đặt công ty.
 - T011–T013 trước T016–T021; T014–T015 độc lập.
 - US3 sau US1.
+- Phase 7 sau Phase 6; T028–T029 trước T030–T034.
 
 ## MVP
 
