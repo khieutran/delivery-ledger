@@ -6,7 +6,7 @@
 
 ## Phase 1: Setup
 
-- [X] T001 Thêm `geolocator` 14.1.x, `image_picker` 1.2.x, `flutter_local_notifications` 22.3.x, `timezone` 0.11.x vào `apps/mobile/pubspec.yaml`; khai báo quyền `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `CAMERA`, `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` và receiver nhắc của `flutter_local_notifications` trong `apps/mobile/android/app/src/main/AndroidManifest.xml`; `flutter build apk --debug` chạy được
+- [X] T001 Thêm `geolocator` 14.1.x, `image_picker` 1.2.x, `flutter_local_notifications` 22.3.x, `timezone` 0.11.x vào `apps/mobile/pubspec.yaml`; khai báo quyền `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` và receiver nhắc của `flutter_local_notifications` trong `apps/mobile/android/app/src/main/AndroidManifest.xml`; `flutter build apk --debug` chạy được
 - [X] T002 [P] Thêm `UPLOAD_DIR` vào `backend/src/config/env.validation.ts` và `backend/.env.example`; volume `uploads` cho dịch vụ backend trong `backend/docker-compose.yml`; `uploads/` vào `.gitignore` và `backend/.dockerignore`
 - [X] T003 [P] Cập nhật `docs/structure-standard.md` lên 1.7: `src/runs`, phần chạy đơn nằm trong `apps/mobile/lib/features/assigned_orders`, thư mục ảnh ngoài git
 
@@ -23,27 +23,27 @@
 
 **Independent Test**: Tuyến hai đơn; Xuất phát đơn 1, Tới nơi chụp ảnh, xác nhận km; đơn 1 "Đã tới" kèm km và ảnh; đơn 2 được gợi ý.
 
-- [ ] T010 [US1] Viết test e2e `backend/test/runs.e2e-spec.ts`: Xuất phát chuyển đơn `ON_THE_WAY` và ghi `RUN_STARTED`; gửi lại cùng id trả lượt cũ; lượt thứ hai khi đang mở thì 409 `RUN_ACTIVE`; đơn chưa `CONTACTED` thì 409; đơn người khác 404; điểm theo lô, trùng `seq` bỏ qua; lượt đã đóng (tới, hủy, đơn bị lấy lại) vẫn nhận điểm từ chính chủ lượt, người khác thì 404; Tới nơi lưu đúng một ảnh, km, chuyển `ARRIVED`, gửi lại không trùng; ảnh hỏng hoặc quá 1,5 MB thì 400; Hủy xuất phát về `CONTACTED`, ghi `RUN_CANCELLED`, gửi lại trả 200; hủy khi đã tới 409; đơn trả về kèm `run`; nhân viên không từ chối được đơn đang chạy (409)
-- [ ] T011 [US1] Viết `backend/src/runs/` (module, `courier-runs.controller.ts`, `runs.service.ts`, `photo-store.ts`, `dto/`), nối vào `backend/src/app.module.ts`; gắn `run` vào đơn ở `backend/src/courier-orders/`; chặn từ chối khi đang chạy
-- [ ] T012 [US1] Viết test e2e `backend/test/runs-reassign.e2e-spec.ts`: chia lại, bỏ chia, hủy đơn `ON_THE_WAY` thì lượt đóng với lý do đúng và điểm đã ghi còn lại; đơn `ARRIVED` chia lại hoặc bỏ chia thì 409, hủy được
-- [ ] T013 [US1] Gọi `RunsService.closeOpenRun` trong giao dịch chia lại, bỏ chia, hủy ở `backend/src/orders/`; chặn chia lại đơn `ARRIVED`
-- [ ] T014 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/run_queue_test.dart`: lưu thao tác theo thứ tự, gửi lần lượt, mất mạng thì giữ và thử lại, điểm cuối gửi trước Tới nơi, 409 thì bỏ thao tác và báo, không gửi trùng
-- [ ] T015 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/run.dart`, `run_queue.dart`, `run_repository.dart` (lượt đang mở trong Hive, sống qua khởi động lại)
-- [ ] T016 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/presentation/controllers/run_controller_test.dart` với luồng vị trí và máy ảnh giả: Xuất phát mở luồng vị trí kèm cấu hình thông báo thường trực "Đang chạy đơn <mã> · đang ghi quãng đường"; không cho Xuất phát lượt thứ hai; Tới nơi dừng luồng; Hủy xuất phát dừng luồng và bỏ điểm; đơn bị lấy lại thì dừng luồng; đăng xuất khi đang chạy thì dừng luồng, lượt vẫn mở phía máy chủ; mở lại app có lượt mở thì mở lại luồng
-- [ ] T017 [US1] Viết `location_tracker.dart`, `photo_taker.dart` (giao diện + bản thật dùng geolocator, image_picker) và `presentation/controllers/run_controller.dart` trong `apps/mobile/lib/features/assigned_orders/`
-- [ ] T018 [P] [US1] Viết test widget `apps/mobile/test/features/assigned_orders/presentation/widgets/run_actions_test.dart`: thẻ tuyến có Xuất phát nổi bật ở đơn đầu chưa tới; Đang tới có Tới nơi và Hủy xuất phát; Đã tới có nhãn "Đã tới HH:mm · N km" và mở ảnh; hỏi mở Chỉ đường sau Xuất phát; giải thích trước khi xin quyền vị trí; chụp ảnh lỗi hoặc từ chối quyền máy ảnh thì không cho Tới nơi và giải thích cách cấp quyền; đăng xuất khi đang chạy thì hỏi lại; "Chưa đồng bộ"; màn 320 điểm chữ 1,5 lần không tràn
-- [ ] T019 [US1] Viết `run_actions.dart`, `arrive_sheet.dart`, `location_consent_dialog.dart` trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/`, gắn vào thẻ ở `apps/mobile/lib/features/assigned_orders/presentation/screens/route_view.dart`, hỏi lại khi đăng xuất ở màn Hồ sơ, khởi tạo trong `apps/mobile/lib/main.dart`
+- [X] T010 [US1] Viết test e2e `backend/test/runs.e2e-spec.ts`: Xuất phát chuyển đơn `ON_THE_WAY` và ghi `RUN_STARTED`; gửi lại cùng id trả lượt cũ; lượt thứ hai khi đang mở thì 409 `RUN_ACTIVE`; đơn chưa `CONTACTED` thì 409; đơn người khác 404; điểm theo lô, trùng `seq` bỏ qua; lượt đã đóng (tới, hủy, đơn bị lấy lại) vẫn nhận điểm từ chính chủ lượt, người khác thì 404; Tới nơi lưu đúng một ảnh, km, chuyển `ARRIVED`, gửi lại không trùng; ảnh hỏng hoặc quá 1,5 MB thì 400; Hủy xuất phát về `CONTACTED`, ghi `RUN_CANCELLED`, gửi lại trả 200; hủy khi đã tới 409; đơn trả về kèm `run`; nhân viên không từ chối được đơn đang chạy (409)
+- [X] T011 [US1] Viết `backend/src/runs/` (module, `courier-runs.controller.ts`, `runs.service.ts`, `photo-store.ts`, `dto/`), nối vào `backend/src/app.module.ts`; gắn `run` vào đơn ở `backend/src/courier-orders/`; chặn từ chối khi đang chạy
+- [X] T012 [US1] Viết test e2e `backend/test/runs-reassign.e2e-spec.ts`: chia lại, bỏ chia, hủy đơn `ON_THE_WAY` thì lượt đóng với lý do đúng và điểm đã ghi còn lại; đơn `ARRIVED` chia lại hoặc bỏ chia thì nằm trong `skipped` với lý do `ARRIVED`, hủy được
+- [X] T013 [US1] Gọi `RunsService.closeOpenRun` trong giao dịch chia lại, bỏ chia, hủy ở `backend/src/orders/`; chặn chia lại đơn `ARRIVED`
+- [X] T014 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/data/run_queue_test.dart`: lưu thao tác theo thứ tự, gửi lần lượt, mất mạng thì giữ và thử lại, điểm cuối gửi trước Tới nơi, 409 thì bỏ thao tác và báo, không gửi trùng
+- [X] T015 [US1] Viết `apps/mobile/lib/features/assigned_orders/data/run.dart`, `run_queue.dart`, `run_repository.dart` (lượt đang mở trong Hive, sống qua khởi động lại)
+- [X] T016 [P] [US1] Viết test `apps/mobile/test/features/assigned_orders/presentation/controllers/run_controller_test.dart` với luồng vị trí và máy ảnh giả: Xuất phát mở luồng vị trí kèm cấu hình thông báo thường trực "Đang chạy đơn <mã> · đang ghi quãng đường"; không cho Xuất phát lượt thứ hai; Tới nơi dừng luồng; Hủy xuất phát dừng luồng và bỏ điểm; đơn bị lấy lại thì dừng luồng; đăng xuất khi đang chạy thì dừng luồng, lượt vẫn mở phía máy chủ; mở lại app có lượt mở thì mở lại luồng
+- [X] T017 [US1] Viết `location_tracker.dart`, `photo_taker.dart` (giao diện + bản thật dùng geolocator, image_picker) và `presentation/controllers/run_controller.dart` trong `apps/mobile/lib/features/assigned_orders/`
+- [X] T018 [P] [US1] Viết test widget `apps/mobile/test/features/assigned_orders/presentation/widgets/run_actions_test.dart`: thẻ tuyến có Xuất phát nổi bật ở đơn đầu chưa tới; Đang tới có Tới nơi và Hủy xuất phát; Đã tới có nhãn "Đã tới HH:mm · N km" và mở ảnh; hỏi mở Chỉ đường sau Xuất phát; giải thích trước khi xin quyền vị trí; chụp ảnh lỗi hoặc từ chối quyền máy ảnh thì không cho Tới nơi và giải thích cách cấp quyền; đăng xuất khi đang chạy thì hỏi lại; "Chưa đồng bộ"; màn 320 điểm chữ 1,5 lần không tràn
+- [X] T019 [US1] Viết `run_actions.dart`, `arrive_sheet.dart`, `location_consent_dialog.dart` trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/`, gắn vào thẻ ở `apps/mobile/lib/features/assigned_orders/presentation/screens/route_view.dart`, hỏi lại khi đăng xuất ở màn Hồ sơ, khởi tạo trong `apps/mobile/lib/main.dart`
 
 ## Phase 4: User Story 2 - Ghi km bằng GPS và sửa khi cần (P1)
 
 **Independent Test**: Chuỗi điểm giả dài 2 km cho ra 1,8–2,2 km; sửa 2,5 km thì hiện cả hai số.
 
-- [ ] T020 [P] [US2] Viết test `apps/mobile/test/features/assigned_orders/data/track_meter_test.dart`: cộng đúng quãng đường mẫu; bỏ điểm độ chính xác kém hơn 50 m; bỏ điểm nhảy quá 120 km/h; khoảng trống trên 2 phút thì `GAP`; không có điểm thì `NONE` và km null; làm tròn 0,1 km
-- [ ] T021 [US2] Viết `apps/mobile/lib/features/assigned_orders/data/track_meter.dart`
-- [ ] T022 [US2] Viết test e2e bổ sung `backend/test/runs.e2e-spec.ts`: lưu `gpsMeters` và `editedMeters` riêng; `PATCH /me/runs/:id/km` trong ngày giao được, sau ngày giao 409 `KM_LOCKED`; `PATCH /runs/:id/km` của quản lý bắt buộc lý do, ghi `KM_EDITED`; km âm hoặc quá 500 km thì 400
-- [ ] T023 [US2] Viết phần sửa km ở `backend/src/runs/runs.service.ts` và `backend/src/runs/runs.controller.ts` (quản lý)
-- [ ] T024 [US2] Viết test widget bổ sung `run_actions_test.dart`: màn xác nhận hiện km GPS, sửa được; không có GPS thì bắt nhập km; sửa km của đơn đã tới trong ngày
-- [ ] T025 [US2] Viết phần còn thiếu trong `arrive_sheet.dart`, `run_controller.dart` cho T024 qua
+- [X] T020 [P] [US2] Viết test `apps/mobile/test/features/assigned_orders/data/track_meter_test.dart`: cộng đúng quãng đường mẫu; bỏ điểm độ chính xác kém hơn 50 m; bỏ điểm nhảy quá 120 km/h; khoảng trống trên 2 phút thì `GAP`; không có điểm thì `NONE` và km null; làm tròn 0,1 km
+- [X] T021 [US2] Viết `apps/mobile/lib/features/assigned_orders/data/track_meter.dart`
+- [X] T022 [US2] Viết test e2e bổ sung `backend/test/runs.e2e-spec.ts`: lưu `gpsMeters` và `editedMeters` riêng; `PATCH /me/runs/:id/km` trong ngày giao được, sau ngày giao 409 `KM_LOCKED`; `PATCH /runs/:id/km` của quản lý bắt buộc lý do, ghi `KM_EDITED`; km âm hoặc quá 500 km thì 400
+- [X] T023 [US2] Viết phần sửa km ở `backend/src/runs/runs.service.ts` và `backend/src/runs/runs.controller.ts` (quản lý)
+- [X] T024 [US2] Viết test widget bổ sung `run_actions_test.dart`: màn xác nhận hiện km GPS, sửa được; không có GPS thì bắt nhập km; sửa km của đơn đã tới trong ngày
+- [X] T025 [US2] Viết phần còn thiếu trong `arrive_sheet.dart`, `run_controller.dart` cho T024 qua
 
 ## Phase 5: User Story 3 - Cảnh báo trễ (P2)
 

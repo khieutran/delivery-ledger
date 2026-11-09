@@ -41,6 +41,10 @@ CourierOrder (Phase 3) thêm `run`: Run đang mở hoặc đã tới gần nhấ
 | PATCH | `/runs/:id/km` | `{ editedMeters, reason (3–200 ký tự) }` → 200 Run; ghi `KM_EDITED` |
 | GET | `/runs/:id/photo` | Xem mọi ảnh |
 
+## Chia đơn với đơn đang chạy
+
+`POST /orders/assign` và `POST /orders/unassign` (Phase 3) xử lý theo lô: đơn `ON_THE_WAY` được chia lại hoặc bỏ chia, lượt chạy đóng với lý do `REASSIGNED` hoặc `UNASSIGNED`; đơn `ARRIVED` nằm trong `skipped` với `reason: 'ARRIVED'`. `POST /orders/:id/cancel` hủy được cả đơn `ON_THE_WAY` (lượt đóng với `ORDER_CANCELLED`) và `ARRIVED`; nhân viên nhận thông báo hủy như Phase 3.
+
 ## Bảng quyền
 
 Thêm vào `permission-matrix.e2e-spec.ts` và `route-permissions.e2e-spec.ts`: `POST /me/runs`, `POST /me/runs/:id/points`, `POST /me/runs/:id/arrive`, `POST /me/runs/:id/cancel`, `PATCH /me/runs/:id/km`, `PATCH /runs/:id/km`, `GET /runs/:id/photo`.

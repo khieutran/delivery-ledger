@@ -66,7 +66,7 @@ ASSIGNED ──Đã liên hệ──▶ CONTACTED ──Xuất phát──▶ ON
                               ▲                        │
                               └──── Hủy xuất phát ─────┘
 ON_THE_WAY ── chia lại / bỏ chia / hủy (quản lý) ──▶ lượt chạy đóng với cancel_reason tương ứng
-ARRIVED: không chia lại, không bỏ chia (409); quản lý vẫn hủy được
+ARRIVED: không chia lại, không bỏ chia (đơn vào `skipped` với lý do `ARRIVED`); quản lý vẫn hủy được
 ```
 
 Tuyến (Phase 4) gồm `CONTACTED`, `ON_THE_WAY`, `ARRIVED`; đơn nhân viên đang giữ gồm thêm `ASSIGNED`.

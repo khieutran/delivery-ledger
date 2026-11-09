@@ -18,6 +18,7 @@
 - **Decision**: `image_picker` 1.2.x với `ImageSource.camera` (không cho chọn thư viện ảnh), `maxWidth` 1600, `imageQuality` 70. Vị trí chụp lấy bằng một lần đọc vị trí của `geolocator` ngay khi chụp xong, không dựa vào EXIF.
 - **Rationale**: Mở máy ảnh của hệ thống là cách gọn và ổn định; ảnh khoảng 200–500 KB. EXIF vị trí thường bị máy ảnh hoặc thư viện bỏ đi nên đọc vị trí riêng.
 - **Alternatives**: `camera` (tự dựng giao diện máy ảnh, nhiều việc hơn mà không thêm giá trị ở phase này).
+- **Quyền**: không khai báo `CAMERA` trong manifest. App mở máy ảnh của hệ thống nên không cần quyền này; nếu khai báo mà chưa được cấp thì Android chặn mở máy ảnh (sửa trong lúc làm T001–T019).
 
 ## R4. Gửi ảnh và lưu ảnh ở máy chủ
 
