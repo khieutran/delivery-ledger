@@ -68,6 +68,11 @@ describe('route permissions', () => {
         'POST /me/orders/:id/reject',
         'POST /me/devices',
         'DELETE /me/devices/:token',
+        'GET /settings',
+        'PUT /settings',
+        'GET /me/route',
+        'POST /me/route/confirm',
+        'GET /routes',
       ]),
     );
   });
