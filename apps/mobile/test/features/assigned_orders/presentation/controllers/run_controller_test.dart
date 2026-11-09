@@ -12,14 +12,16 @@ import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/r
 
 import '../../../../support/run_fakes.dart';
 
-CourierOrder order(String id) => CourierOrder.fromJson({
+Map<String, dynamic> orderJson(String id) => {
   'id': id,
   'code': 'DH$id',
   'status': 'CONTACTED',
   'address': '$id Lê Lợi',
   'district': 'Quận 3',
   'ceremonyDate': '2026-11-12',
-});
+};
+
+CourierOrder order(String id) => CourierOrder.fromJson(orderJson(id));
 
 final _t0 = DateTime.utc(2026, 11, 11, 2);
 final _photo = TakenPhoto(
@@ -184,6 +186,49 @@ void main() {
     await controller.runRejected(runId);
     expect(controller.active, isNull);
     expect(controller.statusOf('2', 'CONTACTED'), 'CONTACTED');
+  });
+
+  test('đơn đang chạy bị lấy lại thì ghi mã đơn để báo nhân viên; đăng xuất thì bỏ', () async {
+    await controller.start(order('1'));
+    await controller.reconcile([order('2')]);
+    expect(controller.takenOrders, ['DH1']);
+
+    await controller.start(order('2'));
+    await controller.runRejected(controller.active!.runId);
+    expect(controller.takenOrders, ['DH1', 'DH2']);
+
+    await controller.stopForLogout();
+    expect(controller.takenOrders, isEmpty);
+  });
+
+  test('lượt đã tới đã gửi xong thì lấy km quản lý sửa trên máy chủ', () async {
+    await controller.start(order('1'));
+    final draft = await controller.takeArrivalPhoto();
+    await controller.confirmArrive(draft!, editedMeters: 2500);
+    final runId = controller.localRun('1')!.runId;
+    CourierOrder edited(int? meters) => CourierOrder.fromJson({
+      ...orderJson('1'),
+      'status': 'ARRIVED',
+      'run': {
+        'id': runId,
+        'startedAt': _t0.toIso8601String(),
+        'arrivedAt': _t0.add(const Duration(minutes: 7)).toIso8601String(),
+        'gpsMeters': 2000,
+        'editedMeters': meters,
+        'gpsState': 'OK',
+        'hasPhoto': true,
+      },
+    });
+
+    await controller.reconcile([edited(2800)]);
+    expect(controller.localRun('1')!.editedMeters, 2800);
+    expect(controller.localRun('1')!.photoBase64, isNotNull);
+
+    // Nhân viên vừa sửa trên máy, chưa gửi xong: giữ số trên máy.
+    api.offline = true;
+    await controller.editKm('1', 3000);
+    await controller.reconcile([edited(2800)]);
+    expect(controller.localRun('1')!.editedMeters, 3000);
   });
 
   test('đối chiếu giữ lượt đã tới của đơn còn giữ, bỏ lượt của đơn đã rời đi', () async {

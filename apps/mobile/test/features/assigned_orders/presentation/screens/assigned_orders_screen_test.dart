@@ -5,12 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/contact_queue.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/late_reminders.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../../support/run_fakes.dart';
 import '../../data/late_reminders_test.dart' show FakeScheduler;
 
 class ListApi implements ApiClient {
@@ -105,7 +110,13 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  Future<void> show(WidgetTester tester, {Size size = const Size(390, 844), double scale = 1, DateTime? date}) async {
+  Future<void> show(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double scale = 1,
+    DateTime? date,
+    RunController? runs,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -116,6 +127,7 @@ void main() {
           child: AssignedOrdersScreen(
             controller: controller,
             initialDate: date,
+            runs: runs,
             today: () => DateTime(2026, 11, 11),
             launch: (uri) async {
               opened.add(uri);
@@ -288,5 +300,23 @@ void main() {
     await show(tester);
     expect(scheduler.scheduled, hasLength(2));
     expect(scheduler.scheduled[reminderId('1')]!.title, 'Còn 45 phút tới giờ hẹn đơn DH1');
+  });
+
+  testWidgets('đơn đang chạy bị quản lý lấy lại thì báo nhân viên ngay trên màn hình', (tester) async {
+    final runBox = await tester.runAsync(() => Hive.openBox<dynamic>('delivery_runs', bytes: Uint8List(0)));
+    final runs = RunController(
+      repository: RunRepository(runBox!),
+      queue: RunQueue(api: RecordingApi(), box: runBox, token: () => 't'),
+      tracker: FakeTracker(),
+      camera: FakeCamera(),
+    );
+    api.items = [order('1', '2026-11-12', status: 'CONTACTED')];
+    await show(tester, runs: runs);
+    await tester.runAsync(() async {
+      await runs.start(CourierOrder.fromJson(api.items.first));
+      await runs.reconcile([]);
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Đơn DH1 đã bị quản lý lấy lại hoặc hủy; app đã dừng ghi quãng đường.'), findsOneWidget);
   });
 }

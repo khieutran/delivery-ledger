@@ -8,8 +8,11 @@ const _maxAccuracy = 50.0;
 /// Bỏ điểm mà tốc độ suy ra từ điểm hợp lệ trước vượt mức này (km/h).
 const _maxSpeedKmh = 120.0;
 
-/// Khoảng trống giữa hai điểm hợp lệ dài hơn mức này thì gắn GPS gián đoạn.
+/// Khoảng trống giữa hai điểm hợp lệ dài hơn mức này, đồng thời vị trí dời xa hơn
+/// [_gapJump], thì gắn GPS gián đoạn. Máy chỉ ghi điểm khi đi được 10 m nên đứng yên
+/// lâu (chờ đèn, chờ khách) không có điểm mới mà không mất đoạn đường nào.
 const _gap = Duration(minutes: 2);
+const _gapJump = 200.0;
 
 /// Kết quả đo một chặng: số mét (null khi không có điểm hợp lệ) và trạng thái GPS.
 class TrackMeasure {
@@ -42,7 +45,7 @@ TrackMeasure measureTrack(List<RunPoint> points) {
       if (seconds <= 0) continue;
       final kmh = meters / seconds * 3.6;
       if (kmh > _maxSpeedKmh) continue;
-      if (point.recordedAt.difference(last.recordedAt) > _gap) gap = true;
+      if (point.recordedAt.difference(last.recordedAt) > _gap && meters > _gapJump) gap = true;
       total += meters;
     }
     last = point;

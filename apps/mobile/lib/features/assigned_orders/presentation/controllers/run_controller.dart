@@ -48,6 +48,9 @@ class RunController extends ChangeNotifier {
 
   LocalRun? get active => _active;
 
+  /// Mã các đơn đang chạy thì bị quản lý lấy lại hoặc hủy, để báo nhân viên tới khi đăng xuất.
+  List<String> takenOrders = [];
+
   bool get consentShown => repository.consentShown;
 
   Future<void> markConsentShown() => repository.markConsentShown();
@@ -210,15 +213,31 @@ class RunController extends ChangeNotifier {
     await _stopTracking();
     _active = null;
     await repository.saveActive(null);
+    takenOrders = {...takenOrders, run.orderCode}.toList();
     notifyListeners();
   }
 
   /// Đối chiếu với đơn đang giữ vừa tải từ máy chủ: đơn đang chạy không còn của mình thì dừng ghi;
+  /// lượt đã tới đã gửi xong thì lấy km trên máy chủ (quản lý có thể đã sửa);
   /// bỏ lượt đã xong của đơn đã rời đi, và lượt đã hủy khi đã gửi xong.
   Future<void> reconcile(List<CourierOrder> held) async {
     final ids = {for (final order in held) order.id};
     final running = _active;
     if (running != null && !ids.contains(running.orderId)) await orderTaken(running.orderId);
+    var changed = false;
+    for (final order in held) {
+      final local = _finished[order.id];
+      final server = order.run;
+      if (local == null || server == null || server.id != local.runId || server.arrivedAt == null) continue;
+      if (queue.hasPending(local.runId) || server.editedMeters == local.editedMeters) continue;
+      local.editedMeters = server.editedMeters;
+      await repository.saveFinished(local);
+      changed = true;
+    }
+    if (changed) {
+      _finished = {..._finished};
+      notifyListeners();
+    }
     final stale = _finished.values
         .where(
           (run) =>
@@ -251,6 +270,7 @@ class RunController extends ChangeNotifier {
     await _stopTracking();
     _active = null;
     _finished = {};
+    takenOrders = [];
     notifyListeners();
   }
 

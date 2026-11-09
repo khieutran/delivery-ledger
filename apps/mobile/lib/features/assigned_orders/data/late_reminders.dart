@@ -77,7 +77,9 @@ class LocalNotificationScheduler implements ReminderScheduler {
     icon: 'ic_notification',
   );
 
-  /// Khởi tạo, xin quyền thông báo và báo thức chính xác (không cho thì dùng chế độ gần đúng).
+  /// Khởi tạo và xin quyền thông báo. Không tự mở trang Cài đặt xin báo thức chính xác
+  /// (nhân viên không hiểu vì sao bị đẩy sang đó): máy đã cho thì nhắc đúng phút, chưa cho
+  /// thì Android nhắc gần đúng, có thể trễ vài phút.
   Future<void> init() async {
     if (_ready) return;
     tz_data.initializeTimeZones();
@@ -88,7 +90,6 @@ class LocalNotificationScheduler implements ReminderScheduler {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
     _exact = await android?.canScheduleExactNotifications() ?? false;
-    if (!_exact) _exact = await android?.requestExactAlarmsPermission() ?? false;
     _ready = true;
   }
 

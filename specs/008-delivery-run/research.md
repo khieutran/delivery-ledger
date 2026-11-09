@@ -9,7 +9,7 @@
 
 ## R2. Tính km từ các điểm
 
-- **Decision**: Hàm thuần `measureTrack(points)` ở app nhân viên: bỏ điểm có độ chính xác kém hơn 50 m; bỏ điểm mà tốc độ suy ra từ điểm hợp lệ trước đó vượt 120 km/h; cộng khoảng cách haversine giữa các điểm hợp lệ liên tiếp; khoảng trống giữa hai điểm hợp lệ trên 2 phút thì gắn trạng thái `GAP` (vẫn cộng đường thẳng nếu tốc độ hợp lệ). Kết quả lưu bằng số nguyên mét, hiện ra làm tròn 0,1 km.
+- **Decision**: Hàm thuần `measureTrack(points)` ở app nhân viên: bỏ điểm có độ chính xác kém hơn 50 m; bỏ điểm mà tốc độ suy ra từ điểm hợp lệ trước đó vượt 120 km/h; cộng khoảng cách haversine giữa các điểm hợp lệ liên tiếp; khoảng trống giữa hai điểm hợp lệ trên 2 phút mà vị trí dời xa hơn 200 m thì gắn trạng thái `GAP` (vẫn cộng đường thẳng nếu tốc độ hợp lệ). Máy chỉ ghi điểm khi đi được 10 m nên đứng yên lâu (chờ đèn, chờ khách) không có điểm mới mà không mất đoạn đường nào; chạy thử trên máy ảo thấy lỗi gắn `GAP` nhầm trong trường hợp này nên thêm điều kiện 200 m. Kết quả lưu bằng số nguyên mét, hiện ra làm tròn 0,1 km.
 - **Rationale**: Tính được ngay trên máy khi mất mạng (nhân viên xác nhận km lúc Tới nơi). Lưu mét để tránh số thập phân; phụ phí km ở Phase 6 do server tính từ số mét này (nguyên tắc III). Chỉ app dùng nên đặt trong app, không đưa vào `packages/core`.
 - **Alternatives**: Server tính lại từ điểm (trùng logic, mà nhân viên vẫn được sửa km); gọi dịch vụ khớp đường (map matching, trả phí).
 
@@ -33,7 +33,7 @@
 
 ## R6. Nhắc trễ trên máy
 
-- **Decision**: `flutter_local_notifications` 22.3.x với `zonedSchedule` và `timezone` 0.11.x, múi giờ cố định `Asia/Ho_Chi_Minh`. Mỗi lần tải đơn, app hủy các nhắc cũ và đặt lại cho mọi đơn đang giữ chưa Tới nơi có giờ hẹn ở tương lai, mốc là giờ hẹn trừ ngưỡng. Xin quyền thông báo và quyền báo thức chính xác (`SCHEDULE_EXACT_ALARM`); máy không cho báo thức chính xác thì dùng chế độ gần đúng và ghi rõ trong verification.
+- **Decision**: `flutter_local_notifications` 22.3.x với `zonedSchedule` và `timezone` 0.11.x, múi giờ cố định `Asia/Ho_Chi_Minh`. Mỗi lần tải đơn, app hủy các nhắc cũ và đặt lại cho mọi đơn đang giữ chưa Tới nơi có giờ hẹn ở tương lai, mốc là giờ hẹn trừ ngưỡng. Xin quyền thông báo. Không tự mở trang Cài đặt xin báo thức chính xác (`SCHEDULE_EXACT_ALARM`): chạy thử thấy app nhảy sang Cài đặt ngay lúc mở mà không giải thích. Máy đã cho báo thức chính xác thì nhắc đúng phút, chưa cho thì dùng chế độ gần đúng (Android có thể nhắc trễ vài phút); ghi rõ trong verification.
 - **Rationale**: Nhắc phải hiện cả khi app tắt hoặc mất mạng (FR-011, SC-003) nên phải đặt trên máy, không dựa vào thông báo đẩy. Bản 22.3.3 đã ra hơn 2 tuần; bản 23.0.0 mới ra 2026-11-06 nên chưa dùng.
 - **Alternatives**: Thông báo đẩy từ máy chủ theo lịch (cần mạng, cần bộ hẹn giờ phía máy chủ); `android_alarm_manager_plus` (chỉ Android, phải tự hiện thông báo).
 

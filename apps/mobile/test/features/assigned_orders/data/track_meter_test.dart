@@ -43,6 +43,13 @@ void main() {
     expect(result.state, GpsState.gap);
   });
 
+  test('đứng yên lâu (chờ đèn, chờ khách) không bị coi là GPS gián đoạn', () {
+    // Máy chỉ ghi điểm khi đi được 10 m: đứng yên 3 phút thì không có điểm mới.
+    final result = measureTrack([north(0, 0, 0), north(1, 15, 180), north(2, 515, 210)]);
+    expect(result.meters, closeTo(515, 3));
+    expect(result.state, GpsState.ok);
+  });
+
   test('không có điểm hợp lệ thì không có km và trạng thái NONE', () {
     expect(measureTrack([]).meters, isNull);
     expect(measureTrack([]).state, GpsState.none);

@@ -242,6 +242,20 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               icon: Icons.info_outline,
               text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
             ),
+          if (widget.runs != null)
+            ListenableBuilder(
+              listenable: widget.runs!,
+              builder: (context, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final code in widget.runs!.takenOrders)
+                    _Notice(
+                      icon: Icons.info_outline,
+                      text: 'Đơn $code đã bị quản lý lấy lại hoặc hủy; app đã dừng ghi quãng đường.',
+                    ),
+                ],
+              ),
+            ),
           Expanded(child: _section == _Section.pending ? _body(waiting) : _route()),
         ],
       ),
@@ -339,7 +353,7 @@ class _PendingOrigin extends StatelessWidget {
   }
 }
 
-/// Dòng báo nhỏ dưới tiêu đề: đang xem dữ liệu cũ, đơn bị lấy lại.
+/// Dòng báo nhỏ dưới tiêu đề: đang xem dữ liệu cũ, đơn bị lấy lại, đơn đang chạy bị lấy lại.
 class _Notice extends StatelessWidget {
   const _Notice({required this.icon, required this.text});
 
