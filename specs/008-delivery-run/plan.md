@@ -4,7 +4,7 @@
 
 ## Summary
 
-Đơn trên tuyến có thêm hai trạng thái Đang tới và Đã tới. Backend thêm module `runs` lưu lượt chạy (xuất phát, tới nơi, hủy), điểm vị trí, ảnh tới nơi và km (GPS và đã sửa); mọi thao tác nhận lại không trùng để app gửi lại sau khi mất mạng. Cài đặt có thêm ngưỡng cảnh báo trễ; máy chủ tính Sắp trễ, Trễ khi đọc. App nhân viên thêm tính năng `delivery_run`: Xuất phát, ghi vị trí bằng dịch vụ nền có thông báo, tính km trên máy, Tới nơi chụp ảnh và xác nhận km, hàng chờ khi mất mạng, nhắc trễ đặt sẵn trên máy. Trang quản lý thêm lọc trạng thái, Trễ, và hiện km, ảnh, giờ chạy trong tuyến của nhân viên.
+Đơn trên tuyến có thêm hai trạng thái Đang tới và Đã tới. Backend thêm module `runs` lưu lượt chạy (xuất phát, tới nơi, hủy), điểm vị trí, ảnh tới nơi và km (GPS và đã sửa); mọi thao tác nhận lại không trùng để app gửi lại sau khi mất mạng. Cài đặt có thêm ngưỡng cảnh báo trễ; máy chủ tính Sắp trễ, Trễ khi đọc. App nhân viên thêm phần chạy đơn vào tính năng `assigned_orders`: Xuất phát, ghi vị trí bằng dịch vụ nền có thông báo, tính km trên máy, Tới nơi chụp ảnh và xác nhận km, hàng chờ khi mất mạng, nhắc trễ đặt sẵn trên máy. Trang quản lý thêm lọc trạng thái, Trễ, và hiện km, ảnh, giờ chạy trong tuyến của nhân viên.
 
 ## Technical Context
 
@@ -63,7 +63,7 @@ backend/
 
 apps/mobile/
 ├── android/app/src/main/AndroidManifest.xml   # quyền vị trí, dịch vụ nền vị trí, máy ảnh, thông báo, báo thức chính xác
-└── lib/features/delivery_run/
+└── lib/features/assigned_orders/              # chạy đơn nằm chung tính năng đơn được giao
     ├── data/
     │   ├── run.dart, run_repository.dart, run_queue.dart
     │   ├── track_meter.dart       # lọc điểm, cộng km, trạng thái GPS (thuần, test kỹ)
@@ -73,14 +73,13 @@ apps/mobile/
     └── presentation/
         ├── controllers/run_controller.dart
         └── widgets/ (run_actions.dart, arrive_sheet.dart, location_consent_dialog.dart)
-apps/mobile/lib/features/assigned_orders/   # thẻ tuyến hiện nút và nhãn chạy đơn
 
 apps/admin/lib/features/orders/             # lọc Đang tới, Đã tới, Trễ; nhãn trễ
 apps/admin/lib/features/staff/presentation/ # tuyến: giờ chạy, km, ảnh, sửa km
 apps/admin/lib/features/settings/           # ô cảnh báo trễ
 ```
 
-**Structure Decision**: Lượt chạy là module riêng `runs`. Khi quản lý chia lại, bỏ chia hoặc hủy đơn, `orders` gọi `RunsService.closeOpenRun(tx, …)` trong cùng giao dịch (`orders` → `runs`, không vòng). `courier-orders` và `routes` đọc bảng `runs` qua Prisma để gắn `run` vào đơn, giống cách `routes` đọc bảng đơn ở Phase 4. Ở app, tính năng mới `delivery_run` chứa toàn bộ phần chạy đơn; `assigned_orders` chỉ gắn nút và nhãn vào thẻ. `track_meter` chỉ app dùng nên không đưa vào `packages/core`.
+**Structure Decision**: Lượt chạy là module riêng `runs`. Khi quản lý chia lại, bỏ chia hoặc hủy đơn, `orders` gọi `RunsService.closeOpenRun(tx, …)` trong cùng giao dịch (`orders` → `runs`, không vòng). `courier-orders` và `routes` đọc bảng `runs` qua Prisma để gắn `run` vào đơn, giống cách `routes` đọc bảng đơn ở Phase 4. Ở app, phần chạy đơn nằm trong tính năng `assigned_orders` vì nó gắn vào thẻ tuyến và dùng `CourierOrder`; tách thành tính năng riêng sẽ phải import phần bên trong của nhau, trái chuẩn cấu trúc mục 4. `track_meter` chỉ app dùng nên không đưa vào `packages/core`.
 
 ## Phân công
 

@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.6 | 09/11/2026
+Phiên bản 1.7 | 09/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -40,7 +40,8 @@ backend/src/
 ├── app.module.ts
 ├── <tinh-nang>/                  # auth, users, catalog (gói, mẫu), orders (đơn, nhập Excel, chia đơn),
 │                                 # courier-orders (đơn của nhân viên), devices, notifications,
-│                                 # settings (cài đặt công ty), routes (tuyến trong ngày)...
+│                                 # settings (cài đặt công ty), routes (tuyến trong ngày),
+│                                 # runs (lượt chạy đơn: xuất phát, tới nơi, km, ảnh)...
 │   ├── dto/
 │   │   └── create-order.dto.ts   # Dữ liệu vào và ra của API
 │   ├── <tinh-nang>.module.ts
@@ -54,6 +55,7 @@ backend/src/
 └── cli/                          # Lệnh chạy tay
 backend/prisma/                   # schema.prisma, migrations
 backend/secrets/                  # Khóa dịch vụ (Firebase), chỉ trên máy, không vào git và image
+backend/uploads/                  # Ảnh tới nơi khi chạy ngoài Docker (UPLOAD_DIR); không vào git và image
 backend/test/                     # Test e2e và tích hợp; support/ (testPool có thời gian chờ), wait-for-db.mjs
 ```
 
@@ -88,7 +90,7 @@ apps/<app>/test/                  # Phản chiếu cấu trúc lib/
 **Quy tắc:**
 
 - Không tạo `domain/` hay `use_cases/` theo mặc định. Logic nghiệp vụ nằm ở backend. Chỉ thêm khi một tính năng có logic thật trên máy và ghi lý do trong `plan.md`.
-- Một tính năng không import phần bên trong của tính năng khác. Cần dùng chung thì chuyển vào `shared/` hoặc `packages/core`.
+- Một tính năng không import phần bên trong của tính năng khác. Cần dùng chung thì chuyển vào `shared/` hoặc `packages/core`. Ví dụ: ở app nhân viên, tuyến (Phase 4) và chạy đơn (Phase 5) nằm trong `assigned_orders` vì cùng dùng thẻ đơn và `CourierOrder`.
 - Màn hình không gọi API trực tiếp, phải qua `data/` hoặc controller.
 - Chữ hiển thị là tiếng Việt, theo bộ quy chuẩn.
 

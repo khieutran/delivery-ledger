@@ -53,3 +53,4 @@ apps/mobile/android/app/release
 # Cấu hình Firebase thật: chỉ nằm trên máy, không đưa lên git
 /apps/mobile/android/app/google-services.json
 /backend/secrets/
+/backend/uploads/
