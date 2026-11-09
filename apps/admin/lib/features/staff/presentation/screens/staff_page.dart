@@ -4,12 +4,20 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/admin_panel.dart';
 import '../../data/staff_repository.dart';
+import '../../data/staff_route_repository.dart';
+import 'staff_route_dialog.dart';
 import '../widgets/staff_form_dialog.dart';
 
 class StaffPage extends StatefulWidget {
-  const StaffPage({super.key, required this.repository});
+  const StaffPage({super.key, required this.repository, this.routes, this.today});
 
   final StaffRepository repository;
+
+  /// Có thì mỗi nhân viên có nút Xem tuyến.
+  final StaffRouteRepository? routes;
+
+  /// Chỉ truyền trong test; mặc định là hôm nay của máy.
+  final DateTime Function()? today;
 
   @override
   State<StaffPage> createState() => _StaffPageState();
@@ -289,12 +297,30 @@ class _StaffPageState extends State<StaffPage> {
     );
   }
 
+  /// Mặc định xem tuyến ngày mai, ngày quản lý vừa chia đơn.
+  void _openRoute(StaffMember member) {
+    final now = (widget.today ?? DateTime.now)();
+    showStaffRoute(
+      context,
+      repository: widget.routes!,
+      member: member,
+      day: DateTime(now.year, now.month, now.day + 1),
+    );
+  }
+
   Widget _actions(StaffMember member) {
     return Wrap(
       spacing: 4,
       runSpacing: 4,
       alignment: WrapAlignment.end,
       children: [
+        if (widget.routes != null)
+          TextButton.icon(
+            key: Key('route-${member.id}'),
+            onPressed: () => _openRoute(member),
+            icon: const Icon(Icons.route_outlined, size: 18),
+            label: const Text('Xem tuyến'),
+          ),
         TextButton.icon(
           key: Key('edit-${member.id}'),
           onPressed: () => _edit(member),

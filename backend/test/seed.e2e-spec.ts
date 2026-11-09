@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { Pool } from 'pg';
 import { startServer } from './start-server';
 import { login } from './support/api';
+import { testPool } from './support/db';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) throw new Error('TEST_DATABASE_URL is required for seed integration tests');
-const pool = new Pool({ connectionString: testDatabaseUrl });
+const pool = testPool(testDatabaseUrl);
 const seedPath = join(__dirname, '../dist/seed/seed.js');
 
 function runSeed(appEnv = 'development') {

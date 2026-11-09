@@ -17,7 +17,7 @@ describe('CORS_ORIGINS', () => {
     expect(response.headers['access-control-allow-origin']).toBe('http://localhost:8090');
   });
 
-  it.each(['PATCH', 'POST'])('allows a %s preflight with the authorization header', async (method) => {
+  it.each(['PATCH', 'POST', 'PUT'])('allows a %s preflight with the authorization header', async (method) => {
     const response = await request(server.url)
       .options('/me')
       .set('Origin', 'http://localhost:8090')

@@ -1,8 +1,8 @@
-import { Pool } from 'pg';
 import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, createAuthUser, loginToken } from './support/api';
+import { testPool } from './support/db';
 
-const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const pool = testPool();
 const ADMIN_PHONE = '0900000951';
 const COURIER_PHONE = '0900000952';
 const OTHER_PHONE = '0900000953';

@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import '../../../../app/admin_theme.dart';
+import '../../../../shared/widgets/admin_panel.dart';
+import '../../../../shared/widgets/men_lam.dart';
+import '../../data/settings_repository.dart';
+
+/// Cài đặt công ty: tên, địa chỉ xuất phát của tuyến và ngưỡng cảnh báo sát giờ.
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key, required this.repository});
+
+  final SettingsRepository repository;
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _address = TextEditingController();
+  final _near = TextEditingController();
+  CompanySettings? _current;
+  String? _loadError;
+  bool _loading = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _address.dispose();
+    _near.dispose();
+    super.dispose();
+  }
+
+  String _messageOf(Object error) =>
+      error is ApiException ? error.message : 'Không kết nối được máy chủ, vui lòng thử lại';
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      _show(await widget.repository.get());
+    } catch (error) {
+      if (mounted) setState(() => _loadError = _messageOf(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _show(CompanySettings value) {
+    _current = value;
+    _name.text = value.name;
+    _address.text = value.address;
+    _near.text = '${value.nearMinutes}';
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final saved = await widget.repository.save(
+        name: _name.text.trim(),
+        address: _address.text.trim(),
+        nearMinutes: int.parse(_near.text.trim()),
+      );
+      if (!mounted) return;
+      setState(() => _show(saved));
+      messenger.showSnackBar(const SnackBar(content: Text('Đã lưu cài đặt')));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(_messageOf(error))));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        const PageHeader(title: 'Cài đặt', subtitle: 'Địa chỉ công ty là điểm xuất phát chặng đầu của mọi tuyến'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: DoubleRuleFrame(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
+                child: _body(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _body() {
+    if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+    if (_loadError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_loadError!, style: const TextStyle(color: AdminColors.son)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Thử lại')),
+        ],
+      );
+    }
+    final current = _current!;
+    return Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            key: const Key('settings-name'),
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Tên công ty'),
+            validator: (value) => (value ?? '').trim().length > 120 ? 'Tên tối đa 120 ký tự' : null,
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('settings-address'),
+            controller: _address,
+            minLines: 1,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Địa chỉ công ty',
+              helperText: 'Ghi đủ số nhà, đường, quận để bản đồ tìm đúng',
+            ),
+            validator: (value) {
+              final length = (value ?? '').trim().length;
+              return length < 3 || length > 300 ? 'Địa chỉ từ 3 tới 300 ký tự' : null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('settings-near'),
+            controller: _near,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Ngưỡng sát giờ (phút)',
+              helperText: 'Hai đơn liền nhau cách dưới ngưỡng này thì cảnh báo Sát giờ',
+            ),
+            validator: (value) {
+              final minutes = int.tryParse((value ?? '').trim());
+              return minutes == null || minutes < 15 || minutes > 240 ? 'Từ 15 tới 240 phút' : null;
+            },
+          ),
+          const SizedBox(height: 18),
+          Text(
+            current.updatedBy == null || current.updatedAt == null
+                ? 'Chưa ai sửa cài đặt'
+                : '${current.updatedBy} sửa lúc ${_vnTime(current.updatedAt!)}',
+            style: const TextStyle(fontSize: 13, color: AdminColors.muted),
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              key: const Key('settings-save'),
+              onPressed: _saving ? null : _save,
+              icon: const Icon(Icons.save_outlined),
+              label: Text(_saving ? 'Đang lưu…' : 'Lưu cài đặt'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Giờ Việt Nam (UTC+7), không theo múi giờ của máy.
+String _vnTime(DateTime time) {
+  final vn = time.toUtc().add(const Duration(hours: 7));
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(vn.day)}/${two(vn.month)}/${vn.year} ${two(vn.hour)}:${two(vn.minute)}';
+}

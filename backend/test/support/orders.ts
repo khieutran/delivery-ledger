@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import { testPool } from './db';
 
 export interface SeedOrder {
   name?: string;
@@ -12,7 +12,7 @@ export interface SeedOrder {
 
 /** Thêm đơn thẳng vào database cho test đọc. Trả về id theo thứ tự. */
 export async function insertOrders(createdById: string, orders: SeedOrder[]): Promise<string[]> {
-  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  const pool = testPool();
   try {
     const ids: string[] = [];
     for (const order of orders) {
@@ -46,7 +46,7 @@ export async function insertOrders(createdById: string, orders: SeedOrder[]): Pr
 }
 
 export async function insertManyOrders(createdById: string, count: number): Promise<void> {
-  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  const pool = testPool();
   try {
     const customer = await pool.query<{ id: string }>(
       "INSERT INTO customers (name, phones) VALUES ('chị Nhiều', ARRAY['0900000999']) RETURNING id",

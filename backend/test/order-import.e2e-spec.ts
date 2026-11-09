@@ -1,7 +1,7 @@
-import { Pool } from 'pg';
 import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { insertOrders } from './support/orders';
+import { testPool } from './support/db';
 
 function row(overrides: Record<string, unknown> = {}) {
   return {
@@ -28,7 +28,7 @@ describe('order import', () => {
   let token = '';
   let adminId = '';
   let call: ReturnType<typeof apiCaller>;
-  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  const pool = testPool();
 
   beforeAll(async () => {
     server = await startServer();

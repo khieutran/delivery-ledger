@@ -21,6 +21,7 @@ Future<ContactResult?> callAndRecord(
   required ContactQueue? queue,
   String? phone,
   Dialer? onDial,
+  void Function(String phone)? onDialed,
 }) async {
   if (order.phones.isEmpty) return null;
   var number = phone ?? (order.phones.length == 1 ? order.phones.first : null);
@@ -48,6 +49,7 @@ Future<ContactResult?> callAndRecord(
       if (context.mounted) _say(context, 'Không mở được trình gọi điện.');
       return null;
     }
+    onDialed?.call(number);
   } on Exception {
     if (context.mounted) _say(context, 'Không mở được trình gọi điện.');
     return null;
@@ -70,8 +72,9 @@ Future<bool> rejectOrder(
   BuildContext context, {
   required AssignedOrdersController controller,
   required CourierOrder order,
+  String initialReason = '',
 }) async {
-  final reason = await showRejectDialog(context, orderCode: order.code);
+  final reason = await showRejectDialog(context, orderCode: order.code, initialReason: initialReason);
   if (reason == null || !context.mounted) return false;
   final outcome = await controller.reject(order.id, reason);
   if (!context.mounted) return outcome != RejectOutcome.offline;

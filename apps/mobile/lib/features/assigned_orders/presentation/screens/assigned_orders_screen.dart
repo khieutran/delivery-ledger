@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import '../../../../shared/formatters.dart';
 import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
+import '../../data/maps_links.dart';
 import '../controllers/assigned_orders_controller.dart';
 import '../widgets/assigned_order_card.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
 import 'assigned_order_detail_screen.dart';
+import 'route_view.dart';
 
 /// Hai cách xem: đơn còn phải gọi khách, và toàn bộ đơn của một ngày.
 enum _Section { pending, day }
 
-/// Màn Giao Hàng: quản lý chia đơn trước một ngày, nhân viên gọi khách từ mục Chờ liên hệ
-/// và xem lịch từng ngày ở mục Theo ngày.
+/// Màn Giao Hàng: quản lý chia đơn trước một ngày; ở mục Chờ liên hệ nhân viên gọi khách, xem đường
+/// từ đơn cuối đã nhận rồi bấm Đã liên hệ (đơn lên tuyến) hoặc Từ chối; mục Đơn lên tuyến là tuyến từng ngày.
 class AssignedOrdersScreen extends StatefulWidget {
-  const AssignedOrdersScreen({super.key, required this.controller, this.initialDate, this.today});
+  const AssignedOrdersScreen({super.key, required this.controller, this.initialDate, this.today, this.launch});
 
   final AssignedOrdersController controller;
 
@@ -25,6 +26,9 @@ class AssignedOrdersScreen extends StatefulWidget {
 
   /// Chỉ truyền trong test; mặc định là hôm nay của máy.
   final DateTime Function()? today;
+
+  /// Chỉ truyền trong test; mặc định mở app Google Maps.
+  final MapsLauncher? launch;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
@@ -90,10 +94,10 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     super.dispose();
   }
 
-  /// Đơn đã có kết quả "Đã gọi được" đang chờ gửi thì coi như đã liên hệ.
+  /// Đơn vừa bấm Đã liên hệ hoặc có kết quả "Đã gọi được" đang chờ gửi thì coi như đã lên tuyến.
   String _statusOf(CourierOrder order) {
     final reached = _state.queue?.pending.any((item) => item.orderId == order.id && item.result == 'REACHED') ?? false;
-    return reached ? 'CONTACTED' : order.status;
+    return reached || _state.isAgreed(order.id) ? 'CONTACTED' : order.status;
   }
 
   int _byTime(CourierOrder a, CourierOrder b) {
@@ -103,8 +107,6 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     final bTime = b.ceremonyTime.isEmpty ? '99:99' : b.ceremonyTime;
     return aTime.compareTo(bTime);
   }
-
-  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -133,8 +135,45 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
   }
 
   Future<void> _call(CourierOrder order) async {
-    final chosen = await callAndRecord(context, order: order, queue: _state.queue);
+    final chosen = await callAndRecord(
+      context,
+      order: order,
+      queue: _state.queue,
+      onDialed: (phone) => _state.noteDialed(order.id, phone),
+    );
+    if (chosen?.result == 'REACHED') _state.markAgreed(order);
     if (chosen != null && mounted) setState(() {});
+  }
+
+  /// Đã liên hệ: đơn lên cuối tuyến của ngày đó.
+  Future<void> _agree(CourierOrder order) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final kept = await _state.agree(order);
+    if (!kept) {
+      messenger.showSnackBar(SnackBar(content: Text('Đơn ${order.code} không còn thuộc về bạn hoặc đã hủy.')));
+      return;
+    }
+    final number = _state.routeStopsFor(order.ceremonyDate).indexWhere((stop) => stop.id == order.id) + 1;
+    final waiting = _state.queue?.hasPending(order.id) ?? false;
+    final day = '${order.ceremonyDate.day.toString().padLeft(2, '0')}/${order.ceremonyDate.month.toString().padLeft(2, '0')}';
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${order.code} đã lên tuyến ngày $day, là đơn số $number${waiting ? ' · chưa đồng bộ' : ''}'),
+      ),
+    );
+  }
+
+  /// Chỉ đường từ đơn cuối của tuyến cùng ngày (hoặc công ty) tới đơn đang chờ.
+  Future<void> _directions(CourierOrder order) async {
+    final uri = legUri(origin: _state.originFor(order).address, destination: mapsAddress(order.address, order.district));
+    try {
+      if (await (widget.launch ?? openMaps)(uri)) return;
+    } on Exception {
+      // Báo lỗi bên dưới.
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Không mở được bản đồ.')));
+    }
   }
 
   Future<void> _reject(CourierOrder order) => rejectOrder(context, controller: _state, order: order);
@@ -168,9 +207,9 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                         value: _Section.pending,
                         label: Text('Chờ liên hệ (${waiting.length})', key: const Key('segment-pending')),
                       ),
-                      const ButtonSegment(
+                      ButtonSegment(
                         value: _Section.day,
-                        label: Text('Theo ngày', key: Key('segment-day')),
+                        label: Text('Đơn lên tuyến (${_state.routeStopsFor(_day).length})', key: const Key('segment-day')),
                       ),
                     ],
                     selected: {_section},
@@ -192,43 +231,46 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               icon: Icons.info_outline,
               text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
             ),
-          Expanded(child: _body(_section == _Section.pending ? waiting : _dayOrders(orders))),
+          Expanded(child: _section == _Section.pending ? _body(waiting) : _route()),
         ],
       ),
     );
   }
 
-  List<CourierOrder> _dayOrders(List<CourierOrder> orders) =>
-      orders.where((order) => _sameDay(order.ceremonyDate, _day)).toList();
+  /// Mục Theo ngày là tuyến của ngày đang xem; tải lại mỗi lần danh sách đơn được tải lại.
+  Widget _route() => RouteView(
+    key: ValueKey(_day),
+    repository: _state.routes,
+    day: _day,
+    queue: _state.queue,
+    revision: _state.fetchedAt,
+    launch: widget.launch,
+    extraStops: _state.unsyncedStopsFor(_day),
+    onCall: _call,
+    onOpen: _open,
+    onReject: (order, reason) => rejectOrder(context, controller: _state, order: order, initialReason: reason),
+  );
 
+  /// Mục Chờ liên hệ: đơn còn phải gọi khách của mọi ngày.
   Widget _body(List<CourierOrder> shown) {
     if (_state.loading && _state.orders.isEmpty) return const StateView.loading();
     if (_state.error != null && _state.orders.isEmpty) {
       return StateView.error(message: 'Không tải được đơn. Kiểm tra kết nối rồi thử lại.', onRetry: _state.refresh);
     }
-    final pending = _section == _Section.pending;
     return RefreshIndicator(
-      onRefresh: () => _state.refresh(date: pending ? null : _day),
+      onRefresh: _state.refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
-          if (!pending)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
-              child: Text(
-                '${formatDate(_day)} · ${LunarDate.fromSolar(_day).label}',
-                style: brandSerif(fontSize: 24, color: AppPalette.ink),
-              ),
-            ),
           if (shown.isEmpty)
             SizedBox(
               height: MediaQuery.sizeOf(context).height * .4,
               child: StateView.empty(
-                icon: pending ? Icons.task_alt : Icons.event_available_outlined,
-                title: pending ? 'Không còn đơn chờ liên hệ' : 'Không có đơn ngày này',
-                message: pending ? 'Đơn mới được chia sẽ hiện ở đây.' : 'Chọn ngày khác ở góc trên.',
+                icon: Icons.task_alt,
+                title: 'Không còn đơn chờ liên hệ',
+                message: 'Đơn mới được chia sẽ hiện ở đây.',
                 actionLabel: 'Thử lại',
-                onAction: () => _state.refresh(date: pending ? null : _day),
+                onAction: _state.refresh,
               ),
             ),
           for (final order in shown)
@@ -238,10 +280,13 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                 order: order,
                 pending: _state.queue?.hasPending(order.id) ?? false,
                 pendingContacts: _state.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
-                showDate: pending,
+                showDate: true,
                 onTap: () => _open(order),
-                onCall: pending ? () => _call(order) : null,
-                onReject: pending ? () => _reject(order) : null,
+                onCall: () => _call(order),
+                onDirections: () => _directions(order),
+                leg: _PendingOrigin(label: _state.originFor(order).label),
+                onReject: () => _reject(order),
+                onAgree: () => _agree(order),
               ),
             ),
         ],
@@ -253,6 +298,26 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     final local = utc.toUtc().add(const Duration(hours: 7));
     return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')} '
         '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}';
+  }
+}
+
+/// Dòng trên thẻ chờ cho biết Chỉ đường sẽ đi từ đâu.
+class _PendingOrigin extends StatelessWidget {
+  const _PendingOrigin({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .6), borderRadius: BorderRadius.circular(10)),
+      child: Text(
+        'Chỉ đường từ $label',
+        style: const TextStyle(color: AppPalette.ink, fontSize: 14, fontWeight: FontWeight.w500),
+      ),
+    );
   }
 }
 

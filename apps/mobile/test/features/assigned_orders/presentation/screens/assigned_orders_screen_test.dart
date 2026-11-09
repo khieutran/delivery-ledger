@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/contact_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
@@ -17,8 +18,19 @@ class ListApi implements ApiClient {
   int loads = 0;
   List<Map<String, dynamic>> items = [];
   final rejected = <String, Object?>{};
+  /// Thứ tự đơn được đồng ý trên máy chủ.
+  final agreed = <String>[];
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
+    if (method == 'POST' && path.endsWith('/contacts')) {
+      if (offline) throw const ConnectionException();
+      final id = path.split('/')[3];
+      if ((body! as Map)['result'] == 'REACHED') {
+        items = [for (final item in items) item['id'] == id ? {...item, 'status': 'CONTACTED'} : item];
+        agreed.add(id);
+      }
+      return {'id': id};
+    }
     if (method == 'POST' && path.endsWith('/reject')) {
       if (rejectOffline) throw const ConnectionException();
       rejected[path] = body;
@@ -26,6 +38,21 @@ class ListApi implements ApiClient {
     }
     loads++;
     if (offline) throw const ConnectionException();
+    if (path.startsWith('/me/route?day=')) {
+      final day = path.substring('/me/route?day='.length);
+      int rank(Map<String, dynamic> item) => agreed.indexOf(item['id'] as String);
+      final stops = items.where((item) => item['ceremonyDate'] == day && item['status'] == 'CONTACTED').toList()
+        ..sort((a, b) => rank(a).compareTo(rank(b)));
+      return {
+        'day': day,
+        'company': {'name': 'Công ty Mẫu', 'address': '1 Nguyễn Huệ'},
+        'nearMinutes': 60,
+        'status': 'UNCONFIRMED',
+        'confirmedAt': null,
+        'reasons': <String>[],
+        'stops': stops,
+      };
+    }
     return {'items': items, 'serverTime': '2026-11-11T02:00:00Z'};
   }
 }
@@ -36,13 +63,14 @@ Map<String, dynamic> order(
   String status = 'ASSIGNED',
   String time = '09:00',
   int failed = 0,
+  String address = '12 Đường Mẫu',
 }) => {
   'id': id,
   'code': 'DH$id',
   'status': status,
   'customerName': 'Khách $id',
   'district': 'Thủ Đức',
-  'address': '12 Đường Mẫu',
+  'address': address,
   'ceremonyDate': date,
   'ceremonyTime': time,
   'packageName': 'Gói 1',
@@ -54,12 +82,18 @@ void main() {
   late Box<dynamic> box;
   late ListApi api;
   late AssignedOrdersController controller;
+  late List<Uri> opened;
   setUp(() async {
+    opened = [];
     directory = await Directory.systemTemp.createTemp('list_widget_test');
     Hive.init(directory.path);
     box = await Hive.openBox<dynamic>('assigned_orders', bytes: Uint8List(0));
     api = ListApi();
-    controller = AssignedOrdersController(CourierOrdersRepository(api: api, box: box, token: () => 't'));
+    final contacts = await Hive.openBox<dynamic>('pending_contacts', bytes: Uint8List(0));
+    controller = AssignedOrdersController(
+      CourierOrdersRepository(api: api, box: box, token: () => 't'),
+      queue: ContactQueue(api: api, box: contacts, token: () => 't'),
+    );
   });
   tearDown(() async {
     controller.dispose();
@@ -75,7 +109,15 @@ void main() {
       MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-          child: AssignedOrdersScreen(controller: controller, initialDate: date, today: () => DateTime(2026, 11, 11)),
+          child: AssignedOrdersScreen(
+            controller: controller,
+            initialDate: date,
+            today: () => DateTime(2026, 11, 11),
+            launch: (uri) async {
+              opened.add(uri);
+              return true;
+            },
+          ),
         ),
       ),
     );
@@ -89,34 +131,93 @@ void main() {
       order('2', '2026-11-12', time: '08:00'),
       order('9', '2026-11-12', status: 'CONTACTED'),
     ];
-    await show(tester);
+    await show(tester, size: const Size(390, 1600));
     expect(find.text('Chờ liên hệ (3)'), findsOneWidget);
     final names = tester.widgetList<Text>(find.textContaining(RegExp(r'^Khách \d$'))).map((text) => text.data).toList();
     expect(names, ['Khách 2', 'Khách 1', 'Khách 3']);
     expect(find.textContaining('2 lần chưa gọi được'), findsOneWidget);
     expect(find.byKey(const Key('card-call-2')), findsOneWidget);
     expect(find.byKey(const Key('card-reject-2')), findsOneWidget);
+    expect(find.byKey(const Key('card-agree-2')), findsOneWidget);
+    expect(find.byKey(const Key('card-directions-2')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('order-card')), matching: find.text('Đã chia')),
+      findsNothing,
+      reason: 'thẻ chờ thay chữ trạng thái bằng icon gọi',
+    );
     // Ô đếm: 3 đã chia, 1 đã liên hệ, 1 chưa gọi được.
     for (final (key, value) in [('stat-assigned', '3'), ('stat-contacted', '1'), ('stat-not-reached', '1')]) {
       expect(find.descendant(of: find.byKey(Key(key)), matching: find.text(value)), findsOneWidget);
     }
   });
 
-  testWidgets('Theo ngày mặc định ngày mai, có cả đơn đã liên hệ', (tester) async {
+  testWidgets('Đơn lên tuyến mặc định ngày mai, chỉ có đơn đã đồng ý', (tester) async {
+    api.agreed.add('9');
     api.items = [order('1', '2026-11-12'), order('9', '2026-11-12', status: 'CONTACTED'), order('3', '2026-11-14')];
     await show(tester);
+    expect(find.text('Đơn lên tuyến (1)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('segment-day')));
     await tester.pumpAndSettle();
     expect(find.textContaining('12/11/2026'), findsWidgets);
-    expect(find.text('Khách 1'), findsOneWidget);
     expect(find.text('Khách 9'), findsOneWidget);
+    expect(find.text('Khách 1'), findsNothing);
     expect(find.text('Khách 3'), findsNothing);
-    final badge = find.byKey(const Key('order-status'));
-    expect(find.descendant(of: badge, matching: find.text('Đã liên hệ')), findsOneWidget);
+    // Chặng đầu từ công ty, có Chốt tuyến.
+    expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
+    expect(find.byKey(const Key('route-confirm')), findsOneWidget);
   });
 
-  testWidgets('mở từ thông báo một ngày thì vào mục Theo ngày của ngày đó', (tester) async {
-    api.items = [order('3', '2026-11-14'), order('1', '2026-11-12')];
+  testWidgets('Đã liên hệ đưa đơn lên cuối tuyến, thẻ chờ kế tiếp đi từ đơn đó', (tester) async {
+    api.items = [
+      order('1', '2026-11-12', time: '09:00', address: '1 Lê Lợi'),
+      order('2', '2026-11-12', time: '10:00', address: '2 Lê Lợi'),
+      order('3', '2026-11-14', address: '3 Lê Lợi'),
+    ];
+    await show(tester, size: const Size(390, 1600));
+    await tester.tap(find.byKey(const Key('card-directions-1')));
+    expect(opened.last.queryParameters['origin'], '1 Nguyễn Huệ');
+    expect(find.text('Chỉ đường từ Công ty Mẫu'), findsNWidgets(3));
+
+    await tester.tap(find.byKey(const Key('card-agree-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Khách 1'), findsNothing);
+    expect(find.text('Đơn lên tuyến (1)'), findsOneWidget);
+    expect(find.textContaining('DH1 đã lên tuyến'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('card-directions-2')));
+    expect(opened.last.queryParameters['origin'], '1 Lê Lợi, Thủ Đức, TP. Hồ Chí Minh');
+    // Đơn ngày khác vẫn đi từ công ty.
+    await tester.tap(find.byKey(const Key('card-directions-3')));
+    expect(opened.last.queryParameters['origin'], '1 Nguyễn Huệ');
+
+    await tester.tap(find.byKey(const Key('segment-day')));
+    await tester.pumpAndSettle();
+    expect(find.text('Khách 1'), findsOneWidget);
+    expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
+  });
+
+  testWidgets('mất mạng vẫn bấm Đã liên hệ được: đơn lên tuyến kèm Chưa đồng bộ', (tester) async {
+    api.items = [
+      order('1', '2026-11-12', time: '09:00', address: '1 Lê Lợi'),
+      order('2', '2026-11-12', time: '10:00', address: '2 Lê Lợi'),
+    ];
+    await show(tester);
+    api.offline = true;
+    await tester.tap(find.byKey(const Key('card-agree-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Khách 1'), findsNothing);
+    expect(find.textContaining('chưa đồng bộ'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('card-directions-2')));
+    expect(opened.last.queryParameters['origin'], '1 Lê Lợi, Thủ Đức, TP. Hồ Chí Minh');
+    await tester.tap(find.byKey(const Key('segment-day')));
+    await tester.pumpAndSettle();
+    expect(find.text('Khách 1'), findsOneWidget);
+    expect(find.text('Chưa đồng bộ'), findsOneWidget);
+    controller.queue!.dispose();
+  });
+
+  testWidgets('mở từ thông báo một ngày thì vào mục Đơn lên tuyến của ngày đó', (tester) async {
+    api.agreed.addAll(['3', '1']);
+    api.items = [order('3', '2026-11-14', status: 'CONTACTED'), order('1', '2026-11-12', status: 'CONTACTED')];
     await show(tester, date: DateTime(2026, 11, 14));
     expect(find.text('Khách 3'), findsOneWidget);
     expect(find.text('Khách 1'), findsNothing);

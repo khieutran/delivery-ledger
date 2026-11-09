@@ -1,8 +1,8 @@
-import { Pool } from 'pg';
 import { startServer } from './start-server';
 import { clearAuthTestData, createAuthUser, loginToken, type ClientApp } from './support/api';
+import { testPool } from './support/db';
 
-const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const pool = testPool();
 
 describe('sessions over HTTP', () => {
   let server: Awaited<ReturnType<typeof startServer>>;

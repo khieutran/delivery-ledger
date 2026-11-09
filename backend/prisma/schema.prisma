@@ -90,13 +90,15 @@ model User {
   createdOrders Order[]
   orderImports  OrderImport[]
 
-  assignedOrders   Order[]        @relation("OrderAssignee")
-  returnedOrders   Order[]        @relation("OrderReturnedBy")
-  actorOrderEvents OrderEvent[]   @relation("OrderEventActor")
-  fromOrderEvents  OrderEvent[]   @relation("OrderEventFrom")
-  toOrderEvents    OrderEvent[]   @relation("OrderEventTo")
+  assignedOrders   Order[]           @relation("OrderAssignee")
+  returnedOrders   Order[]           @relation("OrderReturnedBy")
+  actorOrderEvents OrderEvent[]      @relation("OrderEventActor")
+  fromOrderEvents  OrderEvent[]      @relation("OrderEventFrom")
+  toOrderEvents    OrderEvent[]      @relation("OrderEventTo")
   devices          Device[]
   notifications    Notification[]
+  settingsEdits    CompanySettings[]
+  routes           Route[]
 
   @@map("users")
 }
@@ -321,4 +323,32 @@ model OrderImport {
   orders    Order[]
 
   @@map("order_imports")
+}
+
+/// Cài đặt công ty, luôn đúng một dòng id = 1 (migration tạo sẵn).
+model CompanySettings {
+  id          Int      @id @default(1)
+  name        String   @default("") @db.Text
+  address     String   @default("") @db.Text
+  nearMinutes Int      @default(60) @map("near_minutes")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("company_settings")
+}
+
+/// Tuyến đã chốt của một nhân viên trong một ngày.
+model Route {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courierId   String   @map("courier_id") @db.Uuid
+  day         DateTime @db.Date
+  orderIds    String[] @map("order_ids") @db.Uuid
+  confirmedAt DateTime @map("confirmed_at") @db.Timestamptz(6)
+
+  courier User @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@unique([courierId, day])
+  @@map("routes")
 }

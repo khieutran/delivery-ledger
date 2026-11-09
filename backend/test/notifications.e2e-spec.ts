@@ -1,8 +1,8 @@
-import { Pool } from 'pg';
 import { startServer } from './start-server';
 import { clearAuthTestData, createAuthUser } from './support/api';
+import { testPool } from './support/db';
 
-const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const pool = testPool();
 
 async function addDevice(userId: string, token: string): Promise<void> {
   const session = await pool.query<{ id: string }>(

@@ -1,7 +1,7 @@
 import { startServer } from './start-server';
-import { Pool } from 'pg';
 import { clearAuthTestData, clearOrderTestData, createAuthUser, loginToken, TEST_PASSWORD } from './support/api';
 import { insertOrders } from './support/orders';
+import { testPool } from './support/db';
 
 type Actor = 'anonymous' | 'courier' | 'admin';
 
@@ -212,6 +212,33 @@ const MATRIX: Case[] = [
     path: '/me/devices/quyen-token',
     expected: { anonymous: 401, courier: 204, admin: 403 },
   },
+  {
+    method: 'GET',
+    path: '/settings',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'PUT',
+    path: '/settings',
+    body: { name: 'Công ty Quyền', address: '1 Đường Mẫu', nearMinutes: 60 },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/me/route?day=2026-11-21',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/route/confirm',
+    body: { day: '2026-11-21', orderIds: [] },
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/routes?courierId=:id&day=2026-11-21',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
 ];
 
 describe('permission matrix', () => {
@@ -235,7 +262,7 @@ describe('permission matrix', () => {
       phone: '0900000502',
       role: 'ADMIN',
     });
-    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const pool = testPool();
     try {
       ids.package = (
         await pool.query("INSERT INTO packages (name, price_vnd) VALUES ('Gói Có Sẵn', 999000) RETURNING id")
@@ -247,7 +274,7 @@ describe('permission matrix', () => {
       await pool.end();
     }
     [ids.order, ids.mine] = await insertOrders(adminId, [{ name: 'chị Có Sẵn' }, { name: 'chị Đã Chia' }]);
-    const assignPool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const assignPool = testPool();
     try {
       await assignPool.query("UPDATE orders SET status = 'ASSIGNED', assignee_id = $1 WHERE id = $2", [
         courierId,

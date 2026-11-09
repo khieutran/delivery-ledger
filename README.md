@@ -1,6 +1,6 @@
 # Sổ Giao Hàng
 
-Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn và thông báo đẩy.
+Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn, thông báo đẩy và tuyến giao trong ngày có chỉ đường từng chặng.
 
 ## Công cụ cần có
 
@@ -107,3 +107,11 @@ Thông báo đẩy dùng Firebase Cloud Messaging. Hai file cấu hình chỉ n�
 | Cấu hình app Android | `apps/mobile/android/app/google-services.json` | Firebase console → app Android `com.tvkhieu98.sogiaohang` |
 
 Không có khóa thì backend tự dùng bộ gửi giả (`PUSH_DRIVER=fake`), chỉ ghi lại thông báo vào bảng `notifications`; không có `google-services.json` thì app vẫn build và chạy, chỉ không nhận thông báo. Chi tiết kiểm chứng ở `specs/006-order-assignment/verification.md`.
+
+## Tuyến giao trong ngày
+
+Quản lý nhập tên, địa chỉ công ty và ngưỡng cảnh báo sát giờ (15–240 phút, mặc định 60) ở mục Cài đặt của trang quản lý. Địa chỉ công ty là điểm đi của chặng đầu mọi tuyến.
+
+Ở mục Chờ liên hệ của app, mỗi thẻ có icon gọi, nút Chỉ đường (mở Google Maps từ đơn cuối đã nhận trong ngày đó, chưa có thì từ công ty), Từ chối và Đã liên hệ. Bấm Đã liên hệ thì đơn nối vào cuối tuyến ở mục Đơn lên tuyến (ghi được cả khi mất mạng). Ở mục Đơn lên tuyến, thẻ cùng khuôn nhưng màu đậm và đánh số; Chỉ đường đi từ đơn trước (đơn 1 từ công ty); Xem cả tuyến mở cả tuyến, quá 8 điểm dừng thì chia phần. Nhân viên kéo hoặc bấm Lên, Xuống để đổi thứ tự rồi Chốt tuyến; tuyến tự chuyển "Cần chốt lại" kèm lý do khi có đơn mới, đơn rời đi hoặc đổi giờ, địa chỉ. Hai đơn liền nhau cách dưới ngưỡng hiện "Sát giờ" kèm nút Từ chối có lý do gợi ý. Quản lý xem tuyến từng nhân viên bằng nút Xem tuyến ở mục Nhân viên.
+
+Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn phí. Chi tiết kiểm chứng ở `specs/007-daily-route/verification.md`.

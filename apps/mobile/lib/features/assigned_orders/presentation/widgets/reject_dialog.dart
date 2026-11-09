@@ -6,22 +6,25 @@ const _minReason = 3;
 const _maxReason = 500;
 
 /// Hỏi lý do trả đơn về quản lý. Trả lý do đã bỏ khoảng trắng, null khi bấm Hủy.
-Future<String?> showRejectDialog(BuildContext context, {required String orderCode}) => showDialog<String>(
-  context: context,
-  builder: (_) => _RejectDialog(orderCode: orderCode),
-);
+/// [initialReason] điền sẵn lý do gợi ý (ví dụ từ cảnh báo Sát giờ), sửa được.
+Future<String?> showRejectDialog(BuildContext context, {required String orderCode, String initialReason = ''}) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _RejectDialog(orderCode: orderCode, initialReason: initialReason),
+    );
 
 class _RejectDialog extends StatefulWidget {
-  const _RejectDialog({required this.orderCode});
+  const _RejectDialog({required this.orderCode, required this.initialReason});
 
   final String orderCode;
+  final String initialReason;
 
   @override
   State<_RejectDialog> createState() => _RejectDialogState();
 }
 
 class _RejectDialogState extends State<_RejectDialog> {
-  final _reason = TextEditingController();
+  late final _reason = TextEditingController(text: widget.initialReason);
 
   bool get _valid => _reason.text.trim().length >= _minReason;
 
