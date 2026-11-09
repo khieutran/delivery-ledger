@@ -29,6 +29,7 @@ enum order_event_type {
   ASSIGNED
   REASSIGNED
   UNASSIGNED
+  REJECTED
   CANCELLED
   DETAILS_CHANGED
   CONTACT_SUCCEEDED
@@ -90,6 +91,7 @@ model User {
   orderImports  OrderImport[]
 
   assignedOrders   Order[]        @relation("OrderAssignee")
+  returnedOrders   Order[]        @relation("OrderReturnedBy")
   actorOrderEvents OrderEvent[]   @relation("OrderEventActor")
   fromOrderEvents  OrderEvent[]   @relation("OrderEventFrom")
   toOrderEvents    OrderEvent[]   @relation("OrderEventTo")
@@ -209,17 +211,21 @@ model Order {
   assigneeId         String?      @map("assignee_id") @db.Uuid
   assignedAt         DateTime?    @map("assigned_at") @db.Timestamptz(6)
   failedContactCount Int          @default(0) @map("failed_contact_count")
+  returnedById       String?      @map("returned_by_id") @db.Uuid
+  returnedAt         DateTime?    @map("returned_at") @db.Timestamptz(6)
+  returnReason       String?      @map("return_reason") @db.Text
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  customer  Customer          @relation(fields: [customerId], references: [id])
-  package   Package?          @relation(fields: [packageId], references: [id])
-  template  CeremonyTemplate? @relation(fields: [templateId], references: [id])
-  import    OrderImport?      @relation(fields: [importId], references: [id])
-  createdBy User              @relation(fields: [createdById], references: [id])
-  assignee  User?             @relation("OrderAssignee", fields: [assigneeId], references: [id])
-  items     OrderItem[]
-  events    OrderEvent[]
+  customer   Customer          @relation(fields: [customerId], references: [id])
+  package    Package?          @relation(fields: [packageId], references: [id])
+  template   CeremonyTemplate? @relation(fields: [templateId], references: [id])
+  import     OrderImport?      @relation(fields: [importId], references: [id])
+  createdBy  User              @relation(fields: [createdById], references: [id])
+  assignee   User?             @relation("OrderAssignee", fields: [assigneeId], references: [id])
+  returnedBy User?             @relation("OrderReturnedBy", fields: [returnedById], references: [id])
+  items      OrderItem[]
+  events     OrderEvent[]
 
   @@index([ceremonyDate])
   @@index([district])

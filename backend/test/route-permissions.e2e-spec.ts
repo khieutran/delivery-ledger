@@ -65,6 +65,7 @@ describe('route permissions', () => {
         'GET /me/orders',
         'GET /me/orders/:id',
         'POST /me/orders/:id/contacts',
+        'POST /me/orders/:id/reject',
         'POST /me/devices',
         'DELETE /me/devices/:token',
       ]),

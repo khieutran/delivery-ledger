@@ -47,6 +47,41 @@ export class CourierOrdersService {
     return toCourierOrder(order);
   }
 
+  /** Trả đơn về quản lý: đơn về Mới, bỏ người giữ, mang dấu "Bị trả về" kèm lý do. */
+  async reject(courierId: string, orderId: string, reason: string) {
+    if (!UUID.test(orderId)) throw orderNotFound();
+    await this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order || order.assigneeId !== courierId) throw orderNotFound();
+      if (order.status === 'CANCELLED') throw orderCancelled();
+      if (order.status !== 'ASSIGNED' && order.status !== 'CONTACTED') throw orderNotFound();
+      const now = new Date();
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          status: 'NEW',
+          assigneeId: null,
+          assignedAt: null,
+          failedContactCount: 0,
+          returnedById: courierId,
+          returnedAt: now,
+          returnReason: reason,
+        },
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId,
+          type: 'REJECTED',
+          actorId: courierId,
+          fromAssigneeId: courierId,
+          note: reason,
+          recordedAt: now,
+        },
+      });
+    });
+    return { id: orderId, status: 'NEW' as const };
+  }
+
   /** Ghi một lần gọi. Gửi lại cùng `clientId` trả bản cũ, `created` = false. */
   async addContact(courierId: string, orderId: string, input: ContactInput) {
     if (!UUID.test(orderId)) throw orderNotFound();

@@ -197,6 +197,12 @@ const MATRIX: Case[] = [
   },
   {
     method: 'POST',
+    path: '/me/orders/:mine/reject',
+    body: { reason: 'Trùng giờ' },
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
     path: '/me/devices',
     body: { token: 'quyen-token', platform: 'ANDROID' },
     expected: { anonymous: 401, courier: 204, admin: 403 },
@@ -243,7 +249,10 @@ describe('permission matrix', () => {
     [ids.order, ids.mine] = await insertOrders(adminId, [{ name: 'chị Có Sẵn' }, { name: 'chị Đã Chia' }]);
     const assignPool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
     try {
-      await assignPool.query("UPDATE orders SET status = 'ASSIGNED', assignee_id = $1 WHERE id = $2", [courierId, ids.mine]);
+      await assignPool.query("UPDATE orders SET status = 'ASSIGNED', assignee_id = $1 WHERE id = $2", [
+        courierId,
+        ids.mine,
+      ]);
     } finally {
       await assignPool.end();
     }

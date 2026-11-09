@@ -42,9 +42,7 @@ afterAll(async () => pool.end());
 
 describe('order assignment database constraints', () => {
   it('has the new order statuses in order', async () => {
-    const result = await pool.query<{ value: string }>(
-      "SELECT unnest(enum_range(NULL::order_status))::text AS value",
-    );
+    const result = await pool.query<{ value: string }>('SELECT unnest(enum_range(NULL::order_status))::text AS value');
     expect(result.rows.map((row) => row.value)).toEqual(['NEW', 'ASSIGNED', 'CONTACTED', 'CANCELLED']);
   });
 
@@ -72,9 +70,9 @@ describe('order assignment database constraints', () => {
     await inTransaction(async (client) => {
       const courier = await user(client, '0900000923', 'COURIER');
       const id = await order(client, 'ASSIGNED', courier);
-      await expect(client.query('UPDATE orders SET failed_contact_count = -1 WHERE id = $1', [id])).rejects.toMatchObject(
-        { code: '23514' },
-      );
+      await expect(
+        client.query('UPDATE orders SET failed_contact_count = -1 WHERE id = $1', [id]),
+      ).rejects.toMatchObject({ code: '23514' });
     });
   });
 
@@ -112,6 +110,24 @@ describe('order assignment database constraints', () => {
       await client.query('DELETE FROM sessions WHERE id = $1', [session.rows[0].id]);
       const left = await client.query("SELECT 1 FROM devices WHERE token = 'token-925'");
       expect(left.rowCount).toBe(0);
+    });
+  });
+
+  it('records rejections and keeps the return mark only on NEW orders', async () => {
+    const types = await pool.query<{ value: string }>(
+      'SELECT unnest(enum_range(NULL::order_event_type))::text AS value',
+    );
+    expect(types.rows.map((row) => row.value)).toContain('REJECTED');
+    await inTransaction(async (client) => {
+      const courier = await user(client, '0900000926', 'COURIER');
+      const id = await order(client, 'NEW', null);
+      await client.query(
+        "UPDATE orders SET returned_by_id = $1, returned_at = now(), return_reason = 'Trùng giờ' WHERE id = $2",
+        [courier, id],
+      );
+      await expect(
+        client.query("UPDATE orders SET status = 'ASSIGNED', assignee_id = $1 WHERE id = $2", [courier, id]),
+      ).rejects.toMatchObject({ code: '23514' });
     });
   });
 });

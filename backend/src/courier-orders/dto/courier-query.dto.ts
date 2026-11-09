@@ -35,6 +35,18 @@ export interface ContactInput {
 }
 
 export const MAX_NOTE = 500;
+const MIN_REASON = 3;
+
+/** Lý do từ chối bắt buộc, để quản lý biết vì sao đơn bị trả về. */
+export function parseRejectInput(body: unknown): { reason: string } {
+  const reason = asObject(body).reason;
+  if (typeof reason !== 'string') throw invalidInput('Cần ghi lý do từ chối');
+  const trimmed = reason.trim();
+  if (trimmed.length < MIN_REASON || trimmed.length > MAX_NOTE) {
+    throw invalidInput(`Lý do từ chối từ ${MIN_REASON} tới ${MAX_NOTE} ký tự`);
+  }
+  return { reason: trimmed };
+}
 
 export function parseContactInput(body: unknown): ContactInput {
   const input = asObject(body);

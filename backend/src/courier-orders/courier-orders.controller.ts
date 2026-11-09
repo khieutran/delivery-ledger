@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { Roles } from '../auth/decorators';
 import { CourierOrdersService } from './courier-orders.service';
-import { parseContactInput, parseCourierRange } from './dto/courier-query.dto';
+import { parseContactInput, parseCourierRange, parseRejectInput } from './dto/courier-query.dto';
 
 /** Đơn được chia cho nhân viên đang đăng nhập. */
 @Controller('me/orders')
@@ -19,6 +19,13 @@ export class CourierOrdersController {
   @Get(':id')
   get(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
     return this.orders.get(request.user!.id, id);
+  }
+
+  @Roles('COURIER')
+  @HttpCode(200)
+  @Post(':id/reject')
+  reject(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: unknown) {
+    return this.orders.reject(request.user!.id, id, parseRejectInput(body).reason);
   }
 
   @Roles('COURIER')

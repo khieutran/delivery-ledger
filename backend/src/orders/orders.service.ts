@@ -15,11 +15,12 @@ export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm t
 const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy, không sửa được');
 
 /** Đọc đơn kèm người giữ. */
-const WITH_ASSIGNEE = { assignee: PERSON } satisfies Prisma.OrderInclude;
+const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON } satisfies Prisma.OrderInclude;
 /** Đọc đủ một đơn: hàng hóa, người giữ, lịch sử mới nhất trước. */
 const DETAIL = {
   items: true,
   assignee: PERSON,
+  returnedBy: PERSON,
   events: {
     include: { actor: PERSON, fromAssignee: PERSON, toAssignee: PERSON },
     orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
@@ -48,6 +49,7 @@ export class OrdersService {
     }
     if (query.status) where.status = query.status;
     if (query.assignee) where.assigneeId = query.assignee === 'none' ? null : query.assignee;
+    if (query.returned !== undefined) where.returnedById = query.returned ? { not: null } : null;
     if (query.q) {
       const number = numberFromCode(query.q);
       where.OR = [
@@ -139,7 +141,10 @@ export class OrdersService {
   async cancel(id: string, actorId: string) {
     const current = await this.openOrder(id);
     const notificationIds = await this.prisma.$transaction(async (tx) => {
-      const order = await tx.order.update({ where: { id }, data: { status: 'CANCELLED' } });
+      const order = await tx.order.update({
+        where: { id },
+        data: { status: 'CANCELLED', returnedById: null, returnedAt: null, returnReason: null },
+      });
       await recordEvents(tx, [{ orderId: id, type: 'CANCELLED', actorId, fromAssigneeId: current.assigneeId }]);
       if (current.status !== 'ASSIGNED' && current.status !== 'CONTACTED') return [];
       return [await this.notifications.enqueue(tx, current.assigneeId!, orderCancelled(this.ref(order)))];

@@ -1,7 +1,7 @@
 import type { Order, OrderEvent, OrderItem } from '../../generated/prisma/client';
 
 type Person = { id: string; fullName: string };
-type WithAssignee = Order & { assignee?: Person | null };
+type WithAssignee = Order & { assignee?: Person | null; returnedBy?: Person | null };
 type EventWithPeople = OrderEvent & { actor: Person; fromAssignee: Person | null; toAssignee: Person | null };
 
 /** Chỉ lấy id và tên người dùng khi đọc kèm đơn. */
@@ -16,6 +16,10 @@ export function orderCode(number: number): string {
 export function numberFromCode(text: string): number | null {
   const match = /^DH(\d{1,9})$/i.exec(text.trim());
   return match ? Number(match[1]) : null;
+}
+
+function person(value: Person | null) {
+  return value ? { id: value.id, fullName: value.fullName } : null;
 }
 
 export function toOrderSummary(order: WithAssignee) {
@@ -41,12 +45,12 @@ export function toOrderSummary(order: WithAssignee) {
     status: order.status,
     assignee: order.assignee ? { id: order.assignee.id, fullName: order.assignee.fullName } : null,
     failedContactCount: order.failedContactCount,
+    returned:
+      order.returnedBy && order.returnedAt
+        ? { by: person(order.returnedBy)!, at: order.returnedAt.toISOString(), reason: order.returnReason ?? '' }
+        : null,
     createdAt: order.createdAt.toISOString(),
   };
-}
-
-function person(value: Person | null) {
-  return value ? { id: value.id, fullName: value.fullName } : null;
 }
 
 export function toOrderEvent(event: EventWithPeople) {

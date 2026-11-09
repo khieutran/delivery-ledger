@@ -11,6 +11,8 @@ export interface OrderQuery {
   status?: order_status;
   /** Id nhân viên đang giữ đơn, hoặc `none` cho đơn chưa chia. */
   assignee?: string;
+  /** Chỉ đơn bị nhân viên trả về chưa chia lại. */
+  returned?: boolean;
   q?: string;
   sort: 'date' | 'district' | 'price';
   order: 'asc' | 'desc';
@@ -36,6 +38,9 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
   if (status !== undefined && !['NEW', 'ASSIGNED', 'CONTACTED', 'CANCELLED'].includes(status as string)) {
     throw invalidInput('Trạng thái không hợp lệ');
   }
+  const returned = query.returned;
+  if (returned !== undefined && returned !== 'true' && returned !== 'false')
+    throw invalidInput('Bộ lọc trả về không hợp lệ');
   const assignee = query.assignee;
   if (assignee !== undefined && (typeof assignee !== 'string' || (assignee !== 'none' && !UUID.test(assignee)))) {
     throw invalidInput('Nhân viên không hợp lệ');
@@ -51,6 +56,7 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
     to: date(query.to, 'Đến ngày'),
     status: status as order_status | undefined,
     assignee: assignee as string | undefined,
+    returned: returned === undefined ? undefined : returned === 'true',
     q,
     sort,
     order,

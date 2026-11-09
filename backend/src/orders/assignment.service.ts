@@ -76,7 +76,15 @@ export class AssignmentService {
       if (changed.length) {
         await tx.order.updateMany({
           where: { id: { in: changed.map((order) => order.id) }, status: { not: 'CANCELLED' } },
-          data: { status: 'ASSIGNED', assigneeId, assignedAt: new Date(), failedContactCount: 0 },
+          data: {
+            status: 'ASSIGNED',
+            assigneeId,
+            assignedAt: new Date(),
+            failedContactCount: 0,
+            returnedById: null,
+            returnedAt: null,
+            returnReason: null,
+          },
         });
       }
       await recordEvents(tx, [
