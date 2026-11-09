@@ -48,3 +48,19 @@ Không màn nào của thiết kế đã duyệt bị ẩn hay thay thế trong 
 
 - Ở màn 320 điểm chữ 1,5 lần, thẻ đơn bị tràn khi đặt số thứ tự và cột nút hai bên (test bắt được). Đã chuyển số thứ tự lên dòng chặng và nút Lên/Xuống/kéo xuống dưới thẻ để thẻ giữ đủ chiều ngang như thiết kế đã duyệt.
 - Dữ liệu giả đã đổi trong lúc chạy: thêm DH000029–DH000032 ngày 15/11; DH000032 bị trả về; công ty mẫu đã có địa chỉ.
+
+## Điều chỉnh luồng (US5), chạy thật 2026-11-09
+
+Chủ dự án duyệt bản mẫu HTML trước khi làm (hai điện thoại cạnh nhau; icon gọi nền trắng viền xanh lá, nút Chỉ đường có icon hình thoi).
+
+| Bước | Kết quả | Ảnh |
+|---|---|---|
+| 11. Thẻ chờ | Không còn chữ "Đã chia"; icon gọi ở góc phải, Chỉ đường bên phải các dòng ngày, địa chỉ, giờ; đáy có Từ chối và Đã liên hệ; dòng "Chỉ đường từ Công ty Mẫu". Mục thứ hai tên "Đơn lên tuyến (0)" | `screens/app-v2-pending-chain.png` |
+| 12. Chuỗi chỉ đường | Đã liên hệ DH000029: hai thẻ chờ còn lại cùng ngày ghi "Chỉ đường từ DH000029"; Maps ở DH000030 mở 45 Võ Văn Tần → 200 Ba Tháng Hai. Đơn ngày khác (DH000028, 14/11) lên tuyến ngày 14, không ảnh hưởng tuyến ngày 15 | `screens/app-v2-maps-from-previous.png` |
+| 13. Mất mạng | Kiểm bằng test widget: Đã liên hệ khi mất mạng đưa đơn lên cuối tuyến kèm "Chưa đồng bộ", thẻ chờ kế tiếp đi từ đơn đó; Chốt tuyến tạm khóa tới khi đồng bộ | |
+| 14. Chốt rồi nhận thêm | Đơn lên tuyến: 1 DH000029 (từ công ty), 2 DH000030; Chốt tuyến "Đã chốt lúc 14:03"; nhận DH000031 thì nối cuối là đơn 3, tuyến "Cần chốt lại · Có 1 đơn mới" | `screens/app-v2-route.png`, `screens/app-v2-route-appended.png` |
+
+Ghi chú:
+
+- Thẻ hẹp (dưới 300 điểm) hoặc chữ phóng to thì nút Chỉ đường xuống dưới các dòng thay vì đứng bên phải; test 320 điểm chữ 1,5 lần không tràn.
+- Dữ liệu giả: xóa dòng tuyến ngày 15/11 chốt theo luật cũ; DH000028–DH000031 đã liên hệ.
