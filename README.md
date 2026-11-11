@@ -97,7 +97,7 @@ Trang quản lý, mục Đơn hàng, nút Nhập Excel. File theo mẫu `specs/0
 
 ## Chia đơn và thông báo đẩy
 
-Quản lý chia đơn từ thanh "Đã chọn N đơn" trên mục Đơn hàng. Nhân viên thấy đơn ở mục Chờ liên hệ và Theo ngày của app, gọi khách, ghi kết quả (ghi được cả khi mất mạng) hoặc từ chối kèm lý do; đơn bị từ chối hiện dấu "Bị trả về" trên trang quản lý.
+Quản lý chia đơn từ thanh "Đã chọn N đơn" trên mục Đơn hàng. Nhân viên thấy đơn ở tab Chờ liên hệ của app, gọi khách, ghi kết quả (ghi được cả khi mất mạng) hoặc từ chối kèm lý do; đơn bị từ chối hiện dấu "Bị trả về" trên trang quản lý.
 
 Thông báo đẩy dùng Firebase Cloud Messaging. Hai file cấu hình chỉ nằm trên máy, không có trong git:
 
@@ -112,13 +112,18 @@ Không có khóa thì backend tự dùng bộ gửi giả (`PUSH_DRIVER=fake`), 
 
 Quản lý nhập tên, địa chỉ công ty và ngưỡng cảnh báo sát giờ (15–240 phút, mặc định 60) ở mục Cài đặt của trang quản lý. Địa chỉ công ty là điểm đi của chặng đầu mọi tuyến.
 
-Ở mục Chờ liên hệ của app, mỗi thẻ có icon gọi, nút Chỉ đường (mở Google Maps từ đơn cuối đã nhận trong ngày đó, chưa có thì từ công ty), Từ chối và Đã liên hệ. Bấm Đã liên hệ thì đơn nối vào cuối tuyến ở mục Đơn lên tuyến (ghi được cả khi mất mạng). Ở mục Đơn lên tuyến, thẻ cùng khuôn nhưng màu đậm và đánh số; Chỉ đường đi từ đơn trước (đơn 1 từ công ty); Xem cả tuyến mở cả tuyến, quá 8 điểm dừng thì chia phần. Nhân viên kéo hoặc bấm Lên, Xuống để đổi thứ tự rồi Chốt tuyến; tuyến tự chuyển "Cần chốt lại" kèm lý do khi có đơn mới, đơn rời đi hoặc đổi giờ, địa chỉ. Hai đơn liền nhau cách dưới ngưỡng hiện "Sát giờ" kèm nút Từ chối có lý do gợi ý. Quản lý xem tuyến từng nhân viên bằng nút Xem tuyến ở mục Nhân viên.
+Màn Giao Hàng của app có hai tab: **Đang giao** (bên trái, mở mặc định, chỉ đơn hôm nay) và **Chờ liên hệ** (bên phải). Ba số trên đầu đổi theo tab: Chờ giao · Đã giao · Trễ, hoặc Chờ liên hệ · Đã liên hệ · Chưa gọi được. Kéo danh sách xuống để làm mới; app tự tải lại mỗi 2 phút khi đang mở, thử lại mỗi 10 giây khi mất mạng.
 
-Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn phí. Chi tiết kiểm chứng ở `specs/007-daily-route/verification.md`.
+- **Chờ liên hệ:** mỗi thẻ có icon gọi, Chỉ đường (từ đơn cuối đã nhận trong ngày đó, chưa có thì từ công ty), Từ chối và Đã liên hệ. Bấm Đã liên hệ thì đơn nối vào cuối tuyến ngày đó (ghi được cả khi mất mạng). Đầu tab có ô **Tuyến ngày mai** (số đơn, trạng thái chốt, Chốt tuyến, Xem tuyến) và một dòng cho mỗi ngày sau. Màn **Xem tuyến** cho giữ lâu rồi kéo để sắp xếp, hiện cảnh báo "Sát giờ", "Sai thứ tự giờ" (kèm Từ chối có lý do gợi ý) và Chốt tuyến; tuyến tự chuyển "Cần chốt lại" kèm lý do khi có đơn mới, đơn rời đi hoặc đổi giờ, địa chỉ.
+- **Đang giao:** thẻ ba tầng (thông tin và giờ có mặt; trạng thái; hàng nút Gọi · Chỉ đường · Xuất phát hoặc Tới nơi), màu theo trạng thái chờ giao, đang giao, đã giao. Gần trễ thì cả thẻ chớp vàng "Gần trễ · Còn N phút", trễ thì chớp đỏ "Trễ giờ · Trễ N phút" (máy bật giảm chuyển động thì không chớp). Bấm thẻ mở chi tiết đơn; giữ lâu rồi kéo để đổi thứ tự trong ngày (chi tiết đơn có Đưa lên trước, Đưa xuống sau), mất mạng vẫn đổi được. Cả tuyến nằm cạnh dòng ngày, quá 8 điểm dừng thì chia phần.
+
+Quản lý xem tuyến từng nhân viên bằng nút Xem tuyến ở mục Nhân viên.
+
+Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn phí. Chi tiết kiểm chứng ở `specs/007-daily-route/verification.md` và `specs/009-courier-home/verification.md`.
 
 ## Chạy chuyến giao
 
-Ở mục Đơn lên tuyến, nhân viên bấm **Xuất phát** (đơn đầu chưa tới được làm nổi), đi theo Chỉ đường, tới nơi bấm **Tới nơi**, chụp một ảnh và xác nhận số km. Mỗi lúc chỉ chạy một đơn; bấm nhầm thì **Hủy xuất phát**.
+Ở tab Đang giao, nhân viên bấm **Xuất phát** (đơn chưa tới đầu tiên có nút nền xanh), đi theo Chỉ đường, tới nơi bấm **Tới nơi**, chụp một ảnh và xác nhận số km. Mỗi lúc chỉ chạy một đơn; bấm nhầm thì **Hủy xuất phát** trong chi tiết đơn.
 
 - Km tính bằng GPS: app chỉ ghi vị trí từ lúc Xuất phát tới lúc Tới nơi, luôn có thông báo "Đang chạy đơn" trên máy, không xin quyền vị trí nền. Nhân viên sửa km được trong ngày giao, quản lý sửa bất kỳ lúc nào kèm lý do; hệ thống giữ cả số GPS gốc.
 - Mất mạng vẫn chạy đơn được: thao tác nằm trong hàng chờ trên máy, có mạng thì tự gửi, không trùng.

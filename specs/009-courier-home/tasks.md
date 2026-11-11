@@ -92,9 +92,9 @@
 
 - [X] T038 Xóa code không còn dùng (nút Lên, Xuống, tay kéo, dòng "Từ …" ở tab giao, `_Section.day`), `flutter analyze` sạch, trong `apps/mobile/lib/features/assigned_orders/`
 - [X] T039 `make check` đạt cả 6 phần
-- [ ] T040 Chạy `quickstart.md` bước 1–10 trên máy ảo (khởi động lạnh, chạy tách phiên, kiểm `mCurrentFocus` trước mỗi lần chạm) và trang quản lý trên Chrome; chụp ảnh vào `specs/009-courier-home/screens/`; đối chiếu với `mock/dang-giao.png`, ghi khác biệt và tab hoặc màn bị ẩn ở đầu `specs/009-courier-home/verification.md`
-- [ ] T041 Build APK debug trỏ IP mạng nhà hiện tại của Mac, chép vào `~/Downloads/so-giao-hang-phase5.apk` cho chủ dự án cài máy thật
-- [ ] T042 Ghi `specs/009-courier-home/verification.md` (gồm: SC-003, SC-006 chờ chủ dự án thử cùng nhân viên thật; mỗi lần đổi thứ tự trong ngày ghi lại giờ chốt nên trang quản lý hiện giờ chốt mới), cập nhật mục màn Giao Hàng trong `README.md`, đánh dấu task, trình chủ dự án duyệt
+- [X] T040 Chạy `quickstart.md` bước 1–10 trên máy ảo (khởi động lạnh, chạy tách phiên, kiểm `mCurrentFocus` trước mỗi lần chạm) và trang quản lý trên Chrome; chụp ảnh vào `specs/009-courier-home/screens/`; đối chiếu với `mock/dang-giao.png`, ghi khác biệt và tab hoặc màn bị ẩn ở đầu `specs/009-courier-home/verification.md`
+- [X] T041 Build APK debug trỏ IP mạng nhà hiện tại của Mac, chép vào `~/Downloads/so-giao-hang-phase5.apk` cho chủ dự án cài máy thật
+- [X] T042 Ghi `specs/009-courier-home/verification.md` (gồm: SC-003, SC-006 chờ chủ dự án thử cùng nhân viên thật; mỗi lần đổi thứ tự trong ngày ghi lại giờ chốt nên trang quản lý hiện giờ chốt mới), cập nhật mục màn Giao Hàng trong `README.md`, đánh dấu task, trình chủ dự án duyệt
 
 ## Dependencies & Execution Order
 
