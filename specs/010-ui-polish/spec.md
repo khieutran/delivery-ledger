@@ -63,7 +63,7 @@ Giữ lâu một thẻ chưa giao, máy rung nhẹ, thẻ nổi lên (hơi to h�
 
 1. **Given** thẻ chưa giao ở tab Đang giao hoặc màn Xem tuyến, **When** giữ lâu đủ để bắt đầu kéo, **Then** máy rung nhẹ một lần (nếu máy cho phép rung) và thẻ nổi lên: to hơn khoảng 3%, có bóng đổ, nền giữ nguyên màu trạng thái.
 2. **Given** đang kéo, **Then** các thẻ khác trượt nhường chỗ mượt, không có khung hình trễ.
-3. **Given** thả tay, **Then** thẻ hạ xuống vị trí mới trong khoảng 200 ms rồi mất bóng; thứ tự lưu như feature 009.
+3. **Given** thả tay, **Then** thẻ hạ xuống vị trí mới trong khoảng 250 ms (hoạt ảnh sẵn có) rồi mất bóng; thứ tự lưu như feature 009.
 4. **Given** thẻ đã giao, **When** giữ lâu, **Then** không rung, không nổi lên, như feature 009 (thẻ đã giao không kéo được).
 5. **Given** thiết bị bật giảm chuyển động, **Then** thẻ vẫn có bóng khi đang kéo nhưng không có hiệu ứng phóng to hay hạ xuống.
 
