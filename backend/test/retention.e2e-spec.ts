@@ -81,4 +81,48 @@ describe('removing expired location points and photos', () => {
       await server.stop();
     }
   });
+
+  it('drops report photos older than 12 months and orphan photos older than 7 days (Phase 6)', async () => {
+    await clearOrderTestData();
+    await clearAuthTestData();
+    const adminId = await createAuthUser({ phone: '0900000763', role: 'ADMIN' });
+    const courierId = await createAuthUser({ phone: '0900000764', role: 'COURIER' });
+    const [order] = await insertOrders(adminId, [{}]);
+    await pool.query("UPDATE orders SET status = 'COMPLETED', assignee_id = $2 WHERE id = $1", [order, courierId]);
+    const COMPLETION = '5c0ffee0-0000-4000-8000-0000000000c1';
+    await pool.query(
+      `INSERT INTO order_completions (id, order_id, courier_id, completed_at, due_vnd, method, cash_vnd, transfer_vnd)
+       VALUES ($1, $2, $3, now(), 0, 'NONE', 0, 0)`,
+      [COMPLETION, order, courierId],
+    );
+    const photos = [
+      ['5c0ffee0-0000-4000-8000-0000000000a1', COMPLETION, '400 days'], // hết hạn 12 tháng
+      ['5c0ffee0-0000-4000-8000-0000000000a2', COMPLETION, '10 days'], // giữ
+      ['5c0ffee0-0000-4000-8000-0000000000a3', null, '8 days'], // mồ côi quá 7 ngày
+      ['5c0ffee0-0000-4000-8000-0000000000a4', null, '2 days'], // mồ côi còn hạn
+    ] as const;
+    for (const [id, completion, age] of photos) {
+      writeFileSync(join(uploadDir, `${id}.jpg`), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+      await pool.query(
+        `INSERT INTO completion_photos (id, order_id, courier_id, kind, file_name, taken_at, size_bytes, completion_id, created_at)
+         VALUES ($1, $2, $3, 'EXTRA', $4, now(), 4, $5, now() - $6::interval)`,
+        [id, order, courierId, `${id}.jpg`, completion, age],
+      );
+    }
+    const server = await startServer({ UPLOAD_DIR: uploadDir });
+    try {
+      let left: string[] = [];
+      for (let attempt = 0; attempt < 50; attempt++) {
+        left = (await pool.query<{ id: string }>('SELECT id FROM completion_photos ORDER BY id')).rows.map((row) => row.id);
+        if (left.length === 2) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(left).toEqual([photos[1][0], photos[3][0]]);
+      expect(existsSync(join(uploadDir, `${photos[0][0]}.jpg`))).toBe(false);
+      expect(existsSync(join(uploadDir, `${photos[2][0]}.jpg`))).toBe(false);
+      expect(existsSync(join(uploadDir, `${photos[1][0]}.jpg`))).toBe(true);
+    } finally {
+      await server.stop();
+    }
+  });
 });

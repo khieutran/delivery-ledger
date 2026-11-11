@@ -7,6 +7,7 @@ import '../../data/late_level.dart';
 import '../../data/late_reminders.dart';
 import '../../data/route_origins.dart';
 import '../../data/route_repository.dart';
+import '../../data/order_status.dart';
 
 /// Đơn của tab Đang giao: tuyến hôm nay và đơn đang chạy quá hạn từ hôm trước.
 class TodayList {
@@ -70,6 +71,15 @@ class AssignedOrdersController extends ChangeNotifier {
   bool loading = false;
   Object? error;
   List<String> rejectedOrders = [];
+
+  /// Bản hoàn thành bị máy chủ từ chối (đơn bị lấy lại hoặc hủy): báo như kết quả liên hệ bị bỏ (Phase 6).
+  void markRejected(List<String> orderIds) {
+    final codes = [
+      for (final id in orderIds) orders.where((order) => order.id == id).firstOrNull?.code ?? id,
+    ];
+    rejectedOrders = {...rejectedOrders, ...codes}.toList();
+    notifyListeners();
+  }
   DateTime? _lastDate;
 
   /// Tuyến đã tải theo ngày (`yyyy-mm-dd`), để biết đơn cuối khi chỉ đường cho thẻ chờ.
@@ -129,9 +139,9 @@ class AssignedOrdersController extends ChangeNotifier {
       stops = [...stops]..sort((a, b) => (rank[a.id] ?? 1 << 20).compareTo(rank[b.id] ?? 1 << 20));
     }
     DateTime? arrivedAt(CourierOrder order) => arrivedAtOf?.call(order.id) ?? order.run?.arrivedAt;
-    final done = stops.where((order) => _status(order) == 'ARRIVED').toList()
+    final done = stops.where((order) => isArrivedOrDone(_status(order))).toList()
       ..sort((a, b) => (arrivedAt(a) ?? DateTime(0)).compareTo(arrivedAt(b) ?? DateTime(0)));
-    final open = stops.where((order) => _status(order) != 'ARRIVED');
+    final open = stops.where((order) => !isArrivedOrDone(_status(order)));
     final carry = _carryOver.where((order) => _status(order) == 'ON_THE_WAY').toList();
     return TodayList([...done, ...open], carry);
   }
@@ -143,7 +153,7 @@ class AssignedOrdersController extends ChangeNotifier {
     final key = _dayKey(day);
     final done = [
       for (final stop in today().stops)
-        if (_status(stop) == 'ARRIVED') stop.id,
+        if (isArrivedOrDone(_status(stop))) stop.id,
     ];
     final wanted = [...done, ...openIds.where((id) => !done.contains(id))];
     _localOrder[key] = wanted;
@@ -163,7 +173,7 @@ class AssignedOrdersController extends ChangeNotifier {
   Future<void> moveToday(String id, int delta) {
     final open = [
       for (final stop in today().stops)
-        if (_status(stop) != 'ARRIVED') stop.id,
+        if (!isArrivedOrDone(_status(stop))) stop.id,
     ];
     final from = open.indexOf(id);
     final to = from + delta;
@@ -180,7 +190,8 @@ class AssignedOrdersController extends ChangeNotifier {
 
   DeliveryCounts deliveryCounts() {
     final stops = today().stops;
-    final done = stops.where((order) => _status(order) == 'ARRIVED').length;
+    // Đã giao = Hoàn thành (Phase 6); đơn Đã tới còn ảnh và thu tiền nên vẫn tính Chờ giao.
+    final done = stops.where((order) => _status(order) == 'COMPLETED').length;
     final late = stops.where((order) => lateOf(order).kind == LateKind.late).length;
     return (waiting: stops.length - done, done: done, late: late);
   }

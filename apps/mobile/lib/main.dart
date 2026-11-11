@@ -16,6 +16,9 @@ import 'features/assigned_orders/data/run_repository.dart';
 import 'features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'features/auth/presentation/widgets/auth_gate.dart';
+import 'features/completion/data/completion_draft.dart';
+import 'features/completion/data/completion_queue.dart';
+import 'features/completion/presentation/controllers/completion_controller.dart';
 import 'features/push/push_service.dart';
 
 Future<void> main() async {
@@ -26,6 +29,8 @@ Future<void> main() async {
   final contactsBox = await Hive.openBox<dynamic>('pending_contacts');
   final pushPrefs = await Hive.openBox<dynamic>('push_preferences');
   final runsBox = await Hive.openBox<dynamic>('delivery_runs');
+  final draftsBox = await Hive.openBox<dynamic>('completion_drafts');
+  final completionBox = await Hive.openBox<dynamic>('completion_ops');
   final api = HttpApiClient(baseUrl: ApiConfig.resolve());
   final session = SessionController(api: api, store: SecureSessionStore(), app: 'COURIER_APP');
   final repository = CourierOrdersRepository(api: api, box: ordersBox, token: () => session.token);
@@ -38,6 +43,14 @@ Future<void> main() async {
     tracker: tracker,
     camera: SystemCamera(tracker),
   );
+  final completion = CompletionController(
+    drafts: CompletionDraftStore(draftsBox),
+    queue: CompletionQueue(api: api, box: completionBox, token: () => session.token),
+    camera: SystemCamera(tracker),
+    api: api,
+    token: () => session.token,
+  );
+  runs.completions = completion;
   orders
     ..reminders = LateReminders(LocalNotificationScheduler())
     ..statusOf = runs.statusOf;
@@ -51,7 +64,9 @@ Future<void> main() async {
     onBanner: (_) {},
     onReload: () {},
   );
-  runApp(SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push, runs: runs));
+  runApp(
+    SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push, runs: runs, completion: completion),
+  );
   await session.start();
   // Còn lượt đang mở từ lần trước (app bị tắt, máy khởi động lại): ghi tiếp quãng đường.
   await runs.resume();
@@ -65,12 +80,14 @@ class SoGiaoHangApp extends StatefulWidget {
     required this.contacts,
     required this.push,
     required this.runs,
+    required this.completion,
   });
   final SessionController session;
   final AssignedOrdersController orders;
   final ContactQueue contacts;
   final PushService push;
   final RunController runs;
+  final CompletionController completion;
   @override
   State<SoGiaoHangApp> createState() => _SoGiaoHangAppState();
 }
@@ -87,6 +104,12 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       }
     };
     widget.runs.queue.onSynced = () => widget.orders.refresh();
+    // Hoàn thành đơn: máy chủ nhận thì tải lại (công, trạng thái); từ chối thì báo như đơn bị lấy lại.
+    widget.completion.queue.onSynced = () => widget.orders.refresh();
+    widget.completion.queue.onRejected = (rejected) => widget.orders.markRejected([
+      for (final item in rejected) item.orderId,
+    ]);
+    widget.completion.addListener(widget.orders.syncReminders);
     // Xuất phát, Tới nơi, Hủy xuất phát đổi nội dung hoặc bỏ nhắc trễ.
     widget.runs.addListener(widget.orders.syncReminders);
   }
@@ -103,6 +126,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       widget.orders.clear();
       widget.contacts.clear();
       widget.runs.stopForLogout();
+      widget.completion.clear();
       widget.orders.reminders?.scheduler.cancelAll();
     }
   }
@@ -112,6 +136,8 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
     widget.session.removeListener(_onSession);
     widget.orders.removeListener(_onOrders);
     widget.runs.removeListener(widget.orders.syncReminders);
+    widget.completion.removeListener(widget.orders.syncReminders);
+    widget.completion.queue.dispose();
     widget.runs.dispose();
     widget.push.dispose();
     widget.contacts.dispose();
@@ -133,6 +159,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
         contacts: widget.contacts,
         push: widget.push,
         runs: widget.runs,
+        completion: widget.completion,
       ),
     ),
   );

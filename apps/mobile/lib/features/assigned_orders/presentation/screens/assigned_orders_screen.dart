@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../completion/presentation/screens/report_photos_screen.dart';
+import '../../../completion/presentation/controllers/completion_controller.dart';
 import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
@@ -17,6 +19,7 @@ import '../widgets/upcoming_routes.dart';
 import 'assigned_order_detail_screen.dart';
 import 'route_view.dart';
 import 'today_view.dart';
+import '../../data/order_status.dart';
 
 /// Hai tab: Đang giao (tuyến hôm nay, mở mặc định) và Chờ liên hệ (đơn còn phải gọi khách).
 enum _Tab { delivery, pending }
@@ -30,6 +33,7 @@ class AssignedOrdersScreen extends StatefulWidget {
     this.initialDate,
     this.launch,
     this.runs,
+    this.completion,
   });
 
   final AssignedOrdersController controller;
@@ -42,6 +46,9 @@ class AssignedOrdersScreen extends StatefulWidget {
 
   /// Chạy đơn (Phase 5); null thì thẻ giao không có nút chính.
   final RunController? runs;
+
+  /// Hoàn thành đơn (Phase 6); null thì thẻ đã tới không có nút Ảnh báo cáo.
+  final CompletionController? completion;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
@@ -167,7 +174,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
           builder: (context, _) {
             final open = [
               for (final stop in _state.today().stops)
-                if ((widget.runs?.statusOf(stop.id, stop.status) ?? stop.status) != 'ARRIVED') stop.id,
+                if (!isArrivedOrDone(widget.runs?.statusOf(stop.id, stop.status) ?? stop.status)) stop.id,
             ];
             final index = open.indexOf(order.id);
             return AssignedOrderDetailScreen(
@@ -180,12 +187,23 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               onMoveDown: fromPlan
                   ? onMoveDown
                   : (index >= 0 && index < open.length - 1 ? () => _state.moveToday(order.id, 1) : null),
+              onComplete: widget.completion == null ? null : () => _complete(order),
             );
           },
         ),
       ),
     );
     if (mounted) _state.refresh();
+  }
+
+  /// Ảnh báo cáo rồi Thanh toán cho đơn đã tới (Phase 6).
+  Future<void> _complete(CourierOrder order) async {
+    final completion = widget.completion;
+    if (completion == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => ReportPhotosScreen(controller: completion, order: order)),
+    );
   }
 
   /// Màn Xem tuyến của một ngày tới: sắp xếp, xem cảnh báo, chốt tuyến.
@@ -341,6 +359,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                         onShowPending: () => setState(() => _tab = _Tab.pending),
                         onDragging: (value) => _dragging = value,
                         onScrolling: (value) => _scrolling = value,
+                        onComplete: widget.completion == null ? null : _complete,
                       ),
                     ),
             ),

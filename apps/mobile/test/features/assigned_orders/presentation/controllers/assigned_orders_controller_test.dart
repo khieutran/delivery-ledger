@@ -161,7 +161,7 @@ void main() {
   test('số trên đầu tab Đang giao: chờ giao gồm đang chạy, đã giao, trễ theo giờ hẹn', () async {
     now = vn(11, 9, 20);
     api.items = [
-      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
+      order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
       order('2', '2026-11-11', status: 'ON_THE_WAY', time: '09:30'),
       order('3', '2026-11-11', time: '09:00'),
       order('4', '2026-11-11', time: '14:00'),
@@ -172,6 +172,10 @@ void main() {
     expect((counts.waiting, counts.done, counts.late), (3, 1, 1));
     now = vn(11, 9, 31);
     expect(controller.deliveryCounts().late, 2);
+    // Phase 6: Đã giao chỉ đếm Hoàn thành; đơn Đã tới còn ảnh và thu tiền nên vẫn là Chờ giao.
+    controller.statusOf = (id, server) => id == '1' ? 'ARRIVED' : server;
+    expect(controller.deliveryCounts().done, 0);
+    expect(controller.deliveryCounts().waiting, 4);
   });
 
   test('số trên đầu tab Chờ liên hệ: chờ liên hệ, đã liên hệ, chưa gọi được', () async {

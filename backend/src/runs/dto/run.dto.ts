@@ -91,8 +91,9 @@ export interface ArriveInput {
   photo: { bytes: Buffer; takenAt: Date; lat: number | null; lng: number | null; accuracy: number | null };
 }
 
-function jpegBytes(value: unknown): Buffer {
-  if (typeof value !== 'string' || !value) throw invalidInput('Thiếu ảnh tới nơi');
+/** Ảnh JPEG gửi dạng base64, tối đa 1,5 MB; [label] dùng trong thông báo lỗi. */
+export function jpegBytes(value: unknown, label = 'ảnh tới nơi'): Buffer {
+  if (typeof value !== 'string' || !value) throw invalidInput(`Thiếu ${label}`);
   const bytes = Buffer.from(value, 'base64');
   if (bytes.length > MAX_PHOTO_BYTES) throw invalidInput('Ảnh quá 1,5 MB');
   const isJpeg =
@@ -102,7 +103,7 @@ function jpegBytes(value: unknown): Buffer {
     bytes[2] === 0xff &&
     bytes[bytes.length - 2] === 0xff &&
     bytes[bytes.length - 1] === 0xd9;
-  if (!isJpeg) throw invalidInput('Ảnh tới nơi phải là ảnh JPEG');
+  if (!isJpeg) throw invalidInput(`${label[0].toUpperCase()}${label.slice(1)} phải là ảnh JPEG`);
   return bytes;
 }
 

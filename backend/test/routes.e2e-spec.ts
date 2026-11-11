@@ -90,7 +90,8 @@ describe('daily route', () => {
       confirmedAt: null,
       reasons: [],
     });
-    expect(response.body.stops[0]).not.toHaveProperty('priceVnd');
+    // Phase 6: nhân viên thu tiền nên thấy giá và còn phải thu (specs/011 US1 kịch bản 4).
+    expect(response.body.stops[0]).toMatchObject({ priceVnd: 1990000, dueVnd: 1990000, completion: null });
   });
 
   it('keeps orders that are on the way or arrived on the route and lets the courier confirm them', async () => {

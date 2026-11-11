@@ -293,6 +293,28 @@ const MATRIX: Case[] = [
     path: '/me/payment-account',
     expected: { anonymous: 401, courier: 200, admin: 403 },
   },
+  {
+    method: 'POST',
+    path: '/me/orders/:order/photos',
+    body: {
+      id: '6c0ffee0-0000-4000-8000-000000000001',
+      kind: 'BEFORE',
+      data: Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0, 0xff, 0xd9]).toString('base64'),
+      takenAt: '2026-11-20T02:00:00.000Z',
+    },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/orders/:order/complete',
+    body: { id: '6c0ffee0-0000-4000-8000-000000000002', completedAt: '2026-11-20T02:00:00.000Z', photoIds: [], method: 'NONE' },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/completion-photos/6c0ffee0-0000-4000-8000-000000000003',
+    expected: { anonymous: 401, courier: 404, admin: 404 },
+  },
 ];
 
 describe('permission matrix', () => {

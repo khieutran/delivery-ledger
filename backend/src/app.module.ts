@@ -14,9 +14,10 @@ import { PrismaModule } from './prisma/prisma.module';
 import { RoutesModule } from './routes/routes.module';
 import { RunsModule } from './runs/runs.module';
 import { SettingsModule } from './settings/settings.module';
+import { CompletionsModule } from './completions/completions.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule],
+  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule, CompletionsModule],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule {}

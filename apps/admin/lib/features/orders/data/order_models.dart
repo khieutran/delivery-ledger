@@ -163,6 +163,8 @@ class OrderSummary {
     this.late,
     this.arrivedLateMinutes,
     this.run,
+    this.dueVnd,
+    this.completion,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -194,6 +196,10 @@ class OrderSummary {
     late: json['late'] as String?,
     arrivedLateMinutes: (json['arrivedLateMinutes'] as num?)?.toInt(),
     run: OrderRun.maybe(json['run']),
+    dueVnd: (json['dueVnd'] as num?)?.toInt(),
+    completion: json['completion'] == null
+        ? null
+        : OrderCompletionView.fromJson(json['completion'] as Map<String, dynamic>),
     events: ((json['events'] as List<dynamic>?) ?? const [])
         .map((event) => OrderEvent.fromJson(event as Map<String, dynamic>))
         .toList(),
@@ -238,6 +244,10 @@ class OrderSummary {
 
   /// Lượt chạy gần nhất (Phase 5).
   final OrderRun? run;
+
+  /// Còn phải thu (giá − cọc) do máy chủ tính; bản hoàn thành khi đơn đã Hoàn thành (Phase 6).
+  final int? dueVnd;
+  final OrderCompletionView? completion;
 
   bool get isCancelled => status == 'CANCELLED';
 
@@ -327,4 +337,51 @@ class OrderFilter {
     ];
     return parts.isEmpty ? '' : '?${parts.join('&')}';
   }
+}
+
+/// Một ảnh báo cáo hoặc ảnh chuyển khoản của bản hoàn thành.
+class CompletionPhotoRef {
+  const CompletionPhotoRef({required this.id, required this.kind, required this.takenAt});
+
+  factory CompletionPhotoRef.fromJson(Map<String, dynamic> json) => CompletionPhotoRef(
+    id: json['id'] as String,
+    kind: json['kind'] as String,
+    takenAt: DateTime.parse(json['takenAt'] as String),
+  );
+
+  final String id;
+  final String kind;
+  final DateTime takenAt;
+}
+
+/// Bản hoàn thành đơn như máy chủ trả về (specs/011 contracts/api.md).
+class OrderCompletionView {
+  const OrderCompletionView({
+    required this.completedAt,
+    required this.method,
+    required this.cashVnd,
+    required this.transferVnd,
+    required this.note,
+    required this.photos,
+    this.reconciliationId,
+  });
+
+  factory OrderCompletionView.fromJson(Map<String, dynamic> json) => OrderCompletionView(
+    completedAt: DateTime.parse(json['completedAt'] as String),
+    method: json['method'] as String,
+    cashVnd: (json['cashVnd'] as num).toInt(),
+    transferVnd: (json['transferVnd'] as num? ?? 0).toInt(),
+    note: json['note'] as String? ?? '',
+    reconciliationId: json['reconciliationId'] as String?,
+    photos: [
+      for (final item in json['photos'] as List<dynamic>? ?? []) CompletionPhotoRef.fromJson(item as Map<String, dynamic>),
+    ],
+  );
+
+  final DateTime completedAt;
+  final String method;
+  final int cashVnd, transferVnd;
+  final String note;
+  final String? reconciliationId;
+  final List<CompletionPhotoRef> photos;
 }

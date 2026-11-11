@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:so_giao_hang_admin/features/orders/data/assignment_repository.dart';
 import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
 import 'package:so_giao_hang_admin/features/orders/data/orders_repository.dart';
@@ -89,6 +91,9 @@ class FakeOrders implements OrdersRepository {
   ];
   Object? failure;
   final filters = <OrderFilter>[];
+
+  @override
+  Future<Uint8List> completionPhoto(String id) async => Uint8List(0);
 
   @override
   Future<OrderPage> list(OrderFilter filter) async {

@@ -15,6 +15,7 @@ import '../widgets/flashing_card.dart';
 import '../widgets/lifted_card.dart';
 import '../widgets/route_maps.dart';
 import '../widgets/run_actions.dart';
+import '../../data/order_status.dart';
 
 /// Tab Đang giao: tuyến hôm nay, thẻ ba tầng, Xuất phát và Tới nơi ngay trên thẻ.
 class TodayView extends StatefulWidget {
@@ -28,6 +29,7 @@ class TodayView extends StatefulWidget {
     this.launch,
     this.onDragging,
     this.onScrolling,
+    this.onComplete,
   });
 
   final AssignedOrdersController controller;
@@ -48,6 +50,9 @@ class TodayView extends StatefulWidget {
 
   /// Báo đang vuốt danh sách (true) hay đã dừng (false), để màn chính hoãn tự tải lại (specs/010 R4).
   final ValueChanged<bool>? onScrolling;
+
+  /// Mở Ảnh báo cáo, Thanh toán cho đơn đã tới (Phase 6); null thì thẻ đã tới không có nút chính.
+  final void Function(CourierOrder order)? onComplete;
 
   @override
   State<TodayView> createState() => _TodayViewState();
@@ -109,7 +114,7 @@ class _TodayViewState extends State<TodayView> {
     companyAddress: _orders.routeOn(_orders.todayDay)?.companyAddress ?? '',
     stops: [
       for (final stop in _orders.today().stops)
-        if (_statusOf(stop) != 'ARRIVED') _address(stop),
+        if (!isArrivedOrDone(_statusOf(stop))) _address(stop),
     ],
     launch: widget.launch,
   );
@@ -118,7 +123,7 @@ class _TodayViewState extends State<TodayView> {
   Widget build(BuildContext context) {
     final runs = widget.runs;
     return ListenableBuilder(
-      listenable: Listenable.merge([_orders, ?runs]),
+      listenable: Listenable.merge([_orders, ?runs, if (runs?.completions case final Listenable completions) completions]),
       builder: (context, _) {
         final today = _orders.today();
         final day = _orders.todayDay;
@@ -168,10 +173,10 @@ class _TodayViewState extends State<TodayView> {
             ],
           );
         }
-        final firstOpen = today.stops.where((stop) => _statusOf(stop) != 'ARRIVED').firstOrNull?.id;
+        final firstOpen = today.stops.where((stop) => !isArrivedOrDone(_statusOf(stop))).firstOrNull?.id;
         final items = [...today.carryOver, ...today.stops];
         _track(items);
-        final fixed = today.carryOver.length + today.stops.where((stop) => _statusOf(stop) == 'ARRIVED').length;
+        final fixed = today.carryOver.length + today.stops.where((stop) => isArrivedOrDone(_statusOf(stop))).length;
         final list = ReorderableListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
@@ -230,6 +235,8 @@ class _TodayViewState extends State<TodayView> {
       'CONTACTED' =>
         order.id == firstOpen && runs.active == null ? DeliveryPrimary.startSolid : DeliveryPrimary.startOutline,
       'ON_THE_WAY' => DeliveryPrimary.arrive,
+      'ARRIVED' when widget.onComplete != null =>
+        runs.completions?.reportReady(order.id) ?? false ? DeliveryPrimary.complete : DeliveryPrimary.report,
       _ => DeliveryPrimary.none,
     };
     final flows = runs == null ? null : RunFlows(controller: runs, onDirections: _directions);
@@ -241,6 +248,7 @@ class _TodayViewState extends State<TodayView> {
       status: status,
       startedAt: local?.startedAt ?? order.run?.startedAt,
       arrivedAt: local?.arrivedAt ?? order.run?.arrivedAt,
+      completedAt: order.completion?.completedAt ?? runs?.completions?.completedAt(order.id),
       meters: local?.meters ?? order.run?.meters,
       unsynced: runs?.isUnsynced(order.id) ?? false,
       primary: primary,
@@ -249,7 +257,11 @@ class _TodayViewState extends State<TodayView> {
       onDirections: () => _directions(order),
       onPrimary: flows == null
           ? null
-          : () => primary == DeliveryPrimary.arrive ? flows.arrive(context) : flows.start(context, order),
+          : () => switch (primary) {
+              DeliveryPrimary.arrive => flows.arrive(context),
+              DeliveryPrimary.report || DeliveryPrimary.complete => widget.onComplete!(order),
+              _ => flows.start(context, order),
+            },
       late: late,
       flashing: flashing,
     );

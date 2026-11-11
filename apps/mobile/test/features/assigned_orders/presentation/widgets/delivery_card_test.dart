@@ -19,6 +19,7 @@ CourierOrder order({String time = '09:10'}) => CourierOrder.fromJson({
 
 final _start = DateTime.utc(2026, 11, 11, 1, 41); // 08:41 giờ Việt Nam
 final _arrived = DateTime.utc(2026, 11, 11, 2, 25); // 09:25
+final _completed = DateTime.utc(2026, 11, 11, 2, 50); // 09:50
 
 void main() {
   final taps = <String>[];
@@ -49,6 +50,7 @@ void main() {
     bool unsynced = false,
     int? index = 2,
     String? dayNote,
+    DateTime? completedAt,
   }) => DeliveryCard(
     order: order(time: time),
     index: index,
@@ -56,6 +58,7 @@ void main() {
     status: status,
     startedAt: _start,
     arrivedAt: _arrived,
+    completedAt: completedAt,
     meters: 3100,
     unsynced: unsynced,
     primary: primary,
@@ -109,10 +112,22 @@ void main() {
     expect(find.byKey(const Key('run-start-7')), findsNothing);
   });
 
-  testWidgets('đã giao: màu đậm, nhãn Đã giao giờ tới và km, không có hàng nút', (tester) async {
-    await show(tester, card(status: 'ARRIVED', primary: DeliveryPrimary.none));
+  testWidgets('đã tới (Phase 6): màu đang giao, dòng Đã tới giờ và km, nút Ảnh báo cáo hoặc Hoàn thành đơn', (tester) async {
+    await show(tester, card(status: 'ARRIVED', primary: DeliveryPrimary.report));
+    expect(background(tester), OrderStatusStyle.shipping.background);
+    expect(find.text('Đã tới 09:25 · 3,1 km'), findsOneWidget);
+    expect(find.byKey(const Key('run-call-7')), findsOneWidget);
+    expect(find.byKey(const Key('primary-report-7')), findsOneWidget);
+    expect(find.text('Ảnh báo cáo'), findsOneWidget);
+    await show(tester, card(status: 'ARRIVED', primary: DeliveryPrimary.complete));
+    expect(find.byKey(const Key('primary-complete-7')), findsOneWidget);
+    expect(find.text('Hoàn thành đơn'), findsOneWidget);
+  });
+
+  testWidgets('hoàn thành: màu đậm, nhãn Hoàn thành giờ và km, không có hàng nút', (tester) async {
+    await show(tester, card(status: 'COMPLETED', primary: DeliveryPrimary.none, completedAt: _completed));
     expect(background(tester), OrderStatusStyle.done.background);
-    expect(find.text('Đã giao 09:25 · 3,1 km'), findsOneWidget);
+    expect(find.text('Hoàn thành 09:50 · 3,1 km'), findsOneWidget);
     expect(find.byKey(const Key('done-tag-7')), findsOneWidget);
     expect(find.byKey(const Key('run-call-7')), findsNothing);
     expect(find.byKey(const Key('run-maps-7')), findsNothing);
@@ -134,7 +149,7 @@ void main() {
 
   testWidgets('màn 320 điểm chữ 1,5 lần không tràn; Chỉ đường thu còn icon vẫn có nhãn', (tester) async {
     final semantics = tester.ensureSemantics();
-    for (final status in ['CONTACTED', 'ON_THE_WAY', 'ARRIVED']) {
+    for (final status in ['CONTACTED', 'ON_THE_WAY', 'ARRIVED', 'COMPLETED']) {
       await show(
         tester,
         card(
@@ -142,6 +157,7 @@ void main() {
           primary: switch (status) {
             'CONTACTED' => DeliveryPrimary.startSolid,
             'ON_THE_WAY' => DeliveryPrimary.arrive,
+            'ARRIVED' => DeliveryPrimary.complete,
             _ => DeliveryPrimary.none,
           },
         ),

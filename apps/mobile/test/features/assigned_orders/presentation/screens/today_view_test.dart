@@ -64,7 +64,7 @@ void main() {
     }
   }
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, {void Function(CourierOrder order)? onComplete}) async {
     tester.view.physicalSize = const Size(390, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -83,6 +83,7 @@ void main() {
             onOpen: (CourierOrder order) async => events.add('open ${order.id}'),
             onCall: (CourierOrder order) => events.add('call ${order.id}'),
             onShowPending: () => events.add('pending'),
+            onComplete: onComplete,
             launch: (uri) async {
               opened.add(uri);
               return true;
@@ -346,6 +347,30 @@ void main() {
       await tester.runAsync(controller.refresh);
       await settle(tester);
       expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, before);
+    });
+  });
+
+  group('hoàn thành đơn (Phase 6)', () {
+    testWidgets('đơn đã tới có nút Ảnh báo cáo mở màn hoàn thành; đơn hoàn thành có nhãn, không nút, không kéo', (tester) async {
+      api.items = [
+        order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
+        order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z', time: '09:30'),
+        order('3', '2026-11-11', time: '14:00'),
+      ];
+      await show(tester, onComplete: (order) => events.add('complete ${order.id}'));
+      expect(find.byKey(const Key('primary-report-2')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('primary-report-2')));
+      expect(events, contains('complete 2'));
+      expect(find.byKey(const Key('done-tag-1')), findsOneWidget);
+      expect(find.textContaining('Hoàn thành'), findsWidgets);
+      expect(find.byKey(const Key('run-call-1')), findsNothing);
+      expect(cardOrder(tester).take(2), ['1', '2'], reason: 'đơn hoàn thành và đã tới đứng đầu theo giờ tới');
+    });
+
+    testWidgets('không truyền màn hoàn thành thì thẻ đã tới không có nút chính', (tester) async {
+      api.items = [order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z')];
+      await show(tester);
+      expect(find.byKey(const Key('primary-report-2')), findsNothing);
     });
   });
 }

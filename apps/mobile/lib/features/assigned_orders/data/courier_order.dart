@@ -15,12 +15,17 @@ class CourierOrder {
       packageName = json['packageName'] as String? ?? '',
       templateName = json['templateName'] as String? ?? '',
       items = (json['items'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
+      priceVnd = (json['priceVnd'] as num? ?? 0).toInt(),
       depositVnd = (json['depositVnd'] as num? ?? 0).toInt(),
+      dueVnd = (json['dueVnd'] as num? ?? 0).toInt(),
       gifts = json['gifts'],
       note = json['note'] as String? ?? '',
       failedContactCount = (json['failedContactCount'] as num? ?? 0).toInt(),
       contacts = (json['contacts'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
-      run = json['run'] == null ? null : CourierRun.fromJson(Map<String, dynamic>.from(json['run'] as Map));
+      run = json['run'] == null ? null : CourierRun.fromJson(Map<String, dynamic>.from(json['run'] as Map)),
+      completion = json['completion'] == null
+          ? null
+          : OrderCompletionInfo.fromJson(Map<String, dynamic>.from(json['completion'] as Map));
 
   final Map<String, dynamic> raw;
   final String id, code, status, customerName, district, address, ceremonyTime, packageName, templateName, note;
@@ -28,8 +33,28 @@ class CourierOrder {
   final List<String> phones;
   final List<Map<String, dynamic>> items, contacts;
   final int depositVnd, failedContactCount;
+
+  /// Giá đơn và còn phải thu (giá − cọc) do máy chủ tính; app chỉ hiển thị và điền sẵn (Phase 6).
+  final int priceVnd, dueVnd;
   final dynamic gifts;
 
   /// Lượt chạy chưa hủy gần nhất trên máy chủ (Phase 5).
   final CourierRun? run;
+
+  /// Bản hoàn thành máy chủ đã nhận (Phase 6).
+  final OrderCompletionInfo? completion;
+}
+
+/// Bản hoàn thành của đơn như máy chủ trả về.
+class OrderCompletionInfo {
+  OrderCompletionInfo.fromJson(Map<String, dynamic> json)
+    : completedAt = DateTime.parse(json['completedAt'] as String),
+      method = json['method'] as String,
+      cashVnd = (json['cashVnd'] as num? ?? 0).toInt(),
+      transferVnd = (json['transferVnd'] as num? ?? 0).toInt(),
+      note = json['note'] as String? ?? '';
+
+  final DateTime completedAt;
+  final String method, note;
+  final int cashVnd, transferVnd;
 }

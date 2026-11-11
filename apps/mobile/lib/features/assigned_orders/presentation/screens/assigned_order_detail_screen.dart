@@ -14,6 +14,7 @@ import '../widgets/info_section.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/run_actions.dart';
+import '../../data/order_status.dart';
 
 class AssignedOrderDetailScreen extends StatefulWidget {
   const AssignedOrderDetailScreen({
@@ -26,8 +27,12 @@ class AssignedOrderDetailScreen extends StatefulWidget {
     this.movable = false,
     this.onMoveUp,
     this.onMoveDown,
+    this.onComplete,
   });
   final CourierOrder order;
+
+  /// Mở Ảnh báo cáo và Thanh toán khi đơn đã tới (Phase 6).
+  final VoidCallback? onComplete;
   final ContactQueue? queue;
 
   /// Chạy đơn (Phase 5): Hủy xuất phát, Xem ảnh, Sửa km theo trạng thái.
@@ -189,11 +194,23 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
               ),
             ),
           ],
-          if (widget.runs != null && (status == 'ON_THE_WAY' || status == 'ARRIVED')) ...[
+          if (widget.onComplete != null && status == 'ARRIVED') ...[
+            const SizedBox(height: 12),
+            _padded(
+              FilledButton.icon(
+                key: const Key('detail-complete'),
+                onPressed: widget.onComplete,
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                icon: const Icon(Icons.task_alt),
+                label: const Text('Ảnh báo cáo và hoàn thành đơn'),
+              ),
+            ),
+          ],
+          if (widget.runs != null && (status == 'ON_THE_WAY' || isArrivedOrDone(status))) ...[
             const SizedBox(height: 12),
             _padded(SectionCard(title: 'Chạy đơn', child: _run(widget.runs!, status))),
           ],
-          if (widget.movable && status != 'ARRIVED') ...[
+          if (widget.movable && !isArrivedOrDone(status)) ...[
             const SizedBox(height: 12),
             _padded(
               SectionCard(

@@ -22,6 +22,7 @@ const COURIER_VIEW = {
   items: true,
   events: { where: { type: { in: [...CONTACT_TYPES] } }, orderBy: [{ recordedAt: 'asc' }, { createdAt: 'asc' }] },
   runs: LIVE_RUN,
+  completion: { include: { photos: true } },
 } satisfies Prisma.OrderInclude;
 
 function day(value: string): Date {

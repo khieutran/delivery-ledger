@@ -13,6 +13,7 @@ import { recordEvents } from './order-events';
 import { LIVE_RUN, toRun } from '../runs/dto/run.dto';
 import { RunsService } from '../runs/runs.service';
 import { lateOf, lateSql } from './late';
+import { dueOf, toCompletion } from '../completions/dto/completion.dto';
 
 /** Đơn đang trong tay nhân viên: thay đổi hay hủy thì phải báo cho người đó. */
 const HELD: readonly string[] = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'];
@@ -27,6 +28,7 @@ const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON, runs: LIVE_RUN } s
 /** Đọc đủ một đơn: hàng hóa, người giữ, lịch sử mới nhất trước. */
 const DETAIL = {
   items: true,
+  completion: { include: { photos: true } },
   assignee: PERSON,
   returnedBy: PERSON,
   runs: LIVE_RUN,
@@ -126,7 +128,12 @@ export class OrdersService {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({ where: { id }, include: DETAIL });
     if (!order) throw orderNotFound();
-    return { ...toOrderDetail(order), ...tracking(order, await this.lateMinutes(), new Date()) };
+    return {
+      ...toOrderDetail(order),
+      ...tracking(order, await this.lateMinutes(), new Date()),
+      dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),
+      completion: order.completion ? toCompletion(order.completion) : null,
+    };
   }
 
   async create(input: OrderInput, createdById: string) {
