@@ -19,6 +19,8 @@ import 'features/auth/presentation/widgets/auth_gate.dart';
 import 'features/completion/data/completion_draft.dart';
 import 'features/completion/data/completion_queue.dart';
 import 'features/completion/presentation/controllers/completion_controller.dart';
+import 'features/shift/data/shift_repository.dart';
+import 'features/shift/presentation/controllers/shift_controller.dart';
 import 'features/push/push_service.dart';
 
 Future<void> main() async {
@@ -51,6 +53,18 @@ Future<void> main() async {
     token: () => session.token,
   );
   runs.completions = completion;
+  final shift = ShiftController(
+    repository: ShiftRepository(api: api, token: () => session.token),
+    pendingCompletions: () => [
+      for (final item in completion.queue.pending)
+        orders.orders.where((order) => order.id == item.orderId).firstOrNull?.code ?? item.orderId,
+    ],
+    openOrders: () {
+      final today = orders.today();
+      return [...today.carryOver, ...today.stops].where((order) => (orders.statusOf?.call(order.id, order.status) ?? order.status) != 'COMPLETED')
+          .length;
+    },
+  );
   orders
     ..reminders = LateReminders(LocalNotificationScheduler())
     ..statusOf = runs.statusOf;
@@ -65,7 +79,7 @@ Future<void> main() async {
     onReload: () {},
   );
   runApp(
-    SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push, runs: runs, completion: completion),
+    SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push, runs: runs, completion: completion, shift: shift),
   );
   await session.start();
   // Còn lượt đang mở từ lần trước (app bị tắt, máy khởi động lại): ghi tiếp quãng đường.
@@ -81,6 +95,7 @@ class SoGiaoHangApp extends StatefulWidget {
     required this.push,
     required this.runs,
     required this.completion,
+    required this.shift,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -88,6 +103,7 @@ class SoGiaoHangApp extends StatefulWidget {
   final PushService push;
   final RunController runs;
   final CompletionController completion;
+  final ShiftController shift;
   @override
   State<SoGiaoHangApp> createState() => _SoGiaoHangAppState();
 }
@@ -160,6 +176,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
         push: widget.push,
         runs: widget.runs,
         completion: widget.completion,
+        shift: widget.shift,
       ),
     ),
   );

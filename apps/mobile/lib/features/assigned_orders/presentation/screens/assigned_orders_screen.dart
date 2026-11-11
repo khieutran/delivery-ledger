@@ -34,6 +34,7 @@ class AssignedOrdersScreen extends StatefulWidget {
     this.launch,
     this.runs,
     this.completion,
+    this.onOpenShift,
   });
 
   final AssignedOrdersController controller;
@@ -49,6 +50,9 @@ class AssignedOrdersScreen extends StatefulWidget {
 
   /// Hoàn thành đơn (Phase 6); null thì thẻ đã tới không có nút Ảnh báo cáo.
   final CompletionController? completion;
+
+  /// Mở Ca làm (Phase 6).
+  final VoidCallback? onOpenShift;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
@@ -360,6 +364,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                         onDragging: (value) => _dragging = value,
                         onScrolling: (value) => _scrolling = value,
                         onComplete: widget.completion == null ? null : _complete,
+                        onOpenShift: widget.onOpenShift,
                       ),
                     ),
             ),

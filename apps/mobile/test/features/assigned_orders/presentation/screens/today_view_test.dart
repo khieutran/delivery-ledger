@@ -64,7 +64,7 @@ void main() {
     }
   }
 
-  Future<void> show(WidgetTester tester, {void Function(CourierOrder order)? onComplete}) async {
+  Future<void> show(WidgetTester tester, {void Function(CourierOrder order)? onComplete, VoidCallback? onOpenShift}) async {
     tester.view.physicalSize = const Size(390, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -84,6 +84,7 @@ void main() {
             onCall: (CourierOrder order) => events.add('call ${order.id}'),
             onShowPending: () => events.add('pending'),
             onComplete: onComplete,
+            onOpenShift: onOpenShift,
             launch: (uri) async {
               opened.add(uri);
               return true;
@@ -371,6 +372,26 @@ void main() {
       api.items = [order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z')];
       await show(tester);
       expect(find.byKey(const Key('primary-report-2')), findsNothing);
+    });
+  });
+
+  group('chốt ca (Phase 6 US3)', () {
+    testWidgets('mọi đơn hôm nay đã hoàn thành thì nút Chốt ca thay chỗ Cả tuyến', (tester) async {
+      api.items = [order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z')];
+      await show(tester, onOpenShift: () => events.add('shift'));
+      expect(find.byKey(const Key('whole-route')), findsNothing);
+      await tester.tap(find.byKey(const Key('shift-open')));
+      expect(events, contains('shift'));
+    });
+
+    testWidgets('còn đơn chưa hoàn thành (kể cả đã tới) thì chưa có nút Chốt ca', (tester) async {
+      api.items = [
+        order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+        order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z'),
+      ];
+      await show(tester, onOpenShift: () => events.add('shift'));
+      expect(find.byKey(const Key('shift-open')), findsNothing);
+      expect(find.byKey(const Key('whole-route')), findsOneWidget);
     });
   });
 }

@@ -30,6 +30,7 @@ class TodayView extends StatefulWidget {
     this.onDragging,
     this.onScrolling,
     this.onComplete,
+    this.onOpenShift,
   });
 
   final AssignedOrdersController controller;
@@ -53,6 +54,9 @@ class TodayView extends StatefulWidget {
 
   /// Mở Ảnh báo cáo, Thanh toán cho đơn đã tới (Phase 6); null thì thẻ đã tới không có nút chính.
   final void Function(CourierOrder order)? onComplete;
+
+  /// Mở Ca làm; nút Chốt ca thay chỗ Cả tuyến khi mọi đơn hôm nay đã hoàn thành (Phase 6).
+  final VoidCallback? onOpenShift;
 
   @override
   State<TodayView> createState() => _TodayViewState();
@@ -127,6 +131,10 @@ class _TodayViewState extends State<TodayView> {
       builder: (context, _) {
         final today = _orders.today();
         final day = _orders.todayDay;
+        final allDone =
+            today.stops.isNotEmpty &&
+            today.carryOver.isEmpty &&
+            today.stops.every((stop) => _statusOf(stop) == 'COMPLETED');
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(2, 8, 0, 8),
           child: Row(
@@ -138,13 +146,22 @@ class _TodayViewState extends State<TodayView> {
                 ),
               ),
               const SizedBox(width: 8),
-              OutlinedButton.icon(
-                key: const Key('whole-route'),
-                onPressed: today.stops.isEmpty ? null : _wholeRoute,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
-                icon: const Icon(Icons.map_outlined, size: 20),
-                label: const Text('Cả tuyến'),
-              ),
+              if (widget.onOpenShift != null && allDone)
+                FilledButton.icon(
+                  key: const Key('shift-open'),
+                  onPressed: widget.onOpenShift,
+                  style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
+                  icon: const Icon(Icons.point_of_sale, size: 20),
+                  label: const Text('Chốt ca'),
+                )
+              else
+                OutlinedButton.icon(
+                  key: const Key('whole-route'),
+                  onPressed: today.stops.isEmpty ? null : _wholeRoute,
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
+                  icon: const Icon(Icons.map_outlined, size: 20),
+                  label: const Text('Cả tuyến'),
+                ),
             ],
           ),
         );

@@ -315,6 +315,22 @@ const MATRIX: Case[] = [
     path: '/completion-photos/6c0ffee0-0000-4000-8000-000000000003',
     expected: { anonymous: 401, courier: 404, admin: 404 },
   },
+  {
+    method: 'GET',
+    path: '/me/shift',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/me/shifts',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/shifts',
+    body: { id: '6c0ffee0-0000-4000-8000-000000000004' },
+    expected: { anonymous: 401, courier: 409, admin: 403 },
+  },
 ];
 
 describe('permission matrix', () => {
