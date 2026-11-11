@@ -87,9 +87,9 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 
 ### Đo trước khi sửa
 
-- [ ] T021 [US2] Viết `apps/mobile/integration_test/scroll_perf_test.dart`: đọc `API_BASE_URL`, `PERF_PHONE`, `PERF_PASSWORD` từ `--dart-define`; khởi động app thật (`app.main()`), đăng nhập qua khung nhập, chờ tab Đang giao có thẻ; trong `binding.watchPerformance` vuốt tab Đang giao 10 giây (`tester.fling` lên rồi xuống lặp lại), báo cáo `tab-dang-giao`; chuyển tab Chờ liên hệ làm tương tự `tab-cho-lien-he`; thêm `apps/mobile/test_driver/integration_test.dart` (`integrationDriver` ghi kết quả ra `build/perf/`)
-- [ ] T022 [US2] Thêm lệnh `perf` vào `Makefile` (bắt buộc `HOST`, `PHONE`, `PASSWORD_FILE`; đọc mật khẩu từ file vào biến, không in): `flutter drive --profile --driver=test_driver/integration_test.dart --target=integration_test/scroll_perf_test.dart --dart-define=…`, in tóm tắt số khung trễ, khung dựng/vẽ chậm nhất, 90/99%
-- [ ] T023 [US2] Đo trước khi sửa trên điện thoại chủ dự án (cần anh nối `adb`): `scripts/seed-perf-orders.sh`, `make perf …`; ghi số liệu từng tab vào `specs/010-ui-polish/verification.md`. Nếu chưa nối được máy thật, đo tạm trên máy ảo, ghi rõ "máy ảo, chỉ để so sánh" và đo lại máy thật ở T035
+- [X] T021 [US2] Viết `apps/mobile/integration_test/scroll_perf_test.dart`: đọc `API_BASE_URL`, `PERF_PHONE`, `PERF_PASSWORD` từ `--dart-define`; khởi động app thật (`app.main()`), đăng nhập qua khung nhập, chờ tab Đang giao có thẻ; trong `binding.watchPerformance` vuốt tab Đang giao 10 giây (`tester.fling` lên rồi xuống lặp lại), báo cáo `tab-dang-giao`; chuyển tab Chờ liên hệ làm tương tự `tab-cho-lien-he`; thêm `apps/mobile/test_driver/integration_test.dart` (`integrationDriver` ghi kết quả ra `build/perf/`)
+- [X] T022 [US2] Thêm lệnh `perf` vào `Makefile` (bắt buộc `HOST`, `PHONE`, `PASSWORD_FILE`; đọc mật khẩu từ file vào biến, không in): `flutter drive --profile --driver=test_driver/integration_test.dart --target=integration_test/scroll_perf_test.dart --dart-define=…`, in tóm tắt số khung trễ, khung dựng/vẽ chậm nhất, 90/99%
+- [X] T023 [US2] Đo trước khi sửa trên điện thoại chủ dự án (cần anh nối `adb`): `scripts/seed-perf-orders.sh`, `make perf …`; ghi số liệu từng tab vào `specs/010-ui-polish/verification.md`. Nếu chưa nối được máy thật, đo tạm trên máy ảo, ghi rõ "máy ảo, chỉ để so sánh" và đo lại máy thật ở T035
 
 ### Tests for User Story 2 (write first, must fail) ⚠️
 

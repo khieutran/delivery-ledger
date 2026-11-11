@@ -3,7 +3,7 @@ TEST_ENV_FILE = $(if $(wildcard backend/.env),backend/.env,backend/.env.example)
 TEST_COMPOSE = docker compose --env-file $(TEST_ENV_FILE) -f backend/docker-compose.yml
 FLUTTER = $(HOME)/flutter-3.38.10/bin/flutter
 
-.PHONY: up down seed reset-admin-password test-backend check apk apk-profile
+.PHONY: up down seed reset-admin-password test-backend check apk apk-profile perf
 
 up:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
@@ -71,3 +71,14 @@ _apk:
 	@cd apps/mobile && $(FLUTTER) build apk --$(MODE) --dart-define=API_BASE_URL=http://$(HOST):3000
 	@cp apps/mobile/build/app/outputs/flutter-apk/app-$(MODE).apk "$(HOME)/Downloads/$(OUT)"
 	@ls -lh "$(HOME)/Downloads/$(OUT)" | awk '{print "Đã chép " $$9 " (" $$5 ")"}'
+
+# Đo độ mượt khi vuốt trên máy đang nối adb (bản đo, không nằm trong check). Mật khẩu đọc từ file, không in ra.
+# Dùng: make perf HOST=<IP máy chạy backend> PHONE=<số nhân viên thử> PASSWORD_FILE=<file> [DEVICE=<adb id>]
+perf:
+	@test -n "$(HOST)" && test -n "$(PHONE)" && test -n "$(PASSWORD_FILE)" || { echo 'Usage: make perf HOST=<ip> PHONE=<số> PASSWORD_FILE=<file> [DEVICE=<id>]' >&2; exit 1; }
+	@cd apps/mobile && mkdir -p build && $(FLUTTER) drive --profile --no-dds $(if $(DEVICE),-d $(DEVICE),) \
+	  --driver=test_driver/integration_test.dart --target=integration_test/scroll_perf_test.dart \
+	  --dart-define=API_BASE_URL=http://$(HOST):3000 --dart-define=PERF_PHONE=$(PHONE) \
+	  --dart-define=PERF_PASSWORD="$$(cat "$(PASSWORD_FILE)")" > build/perf.log 2>&1 \
+	  || { tail -20 build/perf.log; exit 1; }
+	@node scripts/perf-summary.mjs apps/mobile/build/integration_response_data.json

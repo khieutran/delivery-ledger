@@ -36,3 +36,14 @@ Test: core 128 → thêm 12 (đạt hết), app thêm 4 (đạt hết); test cũ
 | Build bản thật với `MainActivity` mới | Đạt |
 | Máy ảo Pixel_6 (chỉ có chế độ 60 Hz) | App mở, đăng nhập, vuốt, kéo bình thường; không lỗi (`supportedModes` chỉ có một chế độ nên giữ nguyên) |
 | Máy thật 90/120 Hz | Chờ chủ dự án nối điện thoại (T042) |
+
+## US2 - Đo vuốt trước khi sửa (2026-11-11)
+
+Máy ảo Pixel_6 (`-gpu host`), bản đo (`make perf`), tài khoản thử giả 0900000021: 20 đơn hôm nay (5 thẻ chớp), 20 đơn chờ liên hệ; vuốt 10 giây mỗi tab. **Số liệu máy ảo chỉ để so trước/sau, không dùng để kết luận độ mượt** (phần vẽ phụ thuộc card đồ họa giả lập); số đo máy thật bổ sung khi chủ dự án nối điện thoại.
+
+| Tab | Khung | Trễ dựng / vẽ | Dựng TB / 90% / 99% / tệ nhất (ms) | Vẽ TB / 90% / 99% / tệ nhất (ms) |
+|---|---|---|---|---|
+| Đang giao | 392 | 28 / 116 | 6,7 / 14,6 / 22,5 / 95,5 | 12,4 / 22,9 / 30,7 / 48,2 |
+| Chờ liên hệ | 563 | 7 / 275 | 2,0 / 2,5 / 16,1 / 24,1 | 16,2 / 24,1 / 30,3 / 38,3 |
+
+Nhận xét: tab Đang giao tốn thời gian dựng gấp 3 lần tab Chờ liên hệ, khớp với chẩn đoán thẻ chớp dựng lại cả thẻ mỗi khung (research R3).
