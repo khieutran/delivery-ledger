@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/route_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -42,6 +43,7 @@ class FakeApi implements ApiClient {
   void Function()? onUnauthorized;
   List<Map<String, dynamic>> items = [];
   Map<String, List<String>> routeOrder = {};
+  Map<String, String> routeStatus = {};
   Map<String, Map<String, dynamic>> extra = {};
   final requests = <String>[];
   final confirmed = <List<String>>[];
@@ -66,9 +68,9 @@ class FakeApi implements ApiClient {
         'company': {'name': 'Công ty Mẫu', 'address': '1 Nguyễn Huệ'},
         'nearMinutes': 60,
         'lateMinutes': 30,
-        'status': 'CONFIRMED',
-        'confirmedAt': '2026-11-10T12:00:00.000Z',
-        'reasons': <String>[],
+        'status': routeStatus[day] ?? 'CONFIRMED',
+        'confirmedAt': (routeStatus[day] ?? 'CONFIRMED') == 'UNCONFIRMED' ? null : '2026-11-10T12:00:00.000Z',
+        'reasons': routeStatus[day] == 'NEEDS_RECONFIRM' ? ['Có 1 đơn mới'] : <String>[],
         'stops': [for (final id in ids) byId[id]],
       };
     }
@@ -182,5 +184,45 @@ void main() {
     await controller.refresh();
     final counts = controller.contactCounts();
     expect((counts.waiting, counts.contacted, counts.notReached), (2, 2, 1));
+  });
+
+  test('tuyến các ngày tới: gom đơn đã liên hệ sau hôm nay theo ngày, gần trước, kèm trạng thái chốt', () async {
+    api.items = [
+      order('1', '2026-11-13'),
+      order('2', '2026-11-12'),
+      order('3', '2026-11-12'),
+      order('4', '2026-11-12', status: 'ASSIGNED'),
+      order('5', '2026-11-11'),
+    ];
+    api.routeStatus['2026-11-12'] = 'UNCONFIRMED';
+    await controller.refresh();
+    final days = controller.upcoming();
+    expect([for (final day in days) (day.day, day.orderCount)], [(DateTime(2026, 11, 12), 2), (DateTime(2026, 11, 13), 1)]);
+    expect(days.first.route!.status, RouteStatus.unconfirmed);
+    expect(days.last.route!.status, RouteStatus.confirmed);
+  });
+
+  test('mất mạng vẫn có trạng thái chốt từ bản lưu; nhận thêm đơn thì sau lần tải là Cần chốt lại', () async {
+    api.items = [order('2', '2026-11-12')];
+    await controller.refresh();
+    api.offline = true;
+    await controller.refresh();
+    expect(controller.upcoming().single.route!.status, RouteStatus.confirmed);
+
+    api.offline = false;
+    api.items = [order('2', '2026-11-12'), order('3', '2026-11-12')];
+    api.routeStatus['2026-11-12'] = 'NEEDS_RECONFIRM';
+    await controller.refresh();
+    final tomorrow = controller.upcoming().single;
+    expect(tomorrow.orderCount, 2);
+    expect(tomorrow.route!.status, RouteStatus.needsReconfirm);
+    expect(tomorrow.route!.reasons, ['Có 1 đơn mới']);
+  });
+
+  test('đơn vừa bấm Đã liên hệ trên máy được tính ngay vào ngày đó', () async {
+    api.items = [order('2', '2026-11-12'), order('4', '2026-11-12', status: 'ASSIGNED')];
+    await controller.refresh();
+    controller.markAgreed(controller.orders.firstWhere((item) => item.id == '4'));
+    expect(controller.upcoming().single.orderCount, 2);
   });
 }

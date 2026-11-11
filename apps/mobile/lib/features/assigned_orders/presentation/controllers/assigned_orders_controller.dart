@@ -15,6 +15,16 @@ class TodayList {
   final List<CourierOrder> carryOver;
 }
 
+/// Tuyến một ngày sau hôm nay ở tab Chờ liên hệ: số đơn đã liên hệ và trạng thái chốt.
+class UpcomingDay {
+  const UpcomingDay(this.day, this.orderCount, this.route);
+  final DateTime day;
+  final int orderCount;
+
+  /// Null khi chưa tải được tuyến ngày đó (mất mạng, chưa có bản lưu).
+  final CourierRoute? route;
+}
+
 /// Ba số trên đầu tab Đang giao.
 typedef DeliveryCounts = ({int waiting, int done, int late});
 
@@ -172,6 +182,37 @@ class AssignedOrdersController extends ChangeNotifier {
       final day = a.ceremonyDate.compareTo(b.ceremonyDate);
       return day != 0 ? day : time(a).compareTo(time(b));
     });
+  }
+
+  /// Các ngày sau hôm nay có đơn đã liên hệ, gần trước (research R7).
+  List<UpcomingDay> upcoming() {
+    final today = todayDay;
+    final counts = <String, (DateTime, int)>{};
+    for (final order in orders) {
+      if (!order.ceremonyDate.isAfter(today) || contactStatusOf(order) != 'CONTACTED') continue;
+      final key = _dayKey(order.ceremonyDate);
+      final (day, count) = counts[key] ?? (order.ceremonyDate, 0);
+      counts[key] = (day, count + 1);
+    }
+    final days = counts.entries.map((entry) => UpcomingDay(entry.value.$1, entry.value.$2, _routes[entry.key])).toList()
+      ..sort((a, b) => a.day.compareTo(b.day));
+    return days;
+  }
+
+  /// Chốt tuyến một ngày tới theo thứ tự máy chủ đang giữ (thứ tự trong màn Xem tuyến tự chốt ở đó).
+  Future<ConfirmOutcome> confirmDay(DateTime day) async {
+    final key = _dayKey(day);
+    final ids = [for (final stop in _routes[key]?.stops ?? const <CourierOrder>[]) stop.id];
+    final result = await routes.confirm(day, ids);
+    if (result.route != null) _routes[key] = result.route!;
+    notifyListeners();
+    return result.outcome;
+  }
+
+  /// Màn Xem tuyến vừa chốt hoặc tải lại tuyến một ngày: cập nhật ô Tuyến ngày mai.
+  void routeChanged(DateTime day, CourierRoute route) {
+    _routes[_dayKey(day)] = route;
+    notifyListeners();
   }
 
   ContactCounts contactCounts() {

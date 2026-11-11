@@ -11,7 +11,9 @@ import '../widgets/route_maps.dart';
 import '../widgets/assigned_order_card.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
+import '../widgets/upcoming_routes.dart';
 import 'assigned_order_detail_screen.dart';
+import 'route_view.dart';
 import 'today_view.dart';
 
 /// Hai tab: Đang giao (tuyến hôm nay, mở mặc định) và Chờ liên hệ (đơn còn phải gọi khách).
@@ -96,7 +98,10 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     super.dispose();
   }
 
-  Future<void> _open(CourierOrder order) async {
+  /// Chi tiết đơn. Từ màn Xem tuyến thì [onMoveUp], [onMoveDown] do màn đó truyền; từ tab Đang giao thì
+  /// tính theo tuyến hôm nay.
+  Future<void> _open(CourierOrder order, {VoidCallback? onMoveUp, VoidCallback? onMoveDown}) async {
+    final fromPlan = onMoveUp != null || onMoveDown != null;
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -113,11 +118,38 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               queue: _state.queue,
               controller: _state,
               runs: widget.runs,
-              movable: index >= 0,
-              onMoveUp: index > 0 ? () => _state.moveToday(order.id, -1) : null,
-              onMoveDown: index >= 0 && index < open.length - 1 ? () => _state.moveToday(order.id, 1) : null,
+              movable: fromPlan || index >= 0,
+              onMoveUp: fromPlan ? onMoveUp : (index > 0 ? () => _state.moveToday(order.id, -1) : null),
+              onMoveDown: fromPlan
+                  ? onMoveDown
+                  : (index >= 0 && index < open.length - 1 ? () => _state.moveToday(order.id, 1) : null),
             );
           },
+        ),
+      ),
+    );
+    if (mounted) _state.refresh();
+  }
+
+  /// Màn Xem tuyến của một ngày tới: sắp xếp, xem cảnh báo, chốt tuyến.
+  Future<void> _openRoute(DateTime day) async {
+    final label = '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}';
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('Tuyến ngày $label')),
+          body: RouteView(
+            repository: _state.routes,
+            day: day,
+            queue: _state.queue,
+            launch: widget.launch,
+            extraStops: _state.unsyncedStopsFor(day),
+            onCall: _call,
+            onOpen: _open,
+            onChanged: (route) => _state.routeChanged(day, route),
+            onReject: (order, reason) => rejectOrder(context, controller: _state, order: order, initialReason: reason),
+          ),
         ),
       ),
     );
@@ -271,6 +303,12 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
+          UpcomingRoutes(
+            today: _state.todayDay,
+            days: _state.upcoming(),
+            onOpen: _openRoute,
+            onConfirm: _state.confirmDay,
+          ),
           if (shown.isEmpty)
             SizedBox(
               height: MediaQuery.sizeOf(context).height * .4,

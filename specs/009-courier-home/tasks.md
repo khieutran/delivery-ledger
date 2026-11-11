@@ -63,12 +63,12 @@
 **Goal**: Ô Tuyến ngày mai, dòng các ngày sau, màn Xem tuyến có cảnh báo và Chốt tuyến.
 **Independent Test**: spec US4.
 
-- [ ] T026 [P] [US4] Test controller `upcoming`: gom đơn Đã liên hệ có ngày hẹn sau hôm nay theo ngày, gần trước; tải tuyến từng ngày và dùng bản lưu khi mất mạng; Đã liên hệ thêm một đơn ngày mai thì ngày mai thành Cần chốt lại sau lần tải, trong `apps/mobile/test/features/assigned_orders/presentation/controllers/assigned_orders_controller_test.dart`
-- [ ] T027 [US4] Viết `upcoming` trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart`
-- [ ] T028 [P] [US4] Test `UpcomingRoutes`: ô `upcoming-tomorrow` ghi ngày, số đơn, Chưa chốt hoặc ✓ Đã chốt HH:mm hoặc Cần chốt lại kèm lý do; `route-confirm` chỉ khi chưa chốt hoặc cần chốt lại, mất mạng thì báo cần mạng; `route-open-<day>` mở Xem tuyến; dòng `upcoming-<day>` cho ngày sau; không có đơn ngày mai thì không có ô, trong `apps/mobile/test/features/assigned_orders/presentation/widgets/upcoming_routes_test.dart`
-- [ ] T029 [US4] Viết `UpcomingRoutes` và đặt đầu tab Chờ liên hệ, trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/upcoming_routes.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`
-- [ ] T030 [P] [US4] Sửa test Xem tuyến: thẻ `DeliveryCard` không nút chính; dòng chặng chỉ khi có cảnh báo Sát giờ, Sai thứ tự giờ, nút từ chối gợi ý lý do vẫn chạy; không còn nút Lên, Xuống, tay kéo; giữ lâu kéo đổi thứ tự và tuyến thành Cần chốt lại "Bạn vừa đổi thứ tự"; `route-confirm` ở cuối, trong `apps/mobile/test/features/assigned_orders/presentation/screens/route_view_test.dart`
-- [ ] T031 [US4] Đổi `RouteView` thành màn Xem tuyến theo research R9 trong `apps/mobile/lib/features/assigned_orders/presentation/screens/route_view.dart`
+- [X] T026 [P] [US4] Test controller `upcoming`: gom đơn Đã liên hệ có ngày hẹn sau hôm nay theo ngày, gần trước; tải tuyến từng ngày và dùng bản lưu khi mất mạng; Đã liên hệ thêm một đơn ngày mai thì ngày mai thành Cần chốt lại sau lần tải, trong `apps/mobile/test/features/assigned_orders/presentation/controllers/assigned_orders_controller_test.dart`
+- [X] T027 [US4] Viết `upcoming` trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart`
+- [X] T028 [P] [US4] Test `UpcomingRoutes`: ô `upcoming-tomorrow` ghi ngày, số đơn, Chưa chốt hoặc ✓ Đã chốt HH:mm hoặc Cần chốt lại kèm lý do; `route-confirm` chỉ khi chưa chốt hoặc cần chốt lại, mất mạng thì báo cần mạng; `route-open-<day>` mở Xem tuyến; dòng `upcoming-<day>` cho ngày sau; không có đơn ngày mai thì không có ô, trong `apps/mobile/test/features/assigned_orders/presentation/widgets/upcoming_routes_test.dart`
+- [X] T029 [US4] Viết `UpcomingRoutes` và đặt đầu tab Chờ liên hệ, trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/upcoming_routes.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`
+- [X] T030 [P] [US4] Sửa test Xem tuyến: thẻ `DeliveryCard` không nút chính; dòng chặng chỉ khi có cảnh báo Sát giờ, Sai thứ tự giờ, nút từ chối gợi ý lý do vẫn chạy; không còn nút Lên, Xuống, tay kéo; giữ lâu kéo đổi thứ tự và tuyến thành Cần chốt lại "Bạn vừa đổi thứ tự"; `route-confirm` ở cuối, trong `apps/mobile/test/features/assigned_orders/presentation/screens/route_view_test.dart`
+- [X] T031 [US4] Đổi `RouteView` thành màn Xem tuyến theo research R9 trong `apps/mobile/lib/features/assigned_orders/presentation/screens/route_view.dart`
 
 ## Phase 7: User Story 5 - Kéo xuống để làm mới, tự tải lại (P3)
 

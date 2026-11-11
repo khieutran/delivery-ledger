@@ -29,6 +29,7 @@ class ListApi implements ApiClient {
   final rejected = <String, Object?>{};
   /// Thứ tự đơn được đồng ý trên máy chủ.
   final agreed = <String>[];
+  List<String>? confirmed;
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     if (method == 'POST' && path.endsWith('/contacts')) {
@@ -39,6 +40,10 @@ class ListApi implements ApiClient {
         agreed.add(id);
       }
       return {'id': id};
+    }
+    if (method == 'POST' && path == '/me/route/confirm') {
+      confirmed = List<String>.from((body! as Map)['orderIds'] as List);
+      path = '/me/route?day=${(body as Map)['day']}';
     }
     if (method == 'POST' && path.endsWith('/reject')) {
       if (rejectOffline) throw const ConnectionException();
@@ -57,8 +62,8 @@ class ListApi implements ApiClient {
         'company': {'name': 'Công ty Mẫu', 'address': '1 Nguyễn Huệ'},
         'nearMinutes': 60,
         'lateMinutes': 45,
-        'status': 'UNCONFIRMED',
-        'confirmedAt': null,
+        'status': confirmed == null ? 'UNCONFIRMED' : 'CONFIRMED',
+        'confirmedAt': confirmed == null ? null : '2026-11-11T13:05:00.000Z',
         'reasons': <String>[],
         'stops': stops,
       };
@@ -366,5 +371,25 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
     expect(stat('stat-late', '1'), findsOneWidget);
     expect(api.loads, loads);
+  });
+
+  testWidgets('tab Chờ liên hệ có ô Tuyến ngày mai: chốt tuyến, mở Xem tuyến', (tester) async {
+    api.agreed.addAll(['8', '9']);
+    api.items = [
+      order('8', '2026-11-12', status: 'CONTACTED'),
+      order('9', '2026-11-12', status: 'CONTACTED'),
+      order('1', '2026-11-12'),
+    ];
+    await show(tester, size: const Size(390, 1600));
+    expect(find.descendant(of: find.byKey(const Key('upcoming-tomorrow')), matching: find.text('2 đơn đã liên hệ · Chưa chốt')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const Key('route-confirm')));
+    await tester.pumpAndSettle();
+    expect(api.confirmed, ['8', '9']);
+    expect(find.textContaining('✓ Đã chốt'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('route-open-2026-11-12')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tuyến ngày 12/11'), findsOneWidget);
+    expect(find.byKey(const Key('delivery-card-8')), findsOneWidget);
   });
 }

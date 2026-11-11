@@ -12,13 +12,16 @@ const _warningLabels = {
 /// Dòng chặng trong thẻ của mục Đơn lên tuyến: đi từ đâu, cách bao lâu, cảnh báo.
 /// Nằm trên nền thẻ đậm nên chữ trắng, cảnh báo là nhãn nền trắng chữ đỏ.
 class RouteLegRow extends StatelessWidget {
-  const RouteLegRow({super.key, required this.leg, required this.companyName, this.onReject});
+  const RouteLegRow({super.key, required this.leg, required this.companyName, this.onReject, this.onLight = false});
 
   final RouteLeg leg;
   final String companyName;
 
   /// Có khi chặng Sát giờ: trả đơn này về quản lý với lý do gợi ý.
   final VoidCallback? onReject;
+
+  /// Nằm trên nền sáng (màn Xem tuyến) thì chữ màu mực.
+  final bool onLight;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,10 @@ class RouteLegRow extends StatelessWidget {
       key: Key('route-leg-${leg.to.id}'),
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: onLight ? AppPalette.noticeSurface : Colors.white.withValues(alpha: .16),
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
@@ -37,12 +43,12 @@ class RouteLegRow extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.subdirectory_arrow_right, size: 18, color: Colors.white),
+              Icon(Icons.subdirectory_arrow_right, size: 18, color: onLight ? AppPalette.ink : Colors.white),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   legLabel(leg, companyName: companyName),
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: TextStyle(color: onLight ? AppPalette.ink : Colors.white, fontSize: 15),
                 ),
               ),
             ],

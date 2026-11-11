@@ -1,19 +1,17 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/app/app_theme.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/route_repository.dart';
-import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
-import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
-import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/route_view.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import '../../../../support/run_fakes.dart';
 
 Map<String, dynamic> stop(String id, String time, {String address = ''}) => {
   'id': id,
@@ -67,6 +65,8 @@ void main() {
   late RouteApi api;
   late List<Uri> opened;
   late List<(String, String)> rejected;
+  (VoidCallback?, VoidCallback?)? moves;
+  late List<CourierRoute> changed;
 
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('route_view_test');
@@ -75,6 +75,8 @@ void main() {
     api = RouteApi();
     opened = [];
     rejected = [];
+    moves = null;
+    changed = [];
   });
   tearDown(() async {
     await Hive.close();
@@ -85,7 +87,6 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(400, 1800),
     double textScale = 1,
-    RunController? runs,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -99,8 +100,9 @@ void main() {
             body: RouteView(
               repository: RouteRepository(api: api, box: box, token: () => 't'),
               day: DateTime(2026, 11, 12),
-              runs: runs,
-              onOpen: (_) async {},
+              onOpen: (order, {onMoveUp, onMoveDown}) async {
+                moves = (onMoveUp, onMoveDown);
+              },
               onReject: (CourierOrder order, String reason) async {
                 rejected.add((order.code, reason));
                 return false;
@@ -109,6 +111,7 @@ void main() {
                 opened.add(uri);
                 return true;
               },
+              onChanged: changed.add,
             ),
           ),
         ),
@@ -117,6 +120,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Giữ lâu thẻ rồi kéo dọc [dy] điểm.
+  Future<void> drag(WidgetTester tester, String id, double dy) async {
+    final gesture = await tester.startGesture(tester.getCenter(find.text('Khách $id')));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    for (var step = 0; step < 10; step++) {
+      await gesture.moveBy(Offset(0, dy / 10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }
+
+  double height(WidgetTester tester, String id) => tester.getSize(find.byKey(Key('delivery-card-$id'))).height + 12;
+
   List<String> order(WidgetTester tester) =>
       tester.widgetList<Text>(find.textContaining(RegExp(r'^Khách \d'))).map((text) => text.data!).toList();
 
@@ -124,16 +141,19 @@ void main() {
     await show(tester);
     expect(order(tester), ['Khách 000001', 'Khách 000002', 'Khách 000003']);
     expect(find.text('Chưa chốt'), findsOneWidget);
-    expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
-    expect(find.text('Từ DH000001 · cách 90 phút'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+    // Không còn dòng "Từ …" khi không có cảnh báo; không có Xuất phát, Lên, Xuống, tay kéo.
+    expect(find.textContaining('Từ '), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('delivery-card-000001')), matching: find.text('1')), findsOneWidget);
+    expect(find.byKey(const Key('run-start-000001')), findsNothing);
+    expect(find.byIcon(Icons.drag_indicator), findsNothing);
+    expect(find.byIcon(Icons.keyboard_arrow_up), findsNothing);
     expect(find.byKey(const Key('route-no-company')), findsNothing);
   });
 
   testWidgets('Chỉ đường: chặng đầu từ công ty, chặng sau từ đơn trước', (tester) async {
     await show(tester);
-    await tester.tap(find.byKey(const Key('route-directions-000001')));
-    await tester.tap(find.byKey(const Key('route-directions-000002')));
+    await tester.tap(find.byKey(const Key('run-maps-000001')));
+    await tester.tap(find.byKey(const Key('run-maps-000002')));
     expect(opened[0].queryParameters['origin'], '1 Nguyễn Huệ, Quận 1');
     expect(opened[0].queryParameters['destination'], '000001 Lê Lợi, Quận 3, TP. Hồ Chí Minh');
     expect(opened[1].queryParameters['origin'], '000001 Lê Lợi, Quận 3, TP. Hồ Chí Minh');
@@ -159,40 +179,37 @@ void main() {
     expect(opened.single.queryParameters['origin'], '000018 Lê Lợi, Quận 3, TP. Hồ Chí Minh');
   });
 
-  testWidgets('bấm Xuống đổi thứ tự, cập nhật chặng, rồi Chốt tuyến gửi đúng thứ tự', (tester) async {
+  testWidgets('giữ lâu kéo đổi thứ tự, hiện cảnh báo Sai thứ tự giờ, rồi Chốt tuyến gửi đúng thứ tự', (tester) async {
     await show(tester);
-    await tester.tap(find.byKey(const Key('route-down-000001')));
-    await tester.pumpAndSettle();
+    await drag(tester, '000001', height(tester, '000002') + 10);
     expect(order(tester), ['Khách 000002', 'Khách 000001', 'Khách 000003']);
-    expect(find.text('Chưa chốt'), findsOneWidget);
     expect(find.text('• Bạn vừa đổi thứ tự'), findsOneWidget);
     expect(find.byKey(const Key('route-warning-000001')), findsOneWidget);
     expect(find.text('Sai thứ tự giờ'), findsOneWidget);
-    expect(find.text('Từ DH000002 · sớm hơn 90 phút'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('route-up-000003')));
-    await tester.pumpAndSettle();
-    expect(order(tester), ['Khách 000002', 'Khách 000003', 'Khách 000001']);
 
     await tester.tap(find.byKey(const Key('route-confirm')));
     await tester.pumpAndSettle();
-    expect((api.confirmed! as Map)['orderIds'], ['000002', '000003', '000001']);
+    expect((api.confirmed! as Map)['orderIds'], ['000002', '000001', '000003']);
     expect(find.text('Đã chốt lúc 10:15'), findsOneWidget);
     expect(find.text('Đã chốt tuyến.'), findsOneWidget);
+    expect(changed.last.status, RouteStatus.confirmed);
   });
 
-  testWidgets('kéo đổi thứ tự', (tester) async {
+  testWidgets('mở chi tiết có Đưa lên trước, Đưa xuống sau; trình đọc màn hình có thao tác thay kéo', (tester) async {
+    final semantics = tester.ensureSemantics();
     await show(tester);
-    final handle = find.byIcon(Icons.drag_indicator).first;
-    final gesture = await tester.startGesture(tester.getCenter(handle));
-    await tester.pump(const Duration(milliseconds: 100));
-    for (var step = 0; step < 10; step++) {
-      await gesture.moveBy(const Offset(0, 50));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await gesture.up();
+    await tester.tap(find.text('Khách 000002'));
     await tester.pumpAndSettle();
-    expect(order(tester).first, 'Khách 000002');
+    expect(moves!.$1, isNotNull);
+    moves!.$2!();
+    await tester.pumpAndSettle();
+    expect(order(tester), ['Khách 000001', 'Khách 000003', 'Khách 000002']);
+    await tester.tap(find.text('Khách 000001'));
+    expect(moves!.$1, isNull, reason: 'đơn đầu không đưa lên được');
+    final data = tester.getSemantics(find.byKey(const Key('delivery-card-000003'))).getSemanticsData();
+    final labels = [for (final id in data.customSemanticsActionIds ?? <int>[]) CustomSemanticsAction.getAction(id)!.label];
+    expect(labels, containsAll(['Đưa lên trước', 'Đưa xuống sau']));
+    semantics.dispose();
   });
 
   testWidgets('Cần chốt lại ghi lý do', (tester) async {
@@ -208,8 +225,7 @@ void main() {
     api.status = 'CONFIRMED';
     await show(tester);
     expect(tester.widget<FilledButton>(find.byKey(const Key('route-confirm'))).onPressed, isNull);
-    await tester.tap(find.byKey(const Key('route-down-000001')));
-    await tester.pumpAndSettle();
+    await drag(tester, '000001', height(tester, '000002') + 10);
     expect(find.text('Cần chốt lại'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byKey(const Key('route-confirm'))).onPressed, isNotNull);
   });
@@ -227,15 +243,14 @@ void main() {
     api.companyAddress = '';
     await show(tester);
     expect(find.byKey(const Key('route-no-company')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('route-directions-000001')));
+    await tester.tap(find.byKey(const Key('run-maps-000001')));
     expect(opened.single.queryParameters.containsKey('origin'), isFalse);
   });
 
   testWidgets('mất mạng khi chốt thì báo cần mạng', (tester) async {
     await show(tester);
     api.offline = true;
-    await tester.tap(find.byKey(const Key('route-down-000001')));
-    await tester.pumpAndSettle();
+    await drag(tester, '000001', height(tester, '000002') + 10);
     await tester.tap(find.byKey(const Key('route-confirm')));
     await tester.pumpAndSettle();
     expect(find.text('Cần có mạng để chốt tuyến. Thử lại khi có mạng.'), findsOneWidget);
@@ -260,19 +275,5 @@ void main() {
     api.stops = [stop('000001', '09:00'), stop('000002', '09:40')];
     await show(tester, size: const Size(320, 640), textScale: 1.5);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('có chạy đơn thì thẻ tuyến có Xuất phát, nổi bật ở đơn đầu', (tester) async {
-    final runQueue = RunQueue(api: RecordingApi(), box: box, token: () => 't');
-    final runs = RunController(
-      repository: RunRepository(box),
-      queue: runQueue,
-      tracker: FakeTracker(),
-      camera: FakeCamera(),
-    );
-    await show(tester, runs: runs);
-    expect(tester.widget(find.byKey(const Key('run-start-000001'))), isA<FilledButton>());
-    expect(tester.widget(find.byKey(const Key('run-start-000002'))), isA<OutlinedButton>());
-    runQueue.dispose();
   });
 }
