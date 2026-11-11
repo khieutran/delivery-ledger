@@ -37,7 +37,7 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
   const districts = list(query.district);
   if (!districts.every(isDistrict)) throw invalidInput('Quận/huyện không hợp lệ');
   const status = query.status;
-  if (status !== undefined && !['NEW', 'ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED', 'CANCELLED'].includes(status as string)) {
+  if (status !== undefined && !['NEW', 'ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED', 'COMPLETED', 'CANCELLED'].includes(status as string)) {
     throw invalidInput('Trạng thái không hợp lệ');
   }
   const returned = query.returned;

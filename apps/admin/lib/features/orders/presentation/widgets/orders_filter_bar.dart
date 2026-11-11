@@ -33,7 +33,7 @@ class OrdersFilterBar extends StatefulWidget {
 }
 
 /// Trạng thái chọn ở ô Chạy đơn; `LATE` là bộ lọc Trễ của máy chủ.
-const _runStatuses = {'ON_THE_WAY', 'ARRIVED', 'LATE'};
+const _runStatuses = {'ON_THE_WAY', 'ARRIVED', 'COMPLETED', 'LATE'};
 
 class _OrdersFilterBarState extends State<OrdersFilterBar> {
   late final _search = TextEditingController(text: widget.controller.filter.query);
@@ -201,6 +201,7 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
               DropdownMenuItem(value: 'ALL', child: Text('Chạy đơn')),
               DropdownMenuItem(value: 'ON_THE_WAY', child: Text('Đang tới')),
               DropdownMenuItem(value: 'ARRIVED', child: Text('Đã tới')),
+              DropdownMenuItem(value: 'COMPLETED', child: Text('Hoàn thành')),
               DropdownMenuItem(value: 'LATE', child: Text('Sắp trễ, trễ')),
             ],
             onChanged: (value) {

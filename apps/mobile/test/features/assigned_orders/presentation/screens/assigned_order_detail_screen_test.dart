@@ -237,7 +237,7 @@ void main() {
         await runs.confirmArrive(draft!);
       });
       await show(tester);
-      expect(find.text('Đã giao'), findsOneWidget);
+      expect(find.text('Đã tới'), findsOneWidget); // Phase 6: Đã tới chưa phải đã giao xong
       expect(find.byKey(const Key('run-photo-b')), findsOneWidget);
       expect(find.byKey(const Key('run-edit-km-b')), findsOneWidget);
       expect(find.byKey(const Key('move-up')), findsNothing);

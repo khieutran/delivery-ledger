@@ -287,6 +287,12 @@ const MATRIX: Case[] = [
     path: '/routes?courierId=:id&day=2026-11-21',
     expected: { anonymous: 401, courier: 403, admin: 200 },
   },
+  // Phase 6 (specs/011).
+  {
+    method: 'GET',
+    path: '/me/payment-account',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
 ];
 
 describe('permission matrix', () => {

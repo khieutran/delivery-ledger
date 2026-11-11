@@ -19,6 +19,14 @@ export async function clearAuthTestData(): Promise<void> {
     if ((await pool.query("SELECT to_regclass('public.company_settings') AS t")).rows[0].t) {
       await pool.query('INSERT INTO company_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING');
     }
+    // Bảng giá công trỏ tới người tạo nên cũng bị xóa; dựng lại dòng mặc định của migration (Phase 6).
+    if ((await pool.query("SELECT to_regclass('public.wage_rates') AS t")).rows[0].t) {
+      await pool.query(
+        `INSERT INTO wage_rates (first_order_vnd, next_order_vnd, free_meters, per_km_vnd, effective_from)
+         SELECT 120000, 100000, 15000, 5000, DATE '2026-01-01'
+         WHERE NOT EXISTS (SELECT 1 FROM wage_rates WHERE created_by_id IS NULL)`,
+      );
+    }
   } finally {
     await pool.end();
   }
@@ -89,7 +97,7 @@ export async function clearOrderTestData(): Promise<void> {
   try {
     await pool.query(
       'TRUNCATE TABLE notifications, order_events, order_items, orders, order_imports, customers, template_items, ' +
-        'ceremony_templates, packages CASCADE',
+        'ceremony_templates, packages, shifts, reconciliations CASCADE',
     );
   } finally {
     await pool.end();

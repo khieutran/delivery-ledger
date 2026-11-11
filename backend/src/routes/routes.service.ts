@@ -7,7 +7,7 @@ import { lateOf } from '../orders/late';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Tuyến gồm đơn nhân viên đã đồng ý: đã liên hệ, đang tới, đã tới. */
-const ON_ROUTE = ['CONTACTED', 'ON_THE_WAY', 'ARRIVED'] as const;
+const ON_ROUTE = ['CONTACTED', 'ON_THE_WAY', 'ARRIVED', 'COMPLETED'] as const;
 const STOP_VIEW = {
   items: true,
   events: {

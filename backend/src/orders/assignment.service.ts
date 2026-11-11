@@ -8,12 +8,12 @@ import { RunsService } from '../runs/runs.service';
 import { orderCode } from './dto/order-response.dto';
 import { recordEvents } from './order-events';
 
-/** Đơn nhân viên đang giữ; đơn Đã tới không chia lại hay bỏ chia được. */
+/** Đơn nhân viên đang giữ; đơn Đã tới và Hoàn thành không chia lại hay bỏ chia được. */
 const HELD = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'] as const;
 const assigneeInvalid = () =>
   new ApiError(400, 'ASSIGNEE_INVALID', 'Chỉ chia được cho nhân viên giao hàng đang hoạt động');
 
-type Skip = { id: string; reason: 'CANCELLED' | 'NOT_FOUND' | 'NOT_ASSIGNED' | 'ARRIVED' };
+type Skip = { id: string; reason: 'CANCELLED' | 'NOT_FOUND' | 'NOT_ASSIGNED' | 'ARRIVED' | 'COMPLETED' };
 
 function isHeld(order: Pick<Order, 'status'>): boolean {
   return (HELD as readonly string[]).includes(order.status);
@@ -71,6 +71,7 @@ export class AssignmentService {
         const order = byId.get(id);
         if (!order) skipped.push({ id, reason: 'NOT_FOUND' });
         else if (order.status === 'CANCELLED') skipped.push({ id, reason: 'CANCELLED' });
+        else if (order.status === 'COMPLETED') skipped.push({ id, reason: 'COMPLETED' });
         else if (isHeld(order) && order.assigneeId === assigneeId) unchanged.push(id);
         else if (order.status === 'ARRIVED') skipped.push({ id, reason: 'ARRIVED' });
         else if (isHeld(order)) moved.push(order);
@@ -141,6 +142,7 @@ export class AssignmentService {
         const order = byId.get(id);
         if (!order) skipped.push({ id, reason: 'NOT_FOUND' });
         else if (order.status === 'CANCELLED') skipped.push({ id, reason: 'CANCELLED' });
+        else if (order.status === 'COMPLETED') skipped.push({ id, reason: 'COMPLETED' });
         else if (!isHeld(order)) skipped.push({ id, reason: 'NOT_ASSIGNED' });
         else if (order.status === 'ARRIVED') skipped.push({ id, reason: 'ARRIVED' });
         else held.push(order);

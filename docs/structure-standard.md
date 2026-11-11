@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.8 | 11/11/2026
+Phiên bản 1.9 | 11/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -41,7 +41,9 @@ backend/src/
 ├── <tinh-nang>/                  # auth, users, catalog (gói, mẫu), orders (đơn, nhập Excel, chia đơn),
 │                                 # courier-orders (đơn của nhân viên), devices, notifications,
 │                                 # settings (cài đặt công ty), routes (tuyến trong ngày),
-│                                 # runs (lượt chạy đơn: xuất phát, tới nơi, km, ảnh)...
+│                                 # runs (lượt chạy đơn: xuất phát, tới nơi, km, ảnh),
+│                                 # completions (hoàn thành đơn: ảnh báo cáo, thanh toán),
+│                                 # earnings (công giao, bảng giá, ca làm, phiếu đối soát)...
 │   ├── dto/
 │   │   └── create-order.dto.ts   # Dữ liệu vào và ra của API
 │   ├── <tinh-nang>.module.ts

@@ -343,7 +343,12 @@ void main() {
 
   testWidgets('lọc Đang tới, Đã tới và Trễ', (tester) async {
     await show(tester);
-    for (final (label, status) in [('Đang tới', 'ON_THE_WAY'), ('Đã tới', 'ARRIVED'), ('Sắp trễ, trễ', 'LATE')]) {
+    for (final (label, status) in [
+      ('Đang tới', 'ON_THE_WAY'),
+      ('Đã tới', 'ARRIVED'),
+      ('Hoàn thành', 'COMPLETED'),
+      ('Sắp trễ, trễ', 'LATE'),
+    ]) {
       await tester.tap(find.byKey(const Key('run-filter')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label).last);

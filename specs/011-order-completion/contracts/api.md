@@ -58,9 +58,9 @@ Thêm `completion` đầy đủ (ảnh có loại và id), `wage` đầy đủ k
 
 `POST` thân `{ firstOrderVnd, nextOrderVnd, freeMeters, perKmVnd, effectiveFrom: "yyyy-MM-dd" }`; 400 khi số âm hoặc ngày trước hôm nay. `GET` → `{ current, history: [...] }` kèm người tạo.
 
-### `GET /settings`, `PATCH /settings` (sửa)
+### `GET /settings`, `PUT /settings` (sửa)
 
-Thêm `bankBin`, `bankAccount`, `bankAccountName`; `bankBin` phải có trong danh sách ngân hàng hỗ trợ.
+Thêm `bankBin`, `bankAccount`, `bankAccountName` (không gửi thì giữ giá trị cũ, như `lateMinutes`); `bankBin` phải có trong danh sách ngân hàng hỗ trợ; gửi cả ba chuỗi rỗng để xóa.
 
 ### `GET /shifts?courierId=&from=&to=`
 

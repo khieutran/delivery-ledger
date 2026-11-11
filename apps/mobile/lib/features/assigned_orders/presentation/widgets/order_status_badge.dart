@@ -9,7 +9,8 @@ OrderStatusStyle orderStatusStyle(String status) =>
 String orderStatusLabel(String status) => switch (status) {
   'CONTACTED' => 'Đã liên hệ',
   'ON_THE_WAY' => 'Đang giao',
-  'ARRIVED' => 'Đã giao',
+  'ARRIVED' => 'Đã tới',
+  'COMPLETED' => 'Hoàn thành',
   _ => 'Đã chia',
 };
 

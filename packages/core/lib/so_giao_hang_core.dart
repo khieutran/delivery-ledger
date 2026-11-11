@@ -19,5 +19,8 @@ export 'src/orders/districts.dart';
 export 'src/orders/order_draft.dart';
 export 'src/orders/order_text_parser.dart';
 export 'src/orders/vnd.dart';
+export 'src/payments/banks.dart';
+export 'src/payments/vietqr.dart';
+export 'src/payments/vietqr_view.dart';
 export 'src/orders/order_table_row.dart';
 export 'src/routes/route_legs.dart';

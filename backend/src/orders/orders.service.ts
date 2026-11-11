@@ -19,6 +19,8 @@ const HELD: readonly string[] = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED
 
 export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đơn');
 const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy, không sửa được');
+const orderCompleted = () =>
+  new ApiError(409, 'ORDER_COMPLETED', 'Đơn đã hoàn thành, không sửa hay hủy được (đã tính tiền)');
 
 /** Đọc đơn kèm người giữ. */
 const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON, runs: LIVE_RUN } satisfies Prisma.OrderInclude;
@@ -193,7 +195,7 @@ export class OrdersService {
     };
   }
 
-  /** Đơn đã hủy không sửa hoặc hủy lại được. */
+  /** Đơn đã hủy hoặc đã hoàn thành không sửa hoặc hủy được. */
   private async openOrder(id: string) {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({
@@ -202,6 +204,7 @@ export class OrdersService {
     });
     if (!order) throw orderNotFound();
     if (order.status === 'CANCELLED') throw orderLocked();
+    if (order.status === 'COMPLETED') throw orderCompleted();
     return order;
   }
 }

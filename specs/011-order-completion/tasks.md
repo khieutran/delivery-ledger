@@ -18,22 +18,22 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Thêm `qr_flutter` (bản ổn định mới nhất tương thích Flutter 3.38) vào `packages/core/pubspec.yaml`, `flutter pub get` ở core, app, web; `make check` phần pub đạt
-- [ ] T002 [P] Thêm module `completions` và `earnings` vào bảng tính năng backend trong `docs/structure-standard.md` (mục 3) và tính năng `completion`, `shift` (app), `reconciliation` (web) nếu chuẩn có liệt kê; tăng phiên bản 1.9
+- [X] T001 Thêm `qr_flutter` (bản ổn định mới nhất tương thích Flutter 3.38) vào `packages/core/pubspec.yaml`, `flutter pub get` ở core, app, web; `make check` phần pub đạt
+- [X] T002 [P] Thêm module `completions` và `earnings` vào bảng tính năng backend trong `docs/structure-standard.md` (mục 3) và tính năng `completion`, `shift` (app), `reconciliation` (web) nếu chuẩn có liệt kê; tăng phiên bản 1.9
 
 ---
 
 ## Phase 2: Foundational (chặn mọi story)
 
-- [ ] T003 Test schema `backend/test/completion-schema.e2e-spec.ts`: enum `order_status` có `COMPLETED`; có bảng `order_completions`, `completion_photos`, `order_wages`, `wage_rates`, `shifts`, `reconciliations` với cột và ràng buộc theo data-model.md (unique `order_completions.order_id`, `reconciliations.number` tự tăng); `company_settings` có `bank_bin`, `bank_account`, `bank_account_name`; `wage_rates` có đúng một dòng mặc định 120000/100000/15000/5000 hiệu lực 2026-01-01
-- [ ] T004 Sửa `backend/prisma/schema.prisma` và tạo migration `backend/prisma/migrations/<timestamp>_order_completion/migration.sql` theo data-model.md (enum, bảng, cột, chỉ mục, dòng bảng giá mặc định); `prisma generate`
-- [ ] T005 [P] Test `backend/test/orders-write.e2e-spec.ts`, `assignment.e2e-spec.ts`, `courier-reject.e2e-spec.ts`: đơn `COMPLETED` không sửa, không chia lại, không bỏ chia, không hủy, không từ chối được (như `ARRIVED`)
-- [ ] T006 Cập nhật các chỗ chặn theo trạng thái trong `backend/src/orders/*.service.ts`, `backend/src/courier-orders/courier-orders.service.ts` để `COMPLETED` bị chặn như `ARRIVED`
-- [ ] T007 [P] Test `backend/test/settings.e2e-spec.ts`: `PATCH /settings` nhận `bankBin` (phải thuộc danh sách ngân hàng), `bankAccount` (6–19 chữ số), `bankAccountName` (in hoa không dấu, ≤ 50); `GET /me/payment-account` cho COURIER trả tài khoản hoặc null; nhân viên không gọi được `PATCH /settings`
-- [ ] T008 Thêm danh sách BIN ngân hàng `backend/src/settings/banks.ts`, sửa `backend/src/settings/dto/settings.dto.ts`, `settings.service.ts`, thêm `GET /me/payment-account` (controller trong `backend/src/settings/`)
-- [ ] T009 [P] Test core `packages/core/test/payments/vietqr_test.dart`: payload cho BIN, tài khoản, 1.000.000đ, nội dung mã đơn đúng từng trường EMVCo và CRC-16/CCITT-FALSE (so với chuỗi tính tay); nội dung có dấu hoặc ký tự lạ bị chuẩn hóa; số tiền 0 không có trường 54; danh sách ngân hàng có tên và BIN
-- [ ] T010 Viết `packages/core/lib/src/payments/vietqr.dart`, `banks.dart` (cùng danh sách BIN với backend), `vietqr_view.dart` (vẽ bằng `qr_flutter`, kèm ngân hàng, số tài khoản, tên, số tiền, nội dung); xuất trong `packages/core/lib/so_giao_hang_core.dart`
-- [ ] T011 [P] Cập nhật nhãn và màu trạng thái `COMPLETED` "Hoàn thành": `apps/mobile/lib/features/assigned_orders/presentation/widgets/order_status_badge.dart`, `apps/admin/lib/features/orders/presentation/widgets/order_labels.dart` (kèm test hiện có của hai file)
+- [X] T003 Test schema `backend/test/completion-schema.e2e-spec.ts`: enum `order_status` có `COMPLETED`; có bảng `order_completions`, `completion_photos`, `order_wages`, `wage_rates`, `shifts`, `reconciliations` với cột và ràng buộc theo data-model.md (unique `order_completions.order_id`, `reconciliations.number` tự tăng); `company_settings` có `bank_bin`, `bank_account`, `bank_account_name`; `wage_rates` có đúng một dòng mặc định 120000/100000/15000/5000 hiệu lực 2026-01-01
+- [X] T004 Sửa `backend/prisma/schema.prisma` và tạo migration `backend/prisma/migrations/<timestamp>_order_completion/migration.sql` theo data-model.md (enum, bảng, cột, chỉ mục, dòng bảng giá mặc định); `prisma generate`
+- [X] T005 [P] Test `backend/test/orders-write.e2e-spec.ts`, `assignment.e2e-spec.ts`, `courier-reject.e2e-spec.ts`: đơn `COMPLETED` không sửa, không chia lại, không bỏ chia, không hủy, không từ chối được (như `ARRIVED`)
+- [X] T006 Cập nhật các chỗ chặn theo trạng thái trong `backend/src/orders/*.service.ts`, `backend/src/courier-orders/courier-orders.service.ts` để `COMPLETED` bị chặn như `ARRIVED`
+- [X] T007 [P] Test `backend/test/settings.e2e-spec.ts`: `PUT /settings` nhận `bankBin` (phải thuộc danh sách ngân hàng), `bankAccount` (6–19 chữ số), `bankAccountName` (in hoa không dấu, ≤ 50); `GET /me/payment-account` cho COURIER trả tài khoản hoặc null; nhân viên không gọi được `PUT /settings`
+- [X] T008 Thêm danh sách BIN ngân hàng `backend/src/settings/banks.ts`, sửa `backend/src/settings/dto/settings.dto.ts`, `settings.service.ts`, thêm `GET /me/payment-account` (controller trong `backend/src/settings/`)
+- [X] T009 [P] Test core `packages/core/test/payments/vietqr_test.dart`: payload cho BIN, tài khoản, 1.000.000đ, nội dung mã đơn đúng từng trường EMVCo và CRC-16/CCITT-FALSE (so với chuỗi tính tay); nội dung có dấu hoặc ký tự lạ bị chuẩn hóa; số tiền 0 không có trường 54; danh sách ngân hàng có tên và BIN
+- [X] T010 Viết `packages/core/lib/src/payments/vietqr.dart`, `banks.dart` (cùng danh sách BIN với backend), `vietqr_view.dart` (vẽ bằng `qr_flutter`, kèm ngân hàng, số tài khoản, tên, số tiền, nội dung); xuất trong `packages/core/lib/so_giao_hang_core.dart`
+- [X] T011 [P] Cập nhật nhãn và màu trạng thái `COMPLETED` "Hoàn thành": `apps/mobile/lib/features/assigned_orders/presentation/widgets/order_status_badge.dart`, `apps/admin/lib/features/orders/presentation/widgets/order_labels.dart` (kèm test hiện có của hai file)
 
 **Checkpoint**: Schema, chặn trạng thái, tài khoản nhận tiền, VietQR sẵn sàng.
 

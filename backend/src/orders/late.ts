@@ -30,7 +30,7 @@ export function lateOf(
 ): { late: LateState; arrivedLateMinutes: number | null } {
   const appointment = appointmentOf(order.ceremonyDate, order.ceremonyTime);
   if (!appointment) return { late: null, arrivedLateMinutes: null };
-  if (order.status === 'ARRIVED' && arrivedAt) {
+  if ((order.status === 'ARRIVED' || order.status === 'COMPLETED') && arrivedAt) {
     const minutes = Math.floor((arrivedAt.getTime() - appointment.getTime()) / 60_000);
     return { late: null, arrivedLateMinutes: minutes > 0 ? minutes : null };
   }
