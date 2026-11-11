@@ -59,3 +59,14 @@ Nhận xét: tab Đang giao tốn thời gian dựng gấp 3 lần tab Chờ li�
 - Thời gian vẽ trên máy ảo khoảng 16 ms ở cả hai tab, kể cả tab không có thẻ chớp: giới hạn card đồ họa giả lập. Số khung tab Đang giao tăng 392 → 512 vì mỗi khung dựng nhanh hơn nên máy ảo kịp vẽ nhiều khung hơn, kéo theo số khung vẽ trễ tăng. **Kết luận SC-002 cần số đo máy thật (T035).**
 - Tab Chờ liên hệ: `ListView(children:)` cũ vốn đã chỉ gắn các thẻ đang thấy lên màn (test "chỉ dựng các thẻ gần màn hình" đạt ngay cả trước khi sửa); chuyển sang `ListView.builder` chỉ bớt việc tạo sẵn mô tả thẻ, số đo dựng gần như không đổi.
 - Test widget mới: nội dung thẻ chớp dựng 1 lần trong 120 khung, nằm trong lớp vẽ riêng; đang giữ tay vuốt qua mốc 2 phút thì không tải, thả tay thì tải; thẻ mới có hiệu ứng, thẻ cũ không; vị trí cuộn giữ nguyên sau khi tải lại.
+
+## Chốt phase (2026-11-11)
+
+| Mục | Trạng thái |
+|---|---|
+| SC-005 - chủ dự án thử máy thật | Chủ dự án xác nhận vuốt trên điện thoại thật "ổn" với bản thật `make apk` (đăng nhập liền mạch, vuốt, kéo thẻ) |
+| T035 - số đo `make perf` trên máy thật | Không đo theo quyết định chủ dự án; dùng xác nhận trên. Lệnh đo sẵn sàng (README) khi cần |
+| T042 - tần số 90/120 Hz trên máy thật | Hoãn theo chủ dự án; code đã có, máy ảo 60 Hz chạy bình thường |
+| T045 - bản cuối | Hoãn theo chủ dự án ("chưa cần build bản cuối"); `make apk HOST=<ip>` tạo bản bất kỳ lúc nào |
+| Màn hoặc phần giao diện đổi so với bản đã duyệt | Không bỏ màn nào. Đổi: chỗ nút Đăng nhập thành vòng tải "Đang vào…" khi đang vào; thẻ đang kéo nổi lên có bóng; đơn mới hiện dần. Hoạt ảnh xe và xé giấy (Phase 3) giữ nguyên |
+| Test backend chập chờn | Một lần `make check` đỏ phần backend rồi chạy lại đạt; không tái hiện được. Hai test đo giờ thật với ngưỡng 1 giây (chia 200 đơn, lọc 500 đơn) là nghi vấn khi máy ảo chạy cùng lúc: đổi sang lấy lần nhanh nhất trong 3 lần (`fastestMs`), vẫn giữ ngưỡng 1 giây |

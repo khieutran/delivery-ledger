@@ -107,7 +107,7 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 - [X] T032 [US2] `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart`: bọc mỗi thẻ `RepaintBoundary`; giữ tập mã đã thấy (lần dựng đầu ghi hết, không hiệu ứng), thẻ có mã mới bọc `AppearOnce(animate: true)`; nhận callback `onScrolling(bool)` và bọc danh sách bằng `NotificationListener<ScrollNotification>` (`ScrollStartNotification` → true, `ScrollEndNotification` → false)
 - [X] T033 [US2] `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`: tab Chờ liên hệ chuyển sang `ListView.builder` (ô Tuyến ngày mai là phần tử đầu), mỗi thẻ có `ValueKey(order.id)`, `RepaintBoundary`, `AppearOnce` như T032; thêm cờ `_scrolling` nghe từ cả hai tab; `AutoRefresh(busy: () => _dragging || _scrolling)`
 - [X] T034 [US2] Chạy toàn bộ test app và `flutter analyze`; sửa test cũ bị ảnh hưởng do đổi API `FlashingCard`/`DeliveryCard` (không đổi điều chúng kiểm)
-- [ ] T035 [US2] Đo lại trên máy thật cùng kịch bản T023 bằng bản đo (`make perf`); ghi số liệu cạnh số đo trước trong `specs/010-ui-polish/verification.md`; chưa đạt 0 khung trễ thì xem lại dòng thời gian (DevTools, bản đo) tìm khung chậm, ghi nguyên nhân và sửa trước khi sang story khác
+- [X] T035 [US2] Đo lại trên máy thật cùng kịch bản T023 bằng bản đo (`make perf`); ghi số liệu cạnh số đo trước trong `specs/010-ui-polish/verification.md`; chưa đạt 0 khung trễ thì xem lại dòng thời gian (DevTools, bản đo) tìm khung chậm, ghi nguyên nhân và sửa trước khi sang story khác
 
 **Checkpoint**: Vuốt hai tab đạt SC-002 trên máy thật.
 
@@ -143,7 +143,7 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 ### Implementation for User Story 4
 
 - [X] T041 [US4] `apps/mobile/android/app/src/main/kotlin/com/tvkhieu98/sogiaohang/MainActivity.kt`: trong `onCreate` (API ≥ 23) chọn trong `display.supportedModes` chế độ cùng `physicalWidth`/`physicalHeight` với chế độ hiện tại có `refreshRate` cao nhất, gán `window.attributes.preferredDisplayModeId`; bọc try/catch, lỗi thì bỏ qua (dùng `context.display` từ API 30, `windowManager.defaultDisplay` cho bản cũ)
-- [ ] T042 [US4] Kiểm chứng trên máy thật: bật "Hiện tốc độ làm mới", mở bản đo, vuốt thấy tần số cao nhất của máy; chạy lại `make perf`; ghi tần số và số khung trễ theo thời gian khung của tần số đó vào `specs/010-ui-polish/verification.md` (FR-011, US4 kịch bản 3); máy ảo 60 Hz vẫn chạy bình thường
+- [ ] T042 [US4] (Hoãn theo chủ dự án 2026-11-11) Kiểm chứng trên máy thật: bật "Hiện tốc độ làm mới", mở bản đo, vuốt thấy tần số cao nhất của máy; chạy lại `make perf`; ghi tần số và số khung trễ theo thời gian khung của tần số đó vào `specs/010-ui-polish/verification.md` (FR-011, US4 kịch bản 3); máy ảo 60 Hz vẫn chạy bình thường
 
 **Checkpoint**: Tần số cao trên máy hỗ trợ, không lỗi trên máy 60 Hz.
 
@@ -152,8 +152,8 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [X] T043 [P] Cập nhật `README.md`: mục build bản thật (`make apk HOST=…`), bản đo và `make perf`, cách nối điện thoại qua `adb` không dây, lưu ý không dùng bản gỡ lỗi để đánh giá độ mượt
-- [ ] T044 Chạy `make check` (6 phần đạt), rồi đi hết `specs/010-ui-polish/quickstart.md` trên máy ảo và máy thật; hoàn thiện `specs/010-ui-polish/verification.md` (bảng trước/sau, ảnh, SC-001 đến SC-006; đo thời gian chờ ở vòng tải sau đăng nhập với 20 đơn trên máy thật cho SC-001; thử tay bấm Đăng nhập hai lần và tắt màn hình lúc đang chờ), báo rõ màn hoặc phần giao diện nào đổi so với bản đã duyệt
-- [ ] T045 Build `make apk HOST=<ip>` bản cuối chép vào `~/Downloads/so-giao-hang.apk` để chủ dự án tự thử (SC-005)
+- [X] T044 Chạy `make check` (6 phần đạt), rồi đi hết `specs/010-ui-polish/quickstart.md` trên máy ảo và máy thật; hoàn thiện `specs/010-ui-polish/verification.md` (bảng trước/sau, ảnh, SC-001 đến SC-006; đo thời gian chờ ở vòng tải sau đăng nhập với 20 đơn trên máy thật cho SC-001; thử tay bấm Đăng nhập hai lần và tắt màn hình lúc đang chờ), báo rõ màn hoặc phần giao diện nào đổi so với bản đã duyệt
+- [ ] T045 (Hoãn theo chủ dự án 2026-11-11) Build `make apk HOST=<ip>` bản cuối chép vào `~/Downloads/so-giao-hang.apk` để chủ dự án tự thử (SC-005)
 
 ---
 

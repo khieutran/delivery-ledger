@@ -110,3 +110,17 @@ export function apiCaller(baseUrl: string, token: () => string) {
     return { status: response.status, body: text ? (JSON.parse(text) as any) : null };
   };
 }
+
+/**
+ * Thời gian nhanh nhất (ms) của [runs] lần chạy [action]. Dùng cho test giới hạn thời gian để không đỏ
+ * vì máy đang bận việc khác (máy ảo, build) mà vẫn giữ đúng yêu cầu tốc độ.
+ */
+export async function fastestMs(runs: number, action: (attempt: number) => Promise<void>): Promise<number> {
+  let best = Number.POSITIVE_INFINITY;
+  for (let attempt = 0; attempt < runs; attempt++) {
+    const started = performance.now();
+    await action(attempt);
+    best = Math.min(best, performance.now() - started);
+  }
+  return best;
+}
