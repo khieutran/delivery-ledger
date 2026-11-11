@@ -6,8 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/contact_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/photo_taker.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import '../../../../support/run_fakes.dart';
 
 class DetailApi implements ApiClient {
   @override
@@ -149,5 +155,102 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  group('chạy đơn và thứ tự giao', () {
+    late RunController runs;
+    late CourierOrder contacted;
+    late List<String> moved;
+
+    setUp(() async {
+      final runBox = await Hive.openBox<dynamic>('delivery_runs', bytes: Uint8List(0));
+      final camera = FakeCamera()
+        ..next = TakenPhoto(
+          bytes: Uint8List.fromList(tinyJpeg),
+          takenAt: DateTime.utc(2026, 11, 12, 2),
+          lat: 10.7,
+          lng: 106.7,
+          accuracy: 5,
+        );
+      runs = RunController(
+        repository: RunRepository(runBox),
+        queue: RunQueue(api: RecordingApi(), box: runBox, token: () => 't'),
+        tracker: FakeTracker(),
+        camera: camera,
+        now: () => DateTime.utc(2026, 11, 12, 1),
+      );
+      contacted = CourierOrder.fromJson({
+        'id': 'b',
+        'code': 'B',
+        'status': 'CONTACTED',
+        'customerName': 'Khách B',
+        'phones': ['0900000003'],
+        'district': 'Quận 3',
+        'address': '3 Lê Lợi',
+        'ceremonyDate': '2026-11-12',
+        'ceremonyTime': '10:00',
+      });
+      moved = [];
+    });
+    tearDown(() => runs.queue.dispose());
+
+    Future<void> show(WidgetTester tester, {bool first = false, bool last = false}) async {
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AssignedOrderDetailScreen(
+            order: contacted,
+            runs: runs,
+            movable: true,
+            onMoveUp: first ? null : () => moved.add('up'),
+            onMoveDown: last ? null : () => moved.add('down'),
+          ),
+        ),
+      );
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('đơn đang chạy có Hủy xuất phát, hỏi lại rồi đơn về Đã liên hệ', (tester) async {
+      await tester.runAsync(() => runs.start(contacted));
+      await show(tester);
+      expect(find.text('Đang giao'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('run-cancel-b')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('run-cancel-confirm')));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pumpAndSettle();
+      }
+      expect(runs.active, isNull);
+      expect(find.byKey(const Key('run-cancel-b')), findsNothing);
+    });
+
+    testWidgets('đơn đã tới có Xem ảnh và Sửa km, không có Đưa lên, Đưa xuống', (tester) async {
+      await tester.runAsync(() async {
+        await runs.start(contacted);
+        final draft = await runs.takeArrivalPhoto();
+        await runs.confirmArrive(draft!);
+      });
+      await show(tester);
+      expect(find.text('Đã giao'), findsOneWidget);
+      expect(find.byKey(const Key('run-photo-b')), findsOneWidget);
+      expect(find.byKey(const Key('run-edit-km-b')), findsOneWidget);
+      expect(find.byKey(const Key('move-up')), findsNothing);
+    });
+
+    testWidgets('đơn chưa tới có Đưa lên trước, Đưa xuống sau; đầu hoặc cuối danh sách thì tắt nút', (tester) async {
+      await show(tester);
+      await tester.tap(find.byKey(const Key('move-up')));
+      await tester.tap(find.byKey(const Key('move-down')));
+      expect(moved, ['up', 'down']);
+      await show(tester, first: true, last: true);
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('move-up'))).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('move-down'))).onPressed, isNull);
+    });
   });
 }

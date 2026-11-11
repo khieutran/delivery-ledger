@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
@@ -190,5 +192,71 @@ void main() {
     api.items = [order('1', '2026-11-11', time: '09:00', status: 'ARRIVED', arrivedAt: '2026-11-11T02:20:00.000Z')];
     await show(tester);
     expect(find.byKey(const Key('late-banner-1')), findsNothing);
+  });
+
+  group('giữ lâu rồi kéo để đổi thứ tự', () {
+    Future<void> drag(WidgetTester tester, String id, double dy, {bool hold = true}) async {
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Khách $id')));
+      if (hold) await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(Offset(0, dy / 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await settle(tester);
+    }
+
+    setUp(() {
+      api.items = [
+        order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+        order('2', '2026-11-11'),
+        order('3', '2026-11-11'),
+        order('4', '2026-11-11'),
+      ];
+    });
+
+    double height(WidgetTester tester, String id) => tester.getSize(find.byKey(Key('delivery-card-$id'))).height + 12;
+
+    testWidgets('giữ rồi kéo đơn 4 lên trên đơn 2: thứ tự đổi, lưu lên máy chủ, đơn đã giao vẫn đứng đầu', (tester) async {
+      await show(tester);
+      await drag(tester, '4', -(height(tester, '2') + height(tester, '3')) - 10);
+      expect(cardOrder(tester), ['1', '4', '2', '3']);
+      expect(api.confirmed.last, ['1', '4', '2', '3']);
+      expect(find.descendant(of: find.byKey(const Key('delivery-card-4')), matching: find.text('2')), findsOneWidget);
+    });
+
+    testWidgets('lướt nhanh không giữ thì chỉ cuộn, không đổi thứ tự', (tester) async {
+      await show(tester);
+      await drag(tester, '4', -300, hold: false);
+      expect(cardOrder(tester), ['1', '2', '3', '4']);
+      expect(api.confirmed, isEmpty);
+    });
+
+    testWidgets('không thả được lên trên đơn đã giao; đơn đã giao không nhấc được', (tester) async {
+      await show(tester);
+      await drag(tester, '3', -(height(tester, '1') + height(tester, '2')) - 40);
+      expect(cardOrder(tester).first, '1');
+      await drag(tester, '1', 400);
+      expect(cardOrder(tester).first, '1');
+    });
+
+    testWidgets('mất mạng vẫn đổi được, thẻ giữ thứ tự mới', (tester) async {
+      await show(tester);
+      api.offline = true;
+      await drag(tester, '4', -(height(tester, '2') + height(tester, '3')) - 10);
+      expect(cardOrder(tester), ['1', '4', '2', '3']);
+      expect(api.confirmed, isEmpty);
+    });
+
+    testWidgets('thẻ chưa giao có thao tác Đưa lên trước, Đưa xuống sau cho trình đọc màn hình', (tester) async {
+      final handle = tester.ensureSemantics();
+      await show(tester);
+      final data = tester.getSemantics(find.byKey(const Key('delivery-card-3'))).getSemanticsData();
+      final labels = [
+        for (final id in data.customSemanticsActionIds ?? <int>[]) CustomSemanticsAction.getAction(id)!.label,
+      ];
+      expect(labels, containsAll(['Đưa lên trước', 'Đưa xuống sau']));
+      handle.dispose();
+    });
   });
 }

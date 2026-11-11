@@ -44,10 +44,19 @@ class FakeApi implements ApiClient {
   Map<String, List<String>> routeOrder = {};
   Map<String, Map<String, dynamic>> extra = {};
   final requests = <String>[];
+  final confirmed = <List<String>>[];
+  bool offline = false;
 
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     requests.add(path);
+    if (offline) throw const ConnectionException();
+    if (method == 'POST' && path == '/me/route/confirm') {
+      final input = body! as Map;
+      routeOrder[input['day'] as String] = List<String>.from(input['orderIds'] as List);
+      confirmed.add(List<String>.from(input['orderIds'] as List));
+      path = '/me/route?day=${input['day']}';
+    }
     if (path.startsWith('/me/route?day=')) {
       final day = path.substring('/me/route?day='.length);
       final byId = {for (final item in [...items, ...extra.values]) item['id']: item};

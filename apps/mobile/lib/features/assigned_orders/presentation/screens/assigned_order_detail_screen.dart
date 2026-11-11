@@ -6,15 +6,38 @@ import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../../../app/app_theme.dart';
 import '../../../../shared/widgets/gradient_header.dart';
+import '../../data/track_meter.dart';
 import '../controllers/assigned_orders_controller.dart';
+import '../controllers/run_controller.dart';
+import '../widgets/delivery_card.dart';
 import '../widgets/info_section.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/order_status_badge.dart';
+import '../widgets/run_actions.dart';
 
 class AssignedOrderDetailScreen extends StatefulWidget {
-  const AssignedOrderDetailScreen({super.key, required this.order, this.queue, this.onDial, this.controller});
+  const AssignedOrderDetailScreen({
+    super.key,
+    required this.order,
+    this.queue,
+    this.onDial,
+    this.controller,
+    this.runs,
+    this.movable = false,
+    this.onMoveUp,
+    this.onMoveDown,
+  });
   final CourierOrder order;
   final ContactQueue? queue;
+
+  /// Chạy đơn (Phase 5): Hủy xuất phát, Xem ảnh, Sửa km theo trạng thái.
+  final RunController? runs;
+
+  /// Đơn thuộc tuyến đang xem: có Đưa lên trước, Đưa xuống sau (cách thay cho kéo thả).
+  final bool movable;
+
+  /// Null thì nút tắt (đơn đã ở đầu hoặc cuối các đơn chưa tới).
+  final VoidCallback? onMoveUp, onMoveDown;
 
   /// Có thì hiện nút Từ chối để trả đơn về quản lý.
   final AssignedOrdersController? controller;
@@ -52,12 +75,19 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final runs = widget.runs;
+    if (runs == null) return _build(context);
+    return ListenableBuilder(listenable: runs, builder: (context, _) => _build(context));
+  }
+
+  Widget _build(BuildContext context) {
     final order = widget.order;
     final date = order.ceremonyDate;
     final pending = widget.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [];
     final pendingFailures = pending.where((item) => item.result == 'NOT_REACHED').length;
     final failures = order.failedContactCount + (_localFailures > pendingFailures ? _localFailures : pendingFailures);
-    final status = _localStatus ?? (pending.any((item) => item.result == 'REACHED') ? 'CONTACTED' : order.status);
+    final contactStatus = _localStatus ?? (pending.any((item) => item.result == 'REACHED') ? 'CONTACTED' : order.status);
+    final status = widget.runs?.statusOf(order.id, contactStatus) ?? contactStatus;
     final place = [order.address, order.district].where((part) => part.isNotEmpty).join(', ');
     return Scaffold(
       body: ListView(
@@ -159,6 +189,36 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
               ),
             ),
           ],
+          if (widget.runs != null && (status == 'ON_THE_WAY' || status == 'ARRIVED')) ...[
+            const SizedBox(height: 12),
+            _padded(SectionCard(title: 'Chạy đơn', child: _run(widget.runs!, status))),
+          ],
+          if (widget.movable && status != 'ARRIVED') ...[
+            const SizedBox(height: 12),
+            _padded(
+              SectionCard(
+                title: 'Thứ tự giao',
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('move-up'),
+                      onPressed: widget.onMoveUp,
+                      icon: const Icon(Icons.arrow_upward),
+                      label: const Text('Đưa lên trước'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('move-down'),
+                      onPressed: widget.onMoveDown,
+                      icon: const Icon(Icons.arrow_downward),
+                      label: const Text('Đưa xuống sau'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           _padded(
             SectionCard(
@@ -234,6 +294,61 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Đang giao: Hủy xuất phát. Đã giao: giờ tới, km, Xem ảnh, Sửa km như Phase 5.
+  Widget _run(RunController runs, String status) {
+    final order = widget.order;
+    final local = runs.localRun(order.id);
+    final flows = RunFlows(controller: runs, onDirections: (_) async {});
+    if (status == 'ON_THE_WAY') {
+      final started = local?.startedAt ?? order.run?.startedAt;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(started == null ? 'Đang giao' : 'Đang giao · xuất phát ${vnClock(started)}'),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: Key('run-cancel-${order.id}'),
+            onPressed: () => flows.cancel(context, order),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: CourierColors.end,
+              side: const BorderSide(color: CourierColors.end),
+            ),
+            child: const Text('Hủy xuất phát'),
+          ),
+        ],
+      );
+    }
+    final arrived = local?.arrivedAt ?? order.run?.arrivedAt;
+    final meters = local?.meters ?? order.run?.meters;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(arrived == null ? 'Đã giao' : 'Đã giao ${vnClock(arrived)} · ${formatKm(meters)}'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (local?.photoBase64 != null)
+              OutlinedButton.icon(
+                key: Key('run-photo-${order.id}'),
+                onPressed: () => flows.showPhoto(context, local!.photoBase64!),
+                icon: const Icon(Icons.image_outlined),
+                label: const Text('Xem ảnh'),
+              ),
+            if (local != null && runs.canEditKm(order.id))
+              OutlinedButton.icon(
+                key: Key('run-edit-km-${order.id}'),
+                onPressed: () => flows.editKm(context, order, local),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Sửa km'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 

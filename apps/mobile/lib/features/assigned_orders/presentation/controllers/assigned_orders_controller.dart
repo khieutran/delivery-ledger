@@ -91,15 +91,59 @@ class AssignedOrdersController extends ChangeNotifier {
 
   String _status(CourierOrder order) => statusOf?.call(order.id, order.status) ?? order.status;
 
+  /// Thứ tự vừa đổi trên máy theo ngày, dùng tới khi tải lại được tuyến (đã áp thứ tự chờ gửi).
+  final Map<String, List<String>> _localOrder = {};
+
   /// Tuyến hôm nay: đơn đã tới lên đầu theo giờ tới, đơn chưa tới giữ thứ tự tuyến.
   TodayList today() {
-    final stops = routeStopsFor(todayDay);
+    var stops = routeStopsFor(todayDay);
+    final local = _localOrder[_dayKey(todayDay)];
+    if (local != null) {
+      final rank = {for (var index = 0; index < local.length; index++) local[index]: index};
+      stops = [...stops]..sort((a, b) => (rank[a.id] ?? 1 << 20).compareTo(rank[b.id] ?? 1 << 20));
+    }
     DateTime? arrivedAt(CourierOrder order) => arrivedAtOf?.call(order.id) ?? order.run?.arrivedAt;
     final done = stops.where((order) => _status(order) == 'ARRIVED').toList()
       ..sort((a, b) => (arrivedAt(a) ?? DateTime(0)).compareTo(arrivedAt(b) ?? DateTime(0)));
     final open = stops.where((order) => _status(order) != 'ARRIVED');
     final carry = _carryOver.where((order) => _status(order) == 'ON_THE_WAY').toList();
     return TodayList([...done, ...open], carry);
+  }
+
+  /// Nhân viên đổi thứ tự các đơn chưa tới của hôm nay ([openIds] theo thứ tự mới). Đơn đã tới luôn đứng đầu.
+  /// Lưu lên máy chủ như chốt tuyến; mất mạng thì giữ trên máy và gửi khi có mạng (research R6).
+  Future<void> reorderToday(List<String> openIds) async {
+    final day = todayDay;
+    final key = _dayKey(day);
+    final done = [
+      for (final stop in today().stops)
+        if (_status(stop) == 'ARRIVED') stop.id,
+    ];
+    final wanted = [...done, ...openIds.where((id) => !done.contains(id))];
+    _localOrder[key] = wanted;
+    notifyListeners();
+    final onServer = {for (final stop in _routes[key]?.stops ?? const <CourierOrder>[]) stop.id};
+    await routes.saveOrder(day, [for (final id in wanted) if (onServer.contains(id)) id]);
+    try {
+      _routes[key] = await routes.load(day);
+      _localOrder.remove(key);
+    } catch (_) {
+      // Chưa có bản lưu tuyến: giữ thứ tự trên máy tới lần tải sau.
+    }
+    notifyListeners();
+  }
+
+  /// Đưa một đơn chưa tới của hôm nay lên ([delta] = -1) hoặc xuống (+1) một bậc; dùng ở chi tiết đơn.
+  Future<void> moveToday(String id, int delta) {
+    final open = [
+      for (final stop in today().stops)
+        if (_status(stop) != 'ARRIVED') stop.id,
+    ];
+    final from = open.indexOf(id);
+    final to = from + delta;
+    if (from < 0 || to < 0 || to >= open.length) return Future.value();
+    open.insert(to, open.removeAt(from));
+    return reorderToday(open);
   }
 
   /// Ngưỡng cảnh báo trễ của công ty, lấy từ tuyến đã tải.
@@ -247,6 +291,7 @@ class AssignedOrdersController extends ChangeNotifier {
     rejectedOrders = [];
     _lastDate = null;
     _routes.clear();
+    _localOrder.clear();
     _carryOver = [];
     _agreed.clear();
     _lastDialed.clear();
@@ -268,6 +313,11 @@ class AssignedOrdersController extends ChangeNotifier {
         if (rejected.isNotEmpty) {
           rejectedOrders = {...rejectedOrders, ...rejected}.toList();
         }
+      }
+      try {
+        await routes.flushPending();
+      } catch (_) {
+        // Thứ tự chờ gửi lại ở lần tải sau.
       }
       await _loadRoutes();
       await _loadCarryOver();

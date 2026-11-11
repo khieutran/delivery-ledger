@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../shared/formatters.dart';
@@ -132,18 +133,45 @@ class _TodayViewState extends State<TodayView> {
           );
         }
         final firstOpen = today.stops.where((stop) => _statusOf(stop) != 'ARRIVED').firstOrNull?.id;
-        return ListView(
+        final items = [...today.carryOver, ...today.stops];
+        final fixed = today.carryOver.length + today.stops.where((stop) => _statusOf(stop) == 'ARRIVED').length;
+        return ReorderableListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
-          children: [
-            header,
-            for (final order in today.carryOver) _card(order, dayNote: 'Hẹn ${_dayMonth(order.ceremonyDate)}'),
-            for (var index = 0; index < today.stops.length; index++)
-              _card(today.stops[index], index: index + 1, firstOpen: firstOpen),
-          ],
+          buildDefaultDragHandles: false,
+          header: header,
+          itemCount: items.length,
+          onReorder: (from, to) => _reorder(items, fixed, from, to),
+          itemBuilder: (context, index) {
+            final order = items[index];
+            final carried = index < today.carryOver.length;
+            final card = carried
+                ? _card(order, dayNote: 'Hẹn ${_dayMonth(order.ceremonyDate)}')
+                : _card(order, index: index - today.carryOver.length + 1, firstOpen: firstOpen);
+            if (index < fixed) return KeyedSubtree(key: ValueKey(order.id), child: card);
+            return Semantics(
+              key: ValueKey(order.id),
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: 'Đưa lên trước'): () => _orders.moveToday(order.id, -1),
+                const CustomSemanticsAction(label: 'Đưa xuống sau'): () => _orders.moveToday(order.id, 1),
+              },
+              child: ReorderableDelayedDragStartListener(index: index, child: card),
+            );
+          },
         );
       },
     );
+  }
+
+  /// Thả thẻ: không lên trên đơn đã tới hay đơn quá hạn; lưu thứ tự các đơn chưa tới.
+  void _reorder(List<CourierOrder> items, int fixed, int from, int to) {
+    if (from < fixed) return;
+    var target = to > from ? to - 1 : to;
+    if (target < fixed) target = fixed;
+    if (target == from) return;
+    final open = items.sublist(fixed).map((order) => order.id).toList();
+    open.insert(target - fixed, open.removeAt(from - fixed));
+    _orders.reorderToday(open);
   }
 
   Widget _card(CourierOrder order, {int? index, String? dayNote, String? firstOpen}) {

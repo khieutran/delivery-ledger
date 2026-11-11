@@ -100,7 +100,25 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => AssignedOrderDetailScreen(order: order, queue: _state.queue, controller: _state),
+        builder: (_) => ListenableBuilder(
+          listenable: _state,
+          builder: (context, _) {
+            final open = [
+              for (final stop in _state.today().stops)
+                if ((widget.runs?.statusOf(stop.id, stop.status) ?? stop.status) != 'ARRIVED') stop.id,
+            ];
+            final index = open.indexOf(order.id);
+            return AssignedOrderDetailScreen(
+              order: order,
+              queue: _state.queue,
+              controller: _state,
+              runs: widget.runs,
+              movable: index >= 0,
+              onMoveUp: index > 0 ? () => _state.moveToday(order.id, -1) : null,
+              onMoveDown: index >= 0 && index < open.length - 1 ? () => _state.moveToday(order.id, 1) : null,
+            );
+          },
+        ),
       ),
     );
     if (mounted) _state.refresh();
