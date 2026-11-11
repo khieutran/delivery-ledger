@@ -13,6 +13,7 @@ import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/run_fakes.dart';
@@ -28,6 +29,7 @@ class ListApi implements ApiClient {
   final rejected = <String, Object?>{};
   /// Thứ tự đơn được đồng ý trên máy chủ.
   final agreed = <String>[];
+  List<String>? confirmed;
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     if (method == 'POST' && path.endsWith('/contacts')) {
@@ -38,6 +40,10 @@ class ListApi implements ApiClient {
         agreed.add(id);
       }
       return {'id': id};
+    }
+    if (method == 'POST' && path == '/me/route/confirm') {
+      confirmed = List<String>.from((body! as Map)['orderIds'] as List);
+      path = '/me/route?day=${(body as Map)['day']}';
     }
     if (method == 'POST' && path.endsWith('/reject')) {
       if (rejectOffline) throw const ConnectionException();
@@ -56,8 +62,8 @@ class ListApi implements ApiClient {
         'company': {'name': 'Công ty Mẫu', 'address': '1 Nguyễn Huệ'},
         'nearMinutes': 60,
         'lateMinutes': 45,
-        'status': 'UNCONFIRMED',
-        'confirmedAt': null,
+        'status': confirmed == null ? 'UNCONFIRMED' : 'CONFIRMED',
+        'confirmedAt': confirmed == null ? null : '2026-11-11T13:05:00.000Z',
         'reasons': <String>[],
         'stops': stops,
       };
@@ -102,6 +108,7 @@ void main() {
     controller = AssignedOrdersController(
       CourierOrdersRepository(api: api, box: box, token: () => 't'),
       queue: ContactQueue(api: api, box: contacts, token: () => 't'),
+      now: () => DateTime.utc(2026, 11, 11, 1),
     );
   });
   tearDown(() async {
@@ -116,6 +123,7 @@ void main() {
     double scale = 1,
     DateTime? date,
     RunController? runs,
+    bool pending = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -123,12 +131,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
-          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+          // Thẻ trễ chớp liên tục; hiệu ứng có test riêng, ở đây tắt để pumpAndSettle dừng được.
+          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale), disableAnimations: true),
           child: AssignedOrdersScreen(
             controller: controller,
             initialDate: date,
             runs: runs,
-            today: () => DateTime(2026, 11, 11),
             launch: (uri) async {
               opened.add(uri);
               return true;
@@ -138,7 +146,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (pending) {
+      await tester.tap(find.byKey(const Key('tab-pending')));
+      await tester.pumpAndSettle();
+    }
   }
+
+  Finder stat(String key, String value) => find.descendant(of: find.byKey(Key(key)), matching: find.text(value));
 
   testWidgets('Chờ liên hệ chỉ có đơn chưa liên hệ, sát ngày nhất lên đầu, có Gọi và Từ chối', (tester) async {
     api.items = [
@@ -161,26 +175,47 @@ void main() {
       findsNothing,
       reason: 'thẻ chờ thay chữ trạng thái bằng icon gọi',
     );
-    // Ô đếm: 3 đã chia, 1 đã liên hệ, 1 chưa gọi được.
-    for (final (key, value) in [('stat-assigned', '3'), ('stat-contacted', '1'), ('stat-not-reached', '1')]) {
-      expect(find.descendant(of: find.byKey(Key(key)), matching: find.text(value)), findsOneWidget);
+    // Ô đếm: 3 chờ liên hệ, 1 đã liên hệ, 1 chưa gọi được; không còn chữ Đã chia.
+    for (final (key, value) in [('stat-pending', '3'), ('stat-contacted', '1'), ('stat-not-reached', '1')]) {
+      expect(stat(key, value), findsOneWidget);
     }
+    expect(find.text('Đã chia'), findsNothing);
   });
 
-  testWidgets('Đơn lên tuyến mặc định ngày mai, chỉ có đơn đã đồng ý', (tester) async {
-    api.agreed.add('9');
-    api.items = [order('1', '2026-11-12'), order('9', '2026-11-12', status: 'CONTACTED'), order('3', '2026-11-14')];
-    await show(tester);
-    expect(find.text('Đơn lên tuyến (1)'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('segment-day')));
+  testWidgets('mở vào tab Đang giao (bên trái) của hôm nay; số trên đầu đổi theo tab', (tester) async {
+    api.agreed.addAll(['4', '5']);
+    api.items = [
+      order('4', '2026-11-11', status: 'CONTACTED', time: '07:30'),
+      order('5', '2026-11-11', status: 'CONTACTED', time: '14:00'),
+      order('1', '2026-11-12'),
+    ];
+    await show(tester, pending: false);
+    expect(tester.getTopLeft(find.byKey(const Key('tab-delivery'))).dx,
+        lessThan(tester.getTopLeft(find.byKey(const Key('tab-pending'))).dx));
+    expect(find.text('Đang giao (2)'), findsOneWidget);
+    expect(find.text('Chờ liên hệ (1)'), findsOneWidget);
+    expect(find.byKey(const Key('delivery-card-4')), findsOneWidget);
+    expect(find.byKey(const Key('day-picker')), findsNothing);
+    expect(find.textContaining('11/11/2026'), findsWidgets);
+    // 08:00 giờ Việt Nam: đơn 07:30 đã trễ.
+    for (final (key, value) in [('stat-waiting', '2'), ('stat-done', '0'), ('stat-late', '1')]) {
+      expect(stat(key, value), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const Key('tab-pending')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('12/11/2026'), findsWidgets);
-    expect(find.text('Khách 9'), findsOneWidget);
-    expect(find.text('Khách 1'), findsNothing);
-    expect(find.text('Khách 3'), findsNothing);
-    // Chặng đầu từ công ty, có Chốt tuyến.
-    expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
-    expect(find.byKey(const Key('route-confirm')), findsOneWidget);
+    for (final (key, value) in [('stat-pending', '1'), ('stat-contacted', '2'), ('stat-not-reached', '0')]) {
+      expect(stat(key, value), findsOneWidget);
+    }
+    expect(find.byKey(const Key('stat-late')), findsNothing);
+  });
+
+  testWidgets('quay lại màn Giao Hàng thì về tab Đang giao', (tester) async {
+    api.items = [order('1', '2026-11-12')];
+    await show(tester);
+    expect(find.byKey(const Key('card-agree-1')), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await show(tester, pending: false);
+    expect(find.text('Hôm nay chưa có đơn giao'), findsOneWidget);
   });
 
   testWidgets('Đã liên hệ đưa đơn lên cuối tuyến, thẻ chờ kế tiếp đi từ đơn đó', (tester) async {
@@ -197,18 +232,12 @@ void main() {
     await tester.tap(find.byKey(const Key('card-agree-1')));
     await tester.pumpAndSettle();
     expect(find.text('Khách 1'), findsNothing);
-    expect(find.text('Đơn lên tuyến (1)'), findsOneWidget);
     expect(find.textContaining('DH1 đã lên tuyến'), findsOneWidget);
     await tester.tap(find.byKey(const Key('card-directions-2')));
     expect(opened.last.queryParameters['origin'], '1 Lê Lợi, Thủ Đức, TP. Hồ Chí Minh');
     // Đơn ngày khác vẫn đi từ công ty.
     await tester.tap(find.byKey(const Key('card-directions-3')));
     expect(opened.last.queryParameters['origin'], '1 Nguyễn Huệ');
-
-    await tester.tap(find.byKey(const Key('segment-day')));
-    await tester.pumpAndSettle();
-    expect(find.text('Khách 1'), findsOneWidget);
-    expect(find.text('Từ Công ty Mẫu'), findsOneWidget);
   });
 
   testWidgets('mất mạng vẫn bấm Đã liên hệ được: đơn lên tuyến kèm Chưa đồng bộ', (tester) async {
@@ -224,19 +253,17 @@ void main() {
     expect(find.textContaining('chưa đồng bộ'), findsOneWidget);
     await tester.tap(find.byKey(const Key('card-directions-2')));
     expect(opened.last.queryParameters['origin'], '1 Lê Lợi, Thủ Đức, TP. Hồ Chí Minh');
-    await tester.tap(find.byKey(const Key('segment-day')));
-    await tester.pumpAndSettle();
-    expect(find.text('Khách 1'), findsOneWidget);
-    expect(find.text('Chưa đồng bộ'), findsOneWidget);
     controller.queue!.dispose();
   });
 
-  testWidgets('mở từ thông báo một ngày thì vào mục Đơn lên tuyến của ngày đó', (tester) async {
-    api.agreed.addAll(['3', '1']);
-    api.items = [order('3', '2026-11-14', status: 'CONTACTED'), order('1', '2026-11-12', status: 'CONTACTED')];
-    await show(tester, date: DateTime(2026, 11, 14));
-    expect(find.text('Khách 3'), findsOneWidget);
-    expect(find.text('Khách 1'), findsNothing);
+  testWidgets('mở từ thông báo: ngày hôm nay vào Đang giao, ngày khác vào Chờ liên hệ', (tester) async {
+    api.agreed.add('3');
+    api.items = [order('3', '2026-11-11', status: 'CONTACTED'), order('1', '2026-11-12')];
+    await show(tester, date: DateTime(2026, 11, 11), pending: false);
+    expect(find.byKey(const Key('delivery-card-3')), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await show(tester, date: DateTime(2026, 11, 12), pending: false);
+    expect(find.byKey(const Key('card-agree-1')), findsOneWidget);
   });
 
   testWidgets('từ chối trên thẻ: gõ lý do, đơn biến khỏi danh sách', (tester) async {
@@ -275,7 +302,10 @@ void main() {
     await show(tester);
     expect(find.textContaining('Đang xem dữ liệu lúc'), findsOneWidget);
     await box.clear();
-    controller = AssignedOrdersController(CourierOrdersRepository(api: api, box: box, token: () => 't'));
+    controller = AssignedOrdersController(
+      CourierOrdersRepository(api: api, box: box, token: () => 't'),
+      now: () => DateTime.utc(2026, 11, 11, 1),
+    );
     await show(tester);
     expect(find.text('Thử lại'), findsOneWidget);
   });
@@ -283,6 +313,15 @@ void main() {
   testWidgets('trống và màn 320 điểm chữ 1,5 không tràn', (tester) async {
     await show(tester, size: const Size(320, 568), scale: 1.5);
     expect(find.textContaining('Không còn đơn chờ liên hệ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await show(tester, size: const Size(320, 568), scale: 1.5, pending: false);
+    await tester.scrollUntilVisible(
+      find.text('Hôm nay chưa có đơn giao'),
+      100,
+      scrollable: find.descendant(of: find.byType(TodayView), matching: find.byType(Scrollable)).first,
+    );
+    expect(find.text('Hôm nay chưa có đơn giao'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -318,5 +357,96 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('Đơn DH1 đã bị quản lý lấy lại hoặc hủy; app đã dừng ghi quãng đường.'), findsOneWidget);
+  });
+
+  testWidgets('màn Giao Hàng tính lại số Trễ mỗi đầu phút mà không cần tải lại', (tester) async {
+    var now = DateTime.utc(2026, 11, 11, 2, 9, 30); // 09:09:30 giờ Việt Nam
+    controller = AssignedOrdersController(CourierOrdersRepository(api: api, box: box, token: () => 't'), now: () => now);
+    api.agreed.add('4');
+    api.items = [order('4', '2026-11-11', status: 'CONTACTED', time: '09:10')];
+    await show(tester, pending: false);
+    expect(stat('stat-late', '0'), findsOneWidget);
+    final loads = api.loads;
+    now = DateTime.utc(2026, 11, 11, 2, 10, 1);
+    await tester.pump(const Duration(minutes: 1));
+    expect(stat('stat-late', '1'), findsOneWidget);
+    expect(api.loads, loads);
+  });
+
+  testWidgets('tab Chờ liên hệ có ô Tuyến ngày mai: chốt tuyến, mở Xem tuyến', (tester) async {
+    api.agreed.addAll(['8', '9']);
+    api.items = [
+      order('8', '2026-11-12', status: 'CONTACTED'),
+      order('9', '2026-11-12', status: 'CONTACTED'),
+      order('1', '2026-11-12'),
+    ];
+    await show(tester, size: const Size(390, 1600));
+    expect(find.descendant(of: find.byKey(const Key('upcoming-tomorrow')), matching: find.text('2 đơn đã liên hệ · Chưa chốt')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const Key('route-confirm')));
+    await tester.pumpAndSettle();
+    expect(api.confirmed, ['8', '9']);
+    expect(find.textContaining('✓ Đã chốt'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('route-open-2026-11-12')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tuyến ngày 12/11'), findsOneWidget);
+    expect(find.byKey(const Key('delivery-card-8')), findsOneWidget);
+  });
+
+  group('kéo xuống để làm mới, tự tải lại', () {
+    Future<void> pull(WidgetTester tester, Type list) async {
+      final scrollable = find.descendant(of: find.byType(list), matching: find.byType(Scrollable)).first;
+      await tester.fling(scrollable, const Offset(0, 500), 1500);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('không còn nút làm mới; kéo xuống ở cả hai tab (kể cả khi trống) thì tải lại', (tester) async {
+      api.items = [order('1', '2026-11-12')];
+      await show(tester, pending: false);
+      expect(find.byTooltip('Làm mới đơn'), findsNothing);
+      var loads = api.loads;
+      await pull(tester, TodayView);
+      expect(api.loads, greaterThan(loads));
+      await tester.tap(find.byKey(const Key('tab-pending')));
+      await tester.pumpAndSettle();
+      loads = api.loads;
+      await pull(tester, ListView);
+      expect(api.loads, greaterThan(loads));
+    });
+
+    testWidgets('mất mạng mà kéo để làm mới thì báo chưa có mạng, giữ bản lưu', (tester) async {
+      api.items = [order('1', '2026-11-12')];
+      await show(tester, pending: false);
+      api.offline = true;
+      await pull(tester, TodayView);
+      expect(find.textContaining('Chưa có mạng'), findsOneWidget);
+      // Dòng báo bản lưu dưới tiêu đề vẫn còn (cùng chữ với thông báo nổi).
+      expect(find.textContaining('Đang xem dữ liệu lúc'), findsNWidgets(2));
+    });
+
+    testWidgets('màn đang mở thì tự tải lại sau 2 phút; mất mạng thì thử lại sau 10 giây', (tester) async {
+      api.items = [order('1', '2026-11-12')];
+      await show(tester, pending: false);
+      var loads = api.loads;
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(api.loads, greaterThan(loads));
+      api.offline = true;
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      loads = api.loads;
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(api.loads, greaterThan(loads));
+    });
+  });
+
+  testWidgets('tab Đang giao không còn thanh Xem cả tuyến · Chốt tuyến dưới đáy', (tester) async {
+    api.agreed.add('4');
+    api.items = [order('4', '2026-11-11', status: 'CONTACTED')];
+    await show(tester, pending: false);
+    expect(find.byKey(const Key('route-whole')), findsNothing);
+    expect(find.byKey(const Key('route-confirm')), findsNothing);
+    expect(find.byKey(const Key('whole-route')), findsOneWidget);
   });
 }

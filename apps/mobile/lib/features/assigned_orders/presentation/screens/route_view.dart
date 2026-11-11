@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../shared/formatters.dart';
@@ -9,15 +9,11 @@ import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
 import '../../data/route_repository.dart';
-import '../widgets/assigned_order_card.dart';
-import '../controllers/run_controller.dart';
+import '../widgets/route_maps.dart';
+import '../widgets/delivery_card.dart';
 import '../widgets/route_leg_row.dart';
-import '../widgets/run_actions.dart';
 
-typedef MapsLauncher = Future<bool> Function(Uri uri);
 
-/// Mở Google Maps (app nếu có, không thì trình duyệt).
-Future<bool> openMaps(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
 /// Mục Theo ngày: tuyến trong ngày xếp theo giờ cúng, kéo hoặc bấm Lên, Xuống để đổi thứ tự rồi Chốt tuyến.
 /// Mỗi đơn có một dòng chặng ghi điểm đi và nút Chỉ đường.
@@ -33,7 +29,7 @@ class RouteView extends StatefulWidget {
     this.launch,
     this.extraStops = const [],
     this.onCall,
-    this.runs,
+    this.onChanged,
   });
 
   final RouteRepository repository;
@@ -42,7 +38,11 @@ class RouteView extends StatefulWidget {
 
   /// Đổi giá trị này (ví dụ thời điểm tải đơn) để tải lại tuyến.
   final Object? revision;
-  final Future<void> Function(CourierOrder order) onOpen;
+  /// Mở chi tiết đơn, kèm Đưa lên trước, Đưa xuống sau (null ở đầu, cuối tuyến).
+  final Future<void> Function(CourierOrder order, {VoidCallback? onMoveUp, VoidCallback? onMoveDown}) onOpen;
+
+  /// Tuyến vừa tải hoặc vừa chốt, để màn trước cập nhật ô Tuyến ngày mai.
+  final void Function(CourierRoute route)? onChanged;
 
   /// Từ chối đơn với lý do gợi ý; trả true khi đơn đã rời khỏi tay mình.
   final Future<bool> Function(CourierOrder order, String suggestedReason) onReject;
@@ -55,9 +55,6 @@ class RouteView extends StatefulWidget {
 
   /// Gọi khách từ icon điện thoại trên thẻ.
   final void Function(CourierOrder order)? onCall;
-
-  /// Chạy đơn (Phase 5): có thì thẻ hiện Xuất phát, Tới nơi, Hủy xuất phát, Đã tới.
-  final RunController? runs;
 
   @override
   State<RouteView> createState() => _RouteViewState();
@@ -104,6 +101,7 @@ class _RouteViewState extends State<RouteView> {
       _stops = [...route.stops];
       _dirty = false;
     });
+    widget.onChanged?.call(route);
   }
 
   void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -114,6 +112,12 @@ class _RouteViewState extends State<RouteView> {
       _stops.insert(to, _stops.removeAt(from));
       _dirty = true;
     });
+  }
+
+  /// Đưa đơn [id] lên (-1) hoặc xuống (+1) một bậc, tìm vị trí lúc bấm.
+  void _moveBy(String id, int delta) {
+    final index = _stops.indexWhere((stop) => stop.id == id);
+    if (index >= 0) _move(index, index + delta);
   }
 
   Future<void> _confirm() async {
@@ -137,14 +141,7 @@ class _RouteViewState extends State<RouteView> {
     }
   }
 
-  Future<void> _launch(Uri uri) async {
-    try {
-      if (await (widget.launch ?? openMaps)(uri)) return;
-    } on Exception {
-      // Rơi xuống báo lỗi bên dưới.
-    }
-    if (mounted) _say('Không mở được bản đồ.');
-  }
+  Future<void> _launch(Uri uri) => launchMaps(context, uri, launch: widget.launch);
 
   String _address(CourierOrder order) => mapsAddress(order.address, order.district);
 
@@ -154,16 +151,6 @@ class _RouteViewState extends State<RouteView> {
     for (final extra in widget.extraStops)
       if (!_stops.any((stop) => stop.id == extra.id)) extra,
   ];
-
-  /// Đơn đầu tiên chưa tới theo thứ tự tuyến: nút Xuất phát của nó nổi bật.
-  int get _firstNotArrived {
-    final all = _all;
-    for (var index = 0; index < all.length; index++) {
-      final status = widget.runs?.statusOf(all[index].id, all[index].status) ?? all[index].status;
-      if (status != 'ARRIVED') return index;
-    }
-    return -1;
-  }
 
   List<RouteLeg> get _legs => routeLegs([
     for (final stop in _all)
@@ -175,47 +162,12 @@ class _RouteViewState extends State<RouteView> {
       ),
   ], nearMinutes: _route!.nearMinutes);
 
-  Future<void> _wholeRoute() async {
-    final company = _route!.companyAddress.trim();
-    final points = [if (company.isNotEmpty) company, for (final stop in _all) _address(stop)];
-    final parts = wholeRouteUris(points);
-    if (parts == null) return _launch(legUri(destination: points.single));
-    if (parts.length == 1) return _launch(parts.single);
-    final chosen = await showModalBottomSheet<Uri>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: const Text('Xem cả tuyến'),
-              subtitle: Text('Google Maps nhận tối đa $defaultMaxWaypoints điểm dừng mỗi lần, tuyến chia ${parts.length} phần.'),
-            ),
-            for (var index = 0; index < parts.length; index++)
-              ListTile(
-                key: Key('route-part-$index'),
-                leading: const Icon(Icons.map_outlined),
-                title: Text('Phần ${index + 1}'),
-                subtitle: Text(_partLabel(index, company.isNotEmpty)),
-                onTap: () => Navigator.pop(context, parts[index]),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (chosen != null) await _launch(chosen);
-  }
-
-  /// Phần thứ [index] đi từ đâu tới đơn nào, đánh số theo tuyến.
-  String _partLabel(int index, bool fromCompany) {
-    final step = defaultMaxWaypoints + 1;
-    final lastPoint = _all.length - (fromCompany ? 0 : 1);
-    final start = index * step;
-    final end = (start + step).clamp(0, lastPoint);
-    int stopNumber(int point) => fromCompany ? point : point + 1;
-    final from = start == 0 && fromCompany ? 'công ty' : 'đơn ${stopNumber(start)}';
-    return 'Từ $from tới đơn ${stopNumber(end)}';
-  }
+  Future<void> _wholeRoute() => openWholeRoute(
+    context,
+    companyAddress: _route!.companyAddress,
+    stops: [for (final stop in _all) _address(stop)],
+    launch: widget.launch,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -309,64 +261,45 @@ class _RouteViewState extends State<RouteView> {
     final from = leg.from == null ? null : all.firstWhere((stop) => stop.id == leg.from!.id);
     final origin = from == null ? route.companyAddress : _address(from);
     final unsynced = !movable || (widget.queue?.hasPending(order.id) ?? false);
+    final up = movable && index > 0 ? () => _moveBy(order.id, -1) : null;
+    final down = movable && index < _stops.length - 1 ? () => _moveBy(order.id, 1) : null;
+    final card = DeliveryCard(
+      order: order,
+      index: index + 1,
+      status: order.status,
+      unsynced: unsynced,
+      onTap: () => widget.onOpen(order, onMoveUp: up, onMoveDown: down),
+      onCall: widget.onCall == null ? null : () => widget.onCall!(order),
+      onDirections: () => _launch(legUri(origin: origin, destination: _address(order))),
+    );
     return Padding(
       key: ValueKey(order.id),
       padding: const EdgeInsets.only(bottom: 12),
-      child: AssignedOrderCard(
-        order: order,
-        number: index + 1,
-        pending: unsynced,
-        onTap: () => widget.onOpen(order),
-        onCall: widget.onCall == null ? null : () => widget.onCall!(order),
-        directionsKey: Key('route-directions-${order.id}'),
-        onDirections: () => _launch(legUri(origin: origin, destination: _address(order))),
-        leg: RouteLegRow(
-          leg: leg,
-          companyName: route.companyName,
-          onReject: leg.warning == LegWarning.near && from != null ? () => _rejectNear(order, from) : null,
-        ),
-        footer: movable
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.runs != null) ...[
-                    const SizedBox(height: 10),
-                    RunActions(
-                      order: order,
-                      controller: widget.runs!,
-                      primary: index == _firstNotArrived,
-                      onDirections: (_) => _launch(legUri(origin: origin, destination: _address(order))),
-                    ),
-                  ],
-                  Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  _ToolButton(
-                    key: Key('route-up-${order.id}'),
-                    tooltip: 'Lên trên',
-                    icon: Icons.keyboard_arrow_up,
-                    onPressed: index == 0 ? null : () => _move(index, index - 1),
-                  ),
-                  const SizedBox(width: 6),
-                  _ToolButton(
-                    key: Key('route-down-${order.id}'),
-                    tooltip: 'Xuống dưới',
-                    icon: Icons.keyboard_arrow_down,
-                    onPressed: index == _stops.length - 1 ? null : () => _move(index, index + 1),
-                  ),
-                  const SizedBox(width: 6),
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const Tooltip(
-                      message: 'Giữ và kéo để đổi thứ tự',
-                      child: SizedBox(width: 44, height: 44, child: Icon(Icons.drag_indicator, color: Colors.white)),
-                    ),
-                  ),
-                ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Dòng chặng chỉ hiện khi có cảnh báo Sát giờ, Sai thứ tự giờ, Cùng địa chỉ (FR-011).
+          if (leg.warning != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: RouteLegRow(
+                leg: leg,
+                companyName: route.companyName,
+                onLight: true,
+                onReject: leg.warning == LegWarning.near && from != null ? () => _rejectNear(order, from) : null,
               ),
-                ],
-              )
-            : null,
+            ),
+          if (!movable)
+            card
+          else
+            Semantics(
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: 'Đưa lên trước'): ?up,
+                const CustomSemanticsAction(label: 'Đưa xuống sau'): ?down,
+              },
+              child: ReorderableDelayedDragStartListener(index: index, child: card),
+            ),
+        ],
       ),
     );
   }
@@ -494,26 +427,3 @@ class _Hint extends StatelessWidget {
 }
 
 /// Nút nhỏ Lên, Xuống trên nền thẻ đậm.
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({super.key, required this.tooltip, required this.icon, required this.onPressed});
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: .2),
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: Colors.white.withValues(alpha: .08),
-        disabledForegroundColor: Colors.white.withValues(alpha: .4),
-        fixedSize: const Size(44, 44),
-      ),
-      icon: Icon(icon),
-    );
-  }
-}

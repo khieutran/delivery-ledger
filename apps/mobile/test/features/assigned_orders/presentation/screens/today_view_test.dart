@@ -1,0 +1,280 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
+
+import '../../../../support/run_fakes.dart';
+import '../controllers/assigned_orders_controller_test.dart' show FakeApi, order, vn;
+
+void main() {
+  late Directory directory;
+  late FakeApi api;
+  late DateTime now;
+  late AssignedOrdersController controller;
+  late RunController runs;
+  late List<String> events;
+  late List<Uri> opened;
+
+  setUp(() async {
+    directory = await Directory.systemTemp.createTemp('today_view_test');
+    Hive.init(directory.path);
+    final box = await Hive.openBox<dynamic>('assigned_orders', bytes: Uint8List(0));
+    final runBox = await Hive.openBox<dynamic>('delivery_runs', bytes: Uint8List(0));
+    api = FakeApi();
+    now = vn(11, 8);
+    events = [];
+    opened = [];
+    controller = AssignedOrdersController(CourierOrdersRepository(api: api, box: box, token: () => 't'), now: () => now);
+    runs = RunController(
+      repository: RunRepository(runBox),
+      queue: RunQueue(api: RecordingApi(), box: runBox, token: () => 't'),
+      tracker: FakeTracker(),
+      camera: FakeCamera(),
+      now: () => now.toUtc(),
+    );
+    controller
+      ..statusOf = runs.statusOf
+      ..activeOrderId = (() => runs.active?.orderId);
+  });
+  tearDown(() async {
+    controller.dispose();
+    runs.queue.dispose();
+    await Hive.close();
+    await directory.delete(recursive: true);
+  });
+
+  /// Chạy phần bất đồng bộ thật (Hive, hàng chờ) rồi dựng lại.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> show(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(controller.refresh);
+    await tester.pumpWidget(
+      MaterialApp(
+        // Thẻ trễ chớp liên tục; hiệu ứng có test riêng, ở đây tắt để pumpAndSettle dừng được.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: TodayView(
+            controller: controller,
+            runs: runs,
+            onOpen: (CourierOrder order) async => events.add('open ${order.id}'),
+            onCall: (CourierOrder order) => events.add('call ${order.id}'),
+            onShowPending: () => events.add('pending'),
+            launch: (uri) async {
+              opened.add(uri);
+              return true;
+            },
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  List<String> cardOrder(WidgetTester tester) {
+    final cards = find.byWidgetPredicate((widget) => widget.key is ValueKey<String> &&
+        (widget.key! as ValueKey<String>).value.startsWith('delivery-card-'));
+    final found = cards.evaluate().map((element) => element.widget.key! as ValueKey<String>).toList()
+      ..sort((a, b) => tester.getTopLeft(find.byKey(a)).dy.compareTo(tester.getTopLeft(find.byKey(b)).dy));
+    return [for (final key in found) key.value.substring('delivery-card-'.length)];
+  }
+
+  testWidgets('dòng ngày có âm lịch và nút Cả tuyến; thẻ theo thứ tự tuyến, có số', (tester) async {
+    api.items = [order('1', '2026-11-11', time: '09:00'), order('2', '2026-11-11', time: '10:00'), order('3', '2026-11-12')];
+    api.routeOrder['2026-11-11'] = ['2', '1'];
+    await show(tester);
+    expect(find.textContaining('11/11/2026 · '), findsOneWidget);
+    expect(find.textContaining('âm'), findsOneWidget);
+    expect(find.byKey(const Key('whole-route')), findsOneWidget);
+    expect(cardOrder(tester), ['2', '1']);
+    expect(find.descendant(of: find.byKey(const Key('delivery-card-2')), matching: find.text('1')), findsOneWidget);
+  });
+
+  testWidgets('Xuất phát nền đặc chỉ ở đơn chưa tới đầu tiên khi chưa chạy đơn nào', (tester) async {
+    api.items = [
+      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+      order('2', '2026-11-11'),
+      order('3', '2026-11-11'),
+    ];
+    await show(tester);
+    expect(find.byKey(const Key('run-start-1')), findsNothing);
+    expect(tester.widget(find.byKey(const Key('run-start-2'))), isA<FilledButton>());
+    expect(tester.widget(find.byKey(const Key('run-start-3'))), isA<OutlinedButton>());
+
+    await tester.runAsync(() => runs.start(controller.today().stops[1]));
+    await settle(tester);
+    expect(find.byKey(const Key('run-arrive-2')), findsOneWidget);
+    expect(tester.widget(find.byKey(const Key('run-start-3'))), isA<OutlinedButton>());
+  });
+
+  testWidgets('đơn đang chạy từ hôm trước nằm trên cùng, không số, ghi ngày hẹn', (tester) async {
+    api.items = [order('1', '2026-11-11')];
+    api.extra['9'] = order('9', '2026-11-10', status: 'ON_THE_WAY');
+    await tester.runAsync(() => runs.start(CourierOrder.fromJson(api.extra['9']!)));
+    await show(tester);
+    expect(cardOrder(tester), ['9', '1']);
+    expect(find.text('Hẹn 10/11'), findsOneWidget);
+    expect(find.byKey(const Key('run-arrive-9')), findsOneWidget);
+  });
+
+  testWidgets('chạm thẻ mở chi tiết; nút Gọi gọi khách', (tester) async {
+    api.items = [
+      {...order('1', '2026-11-11'), 'phones': ['0900000001']},
+    ];
+    await show(tester);
+    await tester.tap(find.text('Khách 1'));
+    await tester.tap(find.byKey(const Key('run-call-1')));
+    expect(events, ['open 1', 'call 1']);
+  });
+
+  testWidgets('Chỉ đường: đơn đầu đi từ công ty, đơn sau đi từ đơn trước', (tester) async {
+    api.items = [order('1', '2026-11-11'), order('2', '2026-11-11')];
+    await show(tester);
+    await tester.tap(find.byKey(const Key('run-maps-1')));
+    await tester.tap(find.byKey(const Key('run-maps-2')));
+    expect(opened.first.queryParameters['origin'], '1 Nguyễn Huệ');
+    expect(opened.last.queryParameters['origin'], contains('1 Lê Lợi'));
+    expect(opened.last.queryParameters['destination'], contains('2 Lê Lợi'));
+  });
+
+  testWidgets('hôm nay chưa có đơn thì báo và có nút sang tab Chờ liên hệ', (tester) async {
+    api.items = [order('3', '2026-11-12')];
+    await show(tester);
+    expect(find.text('Hôm nay chưa có đơn giao'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('show-pending')));
+    expect(events, ['pending']);
+  });
+
+  testWidgets('mỗi phút tính lại: gần trễ đếm xuống, qua giờ hẹn thì tự chuyển trễ', (tester) async {
+    now = vn(11, 9, 0);
+    api.items = [order('1', '2026-11-11', time: '09:10'), order('2', '2026-11-11', time: '08:50')];
+    await show(tester);
+    expect(find.text('Còn 10 phút'), findsOneWidget);
+    expect(find.text('Trễ 10 phút'), findsOneWidget);
+    expect(controller.deliveryCounts().late, 1);
+
+    now = vn(11, 9, 1);
+    controller.tick();
+    await tester.pump();
+    expect(find.text('Còn 9 phút'), findsOneWidget);
+
+    now = vn(11, 9, 10);
+    controller.tick();
+    await tester.pump();
+    expect(find.text('Gần trễ'), findsNothing);
+    expect(find.text('Trễ 1 phút'), findsOneWidget);
+    expect(controller.deliveryCounts().late, 2);
+  });
+
+  testWidgets('đơn đã giao không cảnh báo', (tester) async {
+    now = vn(11, 9, 30);
+    api.items = [order('1', '2026-11-11', time: '09:00', status: 'ARRIVED', arrivedAt: '2026-11-11T02:20:00.000Z')];
+    await show(tester);
+    expect(find.byKey(const Key('late-banner-1')), findsNothing);
+  });
+
+  group('giữ lâu rồi kéo để đổi thứ tự', () {
+    Future<void> drag(WidgetTester tester, String id, double dy, {bool hold = true}) async {
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Khách $id')));
+      if (hold) await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(Offset(0, dy / 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await settle(tester);
+    }
+
+    setUp(() {
+      api.items = [
+        order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+        order('2', '2026-11-11'),
+        order('3', '2026-11-11'),
+        order('4', '2026-11-11'),
+      ];
+    });
+
+    double height(WidgetTester tester, String id) => tester.getSize(find.byKey(Key('delivery-card-$id'))).height + 12;
+
+    testWidgets('giữ rồi kéo đơn 4 lên trên đơn 2: thứ tự đổi, lưu lên máy chủ, đơn đã giao vẫn đứng đầu', (tester) async {
+      await show(tester);
+      await drag(tester, '4', -(height(tester, '2') + height(tester, '3')) - 10);
+      expect(cardOrder(tester), ['1', '4', '2', '3']);
+      expect(api.confirmed.last, ['1', '4', '2', '3']);
+      expect(find.descendant(of: find.byKey(const Key('delivery-card-4')), matching: find.text('2')), findsOneWidget);
+    });
+
+    testWidgets('lướt nhanh không giữ thì chỉ cuộn, không đổi thứ tự', (tester) async {
+      await show(tester);
+      await drag(tester, '4', -300, hold: false);
+      expect(cardOrder(tester), ['1', '2', '3', '4']);
+      expect(api.confirmed, isEmpty);
+    });
+
+    testWidgets('không thả được lên trên đơn đã giao; đơn đã giao không nhấc được', (tester) async {
+      await show(tester);
+      await drag(tester, '3', -(height(tester, '1') + height(tester, '2')) - 40);
+      expect(cardOrder(tester).first, '1');
+      await drag(tester, '1', 400);
+      expect(cardOrder(tester).first, '1');
+    });
+
+    testWidgets('mất mạng vẫn đổi được, thẻ giữ thứ tự mới', (tester) async {
+      await show(tester);
+      api.offline = true;
+      await drag(tester, '4', -(height(tester, '2') + height(tester, '3')) - 10);
+      expect(cardOrder(tester), ['1', '4', '2', '3']);
+      expect(api.confirmed, isEmpty);
+    });
+
+    testWidgets('thẻ chưa giao có thao tác Đưa lên trước, Đưa xuống sau cho trình đọc màn hình', (tester) async {
+      final handle = tester.ensureSemantics();
+      await show(tester);
+      final data = tester.getSemantics(find.byKey(const Key('delivery-card-3'))).getSemanticsData();
+      final labels = [
+        for (final id in data.customSemanticsActionIds ?? <int>[]) CustomSemanticsAction.getAction(id)!.label,
+      ];
+      expect(labels, containsAll(['Đưa lên trước', 'Đưa xuống sau']));
+      handle.dispose();
+    });
+  });
+
+  testWidgets('không có Chốt tuyến; Cả tuyến mở bản đồ từ công ty qua các đơn chưa tới theo thứ tự hiện tại', (tester) async {
+    api.items = [
+      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+      order('2', '2026-11-11'),
+      order('3', '2026-11-11'),
+    ];
+    api.routeOrder['2026-11-11'] = ['1', '3', '2'];
+    await show(tester);
+    expect(find.byKey(const Key('route-confirm')), findsNothing);
+    expect(find.text('Chốt tuyến'), findsNothing);
+    await tester.tap(find.byKey(const Key('whole-route')));
+    final uri = opened.single;
+    expect(uri.queryParameters['origin'], '1 Nguyễn Huệ');
+    expect(uri.queryParameters['waypoints'], contains('3 Lê Lợi'));
+    expect(uri.queryParameters['destination'], contains('2 Lê Lợi'));
+    expect(uri.toString(), isNot(contains('1%20L%C3%AA')));
+  });
+}

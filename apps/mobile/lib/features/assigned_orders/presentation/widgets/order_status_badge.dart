@@ -6,7 +6,12 @@ import '../../../../app/app_theme.dart';
 OrderStatusStyle orderStatusStyle(String status) =>
     status == 'CONTACTED' ? OrderStatusStyle.shipping : OrderStatusStyle.pending;
 
-String orderStatusLabel(String status) => status == 'CONTACTED' ? 'Đã liên hệ' : 'Đã chia';
+String orderStatusLabel(String status) => switch (status) {
+  'CONTACTED' => 'Đã liên hệ',
+  'ON_THE_WAY' => 'Đang giao',
+  'ARRIVED' => 'Đã giao',
+  _ => 'Đã chia',
+};
 
 /// Nhãn trạng thái viền tròn, luôn có chữ.
 class OrderStatusBadge extends StatelessWidget {

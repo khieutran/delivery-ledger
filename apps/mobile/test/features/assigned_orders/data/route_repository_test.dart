@@ -32,6 +32,9 @@ class RouteApi implements ApiClient {
   void Function()? onUnauthorized;
   bool offline = false;
   bool stale = false;
+
+  /// Số lần chốt tiếp theo bị 409 rồi mới nhận.
+  int staleTimes = 0;
   Map<String, dynamic> current = route([stop('000001', '09:00'), stop('000002', '10:00')]);
   final calls = <String>[];
   Object? confirmed;
@@ -42,6 +45,10 @@ class RouteApi implements ApiClient {
     if (offline) throw const ConnectionException();
     if (method == 'POST') {
       if (stale) throw const ApiException('ROUTE_STALE', 'Đơn trong ngày đã thay đổi', 409);
+      if (staleTimes > 0) {
+        staleTimes--;
+        throw const ApiException('ROUTE_STALE', 'Đơn trong ngày đã thay đổi', 409);
+      }
       confirmed = body;
       return {...current, 'status': 'CONFIRMED', 'confirmedAt': '2026-11-11T11:00:00.000Z'};
     }
@@ -121,5 +128,49 @@ void main() {
     expect(result.outcome, ConfirmOutcome.offline);
     expect(result.route, isNull);
     expect((await repository.load(day)).status, RouteStatus.unconfirmed);
+  });
+
+  group('lưu thứ tự trong ngày (đổi thứ tự lúc đang giao)', () {
+    List<String> ids(CourierRoute route) => [for (final stop in route.stops) stop.id];
+    const key = 'pendingOrder:2026-11-12';
+
+    test('có mạng: gửi ngay, không giữ thứ tự chờ', () async {
+      expect(await repository.saveOrder(day, ['000002', '000001']), SaveOrderOutcome.saved);
+      expect((api.confirmed! as Map)['orderIds'], ['000002', '000001']);
+      expect(box.get(key), isNull);
+    });
+
+    test('mất mạng: giữ thứ tự chờ, đọc tuyến (bản lưu hay máy chủ) đều theo thứ tự đó', () async {
+      await repository.load(day);
+      api.offline = true;
+      expect(await repository.saveOrder(day, ['000002', '000001']), SaveOrderOutcome.offline);
+      expect(box.get(key), ['000002', '000001']);
+      expect(ids(await repository.load(day)), ['000002', '000001']);
+      api.offline = false;
+      expect(ids(await repository.load(day)), ['000002', '000001']);
+    });
+
+    test('có mạng lại thì gửi thứ tự chờ rồi xóa', () async {
+      api.offline = true;
+      await repository.saveOrder(day, ['000002', '000001']);
+      api.offline = false;
+      await repository.flushPending();
+      expect((api.confirmed! as Map)['orderIds'], ['000002', '000001']);
+      expect(box.get(key), isNull);
+    });
+
+    test('tuyến đổi trong lúc đó (409): giữ thứ tự tương đối, đơn mới nối cuối, gửi lại một lần', () async {
+      api.staleTimes = 1;
+      api.current = route([stop('000001', '09:00'), stop('000003', '11:00'), stop('000002', '10:00')]);
+      expect(await repository.saveOrder(day, ['000002', '000001']), SaveOrderOutcome.saved);
+      expect((api.confirmed! as Map)['orderIds'], ['000002', '000001', '000003']);
+      expect(box.get(key), isNull);
+    });
+
+    test('409 hai lần liền thì bỏ thứ tự chờ, trả về tuyến của máy chủ', () async {
+      api.staleTimes = 2;
+      expect(await repository.saveOrder(day, ['000002', '000001']), SaveOrderOutcome.stale);
+      expect(box.get(key), isNull);
+    });
   });
 }

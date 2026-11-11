@@ -54,6 +54,17 @@ enum ConfirmOutcome {
   offline,
 }
 
+enum SaveOrderOutcome {
+  /// Máy chủ đã lưu thứ tự mới.
+  saved,
+
+  /// Mất mạng: giữ thứ tự trên máy, gửi lại khi có mạng.
+  offline,
+
+  /// Tuyến đổi liên tục trên máy chủ: bỏ thứ tự trên máy, dùng tuyến máy chủ.
+  stale,
+}
+
 class ConfirmResult {
   const ConfirmResult(this.outcome, [this.route]);
   final ConfirmOutcome outcome;
@@ -73,8 +84,61 @@ class RouteRepository {
     } on ConnectionException {
       final raw = box.get(_key(day));
       if (raw == null) rethrow;
-      return CourierRoute.fromJson(_map(raw), isCached: true);
+      return _route(day, _map(raw), cached: true);
     }
+  }
+
+  /// Lưu thứ tự giao nhân viên vừa đổi trong ngày (research R6): gửi như chốt tuyến; mất mạng thì giữ
+  /// trên máy và gửi lại ở [flushPending]; tuyến đổi (409) thì giữ thứ tự tương đối, nối đơn mới, gửi lại một lần.
+  Future<SaveOrderOutcome> saveOrder(DateTime day, List<String> orderIds) async {
+    await box.put(_pendingKey(day), orderIds);
+    var result = await confirm(day, orderIds);
+    if (result.outcome == ConfirmOutcome.stale) {
+      final merged = _ordered(orderIds, [for (final stop in result.route!.stops) stop.id]);
+      await box.put(_pendingKey(day), merged);
+      result = await confirm(day, merged);
+    }
+    switch (result.outcome) {
+      case ConfirmOutcome.confirmed:
+        await box.delete(_pendingKey(day));
+        return SaveOrderOutcome.saved;
+      case ConfirmOutcome.offline:
+        return SaveOrderOutcome.offline;
+      case ConfirmOutcome.stale:
+        await box.delete(_pendingKey(day));
+        return SaveOrderOutcome.stale;
+    }
+  }
+
+  /// Gửi các thứ tự còn chờ (gọi sau mỗi lần tải được dữ liệu).
+  Future<void> flushPending() async {
+    final keys = box.keys.whereType<String>().where((key) => key.startsWith('pendingOrder:')).toList();
+    for (final key in keys) {
+      final day = DateTime.parse(key.substring('pendingOrder:'.length));
+      final ids = List<String>.from(box.get(key) as List);
+      if (await saveOrder(day, ids) == SaveOrderOutcome.offline) return;
+    }
+  }
+
+  /// Xếp [current] theo thứ tự tương đối của [wanted]; đơn không có trong [wanted] nối cuối theo thứ tự cũ.
+  static List<String> _ordered(List<String> wanted, List<String> current) {
+    final present = current.toSet();
+    return [
+      for (final id in wanted)
+        if (present.contains(id)) id,
+      for (final id in current)
+        if (!wanted.contains(id)) id,
+    ];
+  }
+
+  /// Tuyến từ dữ liệu máy chủ hoặc bản lưu, áp thứ tự đang chờ gửi nếu có.
+  CourierRoute _route(DateTime day, Map<String, dynamic> json, {bool cached = false}) {
+    final pending = box.get(_pendingKey(day));
+    if (pending is! List) return CourierRoute.fromJson(json, isCached: cached);
+    final stops = [for (final item in json['stops'] as List? ?? []) Map<String, dynamic>.from(item as Map)];
+    final byId = {for (final stop in stops) stop['id'] as String: stop};
+    final order = _ordered(List<String>.from(pending), [for (final stop in stops) stop['id'] as String]);
+    return CourierRoute.fromJson({...json, 'stops': [for (final id in order) byId[id]]}, isCached: cached);
   }
 
   Future<ConfirmResult> confirm(DateTime day, List<String> orderIds) async {
@@ -104,12 +168,14 @@ class RouteRepository {
   Future<CourierRoute> _save(DateTime day, dynamic response) async {
     final json = {..._map(response), 'fetchedAt': DateTime.now().toUtc().toIso8601String()};
     await box.put(_key(day), json);
-    return CourierRoute.fromJson(json);
+    return _route(day, json);
   }
 
   Map<String, dynamic> _map(dynamic raw) => Map<String, dynamic>.from(raw as Map);
 
   String _key(DateTime day) => 'route:${_day(day)}';
+
+  String _pendingKey(DateTime day) => 'pendingOrder:${_day(day)}';
 
   String _day(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-'

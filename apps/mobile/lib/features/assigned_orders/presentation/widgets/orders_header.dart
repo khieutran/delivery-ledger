@@ -1,26 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../../app/app_theme.dart';
 import '../../../../shared/formatters.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 
-/// Tên app, ngày đang xem và số đơn theo trạng thái liên hệ.
-class OrdersHeader extends StatelessWidget {
-  const OrdersHeader({
-    super.key,
-    required this.date,
-    required this.assigned,
-    required this.contacted,
-    required this.notReached,
-    required this.onPickDate,
-  });
+/// Một ô số trên đầu màn Giao Hàng; [alert] thì nền trắng chữ đỏ (đơn trễ).
+class HeaderStat {
+  const HeaderStat(this.key, this.label, this.value, {this.alert = false});
+  final String key;
+  final String label;
+  final int value;
+  final bool alert;
+}
 
-  /// Null khi đang xem mọi ngày sắp tới.
-  final DateTime? date;
-  final int assigned;
-  final int contacted;
-  final int notReached;
-  final VoidCallback onPickDate;
+/// Tên app, ngày hôm nay và ba số của tab đang chọn.
+class OrdersHeader extends StatelessWidget {
+  const OrdersHeader({super.key, required this.date, required this.stats});
+
+  final DateTime date;
+  final List<HeaderStat> stats;
 
   @override
   Widget build(BuildContext context) {
@@ -37,26 +36,21 @@ class OrdersHeader extends StatelessWidget {
                   child: Text('SỔ GIAO HÀNG', style: brandSerif(fontSize: 30, color: Colors.white)),
                 ),
               ),
-              TextButton.icon(
-                key: const Key('day-picker'),
-                onPressed: onPickDate,
-                style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(44, 44)),
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(
-                  date == null ? 'Mọi ngày' : formatDate(date!),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
+              const Icon(Icons.calendar_today_outlined, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                formatDate(date),
+                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _Stat(key: const Key('stat-assigned'), label: 'Đã chia', value: assigned),
-              const SizedBox(width: 8),
-              _Stat(key: const Key('stat-contacted'), label: 'Đã liên hệ', value: contacted),
-              const SizedBox(width: 8),
-              _Stat(key: const Key('stat-not-reached'), label: 'Chưa gọi được', value: notReached),
+              for (var index = 0; index < stats.length; index++) ...[
+                if (index > 0) const SizedBox(width: 8),
+                _Stat(key: Key(stats[index].key), stat: stats[index]),
+              ],
             ],
           ),
         ],
@@ -66,23 +60,27 @@ class OrdersHeader extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({super.key, required this.label, required this.value});
+  const _Stat({super.key, required this.stat});
 
-  final String label;
-  final int value;
+  final HeaderStat stat;
+
+  Color get _color => stat.alert ? CourierColors.end : Colors.white;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(
+          color: stat.alert ? Colors.white : const Color(0x2EFFFFFF),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Column(
           children: [
-            Text('$value', style: brandSerif(fontSize: 30, color: Colors.white, height: 1.1)),
+            Text('${stat.value}', style: brandSerif(fontSize: 30, color: _color, height: 1.1)),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 14)),
+              child: Text(stat.label, style: TextStyle(color: _color, fontSize: 14)),
             ),
           ],
         ),

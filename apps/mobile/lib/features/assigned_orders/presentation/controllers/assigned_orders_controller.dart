@@ -3,13 +3,38 @@ import 'package:flutter/foundation.dart';
 import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/courier_orders_repository.dart';
+import '../../data/late_level.dart';
 import '../../data/late_reminders.dart';
 import '../../data/route_origins.dart';
 import '../../data/route_repository.dart';
 
+/// Đơn của tab Đang giao: tuyến hôm nay và đơn đang chạy quá hạn từ hôm trước.
+class TodayList {
+  const TodayList(this.stops, this.carryOver);
+  final List<CourierOrder> stops;
+  final List<CourierOrder> carryOver;
+}
+
+/// Tuyến một ngày sau hôm nay ở tab Chờ liên hệ: số đơn đã liên hệ và trạng thái chốt.
+class UpcomingDay {
+  const UpcomingDay(this.day, this.orderCount, this.route);
+  final DateTime day;
+  final int orderCount;
+
+  /// Null khi chưa tải được tuyến ngày đó (mất mạng, chưa có bản lưu).
+  final CourierRoute? route;
+}
+
+/// Ba số trên đầu tab Đang giao.
+typedef DeliveryCounts = ({int waiting, int done, int late});
+
+/// Ba số trên đầu tab Chờ liên hệ.
+typedef ContactCounts = ({int waiting, int contacted, int notReached});
+
 class AssignedOrdersController extends ChangeNotifier {
-  AssignedOrdersController(this.repository, {this.queue})
-    : routes = RouteRepository(api: repository.api, box: repository.box, token: repository.token) {
+  AssignedOrdersController(this.repository, {this.queue, DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      routes = RouteRepository(api: repository.api, box: repository.box, token: repository.token) {
     final snapshot = repository.cached;
     if (snapshot != null) _apply(snapshot);
     if (queue != null) {
@@ -24,6 +49,7 @@ class AssignedOrdersController extends ChangeNotifier {
   }
 
   final CourierOrdersRepository repository;
+  final DateTime Function() _now;
 
   /// Tuyến trong ngày; chung hộp dữ liệu với đơn nên đăng xuất là xóa luôn bản sao tuyến.
   final RouteRepository routes;
@@ -51,7 +77,168 @@ class AssignedOrdersController extends ChangeNotifier {
   /// Trạng thái đơn tính cả thao tác chạy đơn chưa đồng bộ.
   String Function(String orderId, String serverStatus)? statusOf;
 
+  /// Đơn của lượt đang chạy trên máy (Phase 5); null khi không chạy.
+  String? Function()? activeOrderId;
+
+  /// Giờ tới của lượt đã tới trên máy mà chưa gửi.
+  DateTime? Function(String orderId)? arrivedAtOf;
+
+  /// Đơn đang chạy có ngày hẹn trước hôm nay, tải riêng vì danh sách đơn chỉ từ hôm nay.
+  List<CourierOrder> _carryOver = [];
+
   bool isAgreed(String id) => _agreed.contains(id);
+
+  DateTime get now => _now();
+
+  /// Đầu mỗi phút: dựng lại để số phút gần trễ, trễ và số Trễ trên đầu đổi theo giờ.
+  void tick() => notifyListeners();
+
+  /// Hôm nay theo giờ Việt Nam.
+  DateTime get todayDay {
+    final vn = _now().toUtc().add(const Duration(hours: 7));
+    return DateTime(vn.year, vn.month, vn.day);
+  }
+
+  String _status(CourierOrder order) => statusOf?.call(order.id, order.status) ?? order.status;
+
+  /// Thứ tự vừa đổi trên máy theo ngày, dùng tới khi tải lại được tuyến (đã áp thứ tự chờ gửi).
+  final Map<String, List<String>> _localOrder = {};
+
+  /// Tuyến hôm nay: đơn đã tới lên đầu theo giờ tới, đơn chưa tới giữ thứ tự tuyến.
+  TodayList today() {
+    var stops = routeStopsFor(todayDay);
+    final local = _localOrder[_dayKey(todayDay)];
+    if (local != null) {
+      final rank = {for (var index = 0; index < local.length; index++) local[index]: index};
+      stops = [...stops]..sort((a, b) => (rank[a.id] ?? 1 << 20).compareTo(rank[b.id] ?? 1 << 20));
+    }
+    DateTime? arrivedAt(CourierOrder order) => arrivedAtOf?.call(order.id) ?? order.run?.arrivedAt;
+    final done = stops.where((order) => _status(order) == 'ARRIVED').toList()
+      ..sort((a, b) => (arrivedAt(a) ?? DateTime(0)).compareTo(arrivedAt(b) ?? DateTime(0)));
+    final open = stops.where((order) => _status(order) != 'ARRIVED');
+    final carry = _carryOver.where((order) => _status(order) == 'ON_THE_WAY').toList();
+    return TodayList([...done, ...open], carry);
+  }
+
+  /// Nhân viên đổi thứ tự các đơn chưa tới của hôm nay ([openIds] theo thứ tự mới). Đơn đã tới luôn đứng đầu.
+  /// Lưu lên máy chủ như chốt tuyến; mất mạng thì giữ trên máy và gửi khi có mạng (research R6).
+  Future<void> reorderToday(List<String> openIds) async {
+    final day = todayDay;
+    final key = _dayKey(day);
+    final done = [
+      for (final stop in today().stops)
+        if (_status(stop) == 'ARRIVED') stop.id,
+    ];
+    final wanted = [...done, ...openIds.where((id) => !done.contains(id))];
+    _localOrder[key] = wanted;
+    notifyListeners();
+    final onServer = {for (final stop in _routes[key]?.stops ?? const <CourierOrder>[]) stop.id};
+    await routes.saveOrder(day, [for (final id in wanted) if (onServer.contains(id)) id]);
+    try {
+      _routes[key] = await routes.load(day);
+      _localOrder.remove(key);
+    } catch (_) {
+      // Chưa có bản lưu tuyến: giữ thứ tự trên máy tới lần tải sau.
+    }
+    notifyListeners();
+  }
+
+  /// Đưa một đơn chưa tới của hôm nay lên ([delta] = -1) hoặc xuống (+1) một bậc; dùng ở chi tiết đơn.
+  Future<void> moveToday(String id, int delta) {
+    final open = [
+      for (final stop in today().stops)
+        if (_status(stop) != 'ARRIVED') stop.id,
+    ];
+    final from = open.indexOf(id);
+    final to = from + delta;
+    if (from < 0 || to < 0 || to >= open.length) return Future.value();
+    open.insert(to, open.removeAt(from));
+    return reorderToday(open);
+  }
+
+  /// Ngưỡng cảnh báo trễ của công ty, lấy từ tuyến đã tải.
+  int get lateMinutes => _routes[_dayKey(todayDay)]?.lateMinutes ?? (_routes.values.isEmpty ? 30 : _routes.values.first.lateMinutes);
+
+  LateLevel lateOf(CourierOrder order) =>
+      lateLevel(order, status: _status(order), now: _now(), lateMinutes: lateMinutes);
+
+  DeliveryCounts deliveryCounts() {
+    final stops = today().stops;
+    final done = stops.where((order) => _status(order) == 'ARRIVED').length;
+    final late = stops.where((order) => lateOf(order).kind == LateKind.late).length;
+    return (waiting: stops.length - done, done: done, late: late);
+  }
+
+  /// Đơn vừa bấm Đã liên hệ hoặc có kết quả "Đã gọi được" đang chờ gửi thì coi như đã liên hệ.
+  String contactStatusOf(CourierOrder order) {
+    final reached = queue?.pending.any((item) => item.orderId == order.id && item.result == 'REACHED') ?? false;
+    return reached || isAgreed(order.id) ? 'CONTACTED' : _status(order);
+  }
+
+  /// Đơn còn phải gọi khách, ngày gần trước, cùng ngày thì giờ sớm trước.
+  List<CourierOrder> pendingOrders() {
+    String time(CourierOrder order) => order.ceremonyTime.isEmpty ? '99:99' : order.ceremonyTime;
+    return orders.where((order) => contactStatusOf(order) == 'ASSIGNED').toList()..sort((a, b) {
+      final day = a.ceremonyDate.compareTo(b.ceremonyDate);
+      return day != 0 ? day : time(a).compareTo(time(b));
+    });
+  }
+
+  /// Các ngày sau hôm nay có đơn đã liên hệ, gần trước (research R7).
+  List<UpcomingDay> upcoming() {
+    final today = todayDay;
+    final counts = <String, (DateTime, int)>{};
+    for (final order in orders) {
+      if (!order.ceremonyDate.isAfter(today) || contactStatusOf(order) != 'CONTACTED') continue;
+      final key = _dayKey(order.ceremonyDate);
+      final (day, count) = counts[key] ?? (order.ceremonyDate, 0);
+      counts[key] = (day, count + 1);
+    }
+    final days = counts.entries.map((entry) => UpcomingDay(entry.value.$1, entry.value.$2, _routes[entry.key])).toList()
+      ..sort((a, b) => a.day.compareTo(b.day));
+    return days;
+  }
+
+  /// Chốt tuyến một ngày tới theo thứ tự máy chủ đang giữ (thứ tự trong màn Xem tuyến tự chốt ở đó).
+  Future<ConfirmOutcome> confirmDay(DateTime day) async {
+    final key = _dayKey(day);
+    final ids = [for (final stop in _routes[key]?.stops ?? const <CourierOrder>[]) stop.id];
+    final result = await routes.confirm(day, ids);
+    if (result.route != null) _routes[key] = result.route!;
+    notifyListeners();
+    return result.outcome;
+  }
+
+  /// Màn Xem tuyến vừa chốt hoặc tải lại tuyến một ngày: cập nhật ô Tuyến ngày mai.
+  void routeChanged(DateTime day, CourierRoute route) {
+    _routes[_dayKey(day)] = route;
+    notifyListeners();
+  }
+
+  ContactCounts contactCounts() {
+    final waiting = pendingOrders();
+    return (
+      waiting: waiting.length,
+      contacted: orders.length - waiting.length,
+      notReached: waiting.where((order) => order.failedContactCount > 0).length,
+    );
+  }
+
+  /// Tải riêng đơn của lượt đang chạy nếu không có trong danh sách (đơn của ngày đã qua).
+  Future<void> _loadCarryOver() async {
+    final id = activeOrderId?.call();
+    if (id == null || orders.any((order) => order.id == id)) {
+      _carryOver = [];
+      return;
+    }
+    if (_carryOver.any((order) => order.id == id)) return;
+    try {
+      final order = await repository.detail(id);
+      _carryOver = order.ceremonyDate.isBefore(todayDay) ? [order] : [];
+    } catch (_) {
+      // Không tải được: thử lại ở lần tải sau.
+    }
+  }
 
   /// Đặt lại nhắc trễ theo đơn đang giữ và ngưỡng của công ty.
   Future<void> syncReminders() async {
@@ -66,6 +253,9 @@ class AssignedOrdersController extends ChangeNotifier {
   }
 
   void noteDialed(String id, String phone) => _lastDialed[id] = phone;
+
+  /// Tuyến đã tải của [day] (bản máy chủ hoặc bản lưu); null khi chưa tải được.
+  CourierRoute? routeOn(DateTime day) => _routes[_dayKey(day)];
 
   /// Đơn đã lên tuyến của [day]: theo tuyến máy chủ, rồi tới đơn vừa đồng ý trên máy.
   List<CourierOrder> routeStopsFor(DateTime day) {
@@ -142,6 +332,8 @@ class AssignedOrdersController extends ChangeNotifier {
     rejectedOrders = [];
     _lastDate = null;
     _routes.clear();
+    _localOrder.clear();
+    _carryOver = [];
     _agreed.clear();
     _lastDialed.clear();
     notifyListeners();
@@ -163,7 +355,13 @@ class AssignedOrdersController extends ChangeNotifier {
           rejectedOrders = {...rejectedOrders, ...rejected}.toList();
         }
       }
+      try {
+        await routes.flushPending();
+      } catch (_) {
+        // Thứ tự chờ gửi lại ở lần tải sau.
+      }
       await _loadRoutes();
+      await _loadCarryOver();
       await syncReminders();
     } catch (exception) {
       error = exception;
