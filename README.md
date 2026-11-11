@@ -75,6 +75,30 @@ adb -s emulator-5554 shell dumpsys window | grep mCurrentFocus
 
 Trong app, mở màn hình kiểm tra kết nối để xem trạng thái và phiên bản backend. `10.0.2.2` là địa chỉ máy chủ nhìn từ Android Emulator. Khi dùng `HOST_PORT` khác, thay `3000` trong `API_BASE_URL` tương ứng.
 
+## App nhân viên trên điện thoại thật
+
+Điện thoại cùng wifi với máy chạy backend. Lấy IP của máy (`ipconfig getifaddr en0` trên macOS) rồi build bản thật:
+
+```sh
+make apk HOST=192.168.1.10          # bản thật → ~/Downloads/so-giao-hang.apk
+make apk-profile HOST=192.168.1.10  # bản đo → ~/Downloads/so-giao-hang-profile.apk
+```
+
+Bản thật ký bằng khóa gỡ lỗi nên cài đè được lên bản đang có. IP của máy đổi thì build lại với IP mới. Bản thật và bản đo **tạm thời** cho dùng `http` để nói chuyện với backend trong mạng nhà; phải chặn lại trước khi phát hành (`docs/master-plan.md`, mục Rủi ro).
+
+Đừng dùng bản gỡ lỗi (`--debug`) để đánh giá độ mượt: bản đó chậm hơn bản thật nhiều lần.
+
+### Đo độ mượt khi vuốt
+
+Nối điện thoại qua `adb` (bật Gỡ lỗi USB trong Tùy chọn nhà phát triển; máy Xiaomi bật thêm "Gỡ lỗi USB (Cài đặt bảo mật)"), kiểm tra bằng `adb devices`. Tạo dữ liệu giả cho một tài khoản nhân viên thử rồi đo:
+
+```sh
+ADMIN_PHONE=0900000001 ADMIN_PASSWORD_FILE=<file> COURIER_PASSWORD_FILE=<file> scripts/seed-perf-orders.sh <số nhân viên>
+make perf HOST=<ip> PHONE=<số nhân viên> PASSWORD_FILE=<file> [DEVICE=<id trong adb devices>]
+```
+
+Lệnh đo vuốt 10 giây mỗi tab bằng bản đo và in số khung trễ, thời gian dựng và vẽ (`scripts/perf-summary.mjs`). Mật khẩu chỉ đọc từ file, không ghi vào repo. Kết quả các lần đo nằm trong `specs/010-ui-polish/verification.md`.
+
 ## Kiểm tra toàn repo
 
 Từ thư mục gốc:

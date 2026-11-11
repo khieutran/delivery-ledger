@@ -151,7 +151,7 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T043 [P] Cập nhật `README.md`: mục build bản thật (`make apk HOST=…`), bản đo và `make perf`, cách nối điện thoại qua `adb` không dây, lưu ý không dùng bản gỡ lỗi để đánh giá độ mượt
+- [X] T043 [P] Cập nhật `README.md`: mục build bản thật (`make apk HOST=…`), bản đo và `make perf`, cách nối điện thoại qua `adb` không dây, lưu ý không dùng bản gỡ lỗi để đánh giá độ mượt
 - [ ] T044 Chạy `make check` (6 phần đạt), rồi đi hết `specs/010-ui-polish/quickstart.md` trên máy ảo và máy thật; hoàn thiện `specs/010-ui-polish/verification.md` (bảng trước/sau, ảnh, SC-001 đến SC-006; đo thời gian chờ ở vòng tải sau đăng nhập với 20 đơn trên máy thật cho SC-001; thử tay bấm Đăng nhập hai lần và tắt màn hình lúc đang chờ), báo rõ màn hoặc phần giao diện nào đổi so với bản đã duyệt
 - [ ] T045 Build `make apk HOST=<ip>` bản cuối chép vào `~/Downloads/so-giao-hang.apk` để chủ dự án tự thử (SC-005)
 
