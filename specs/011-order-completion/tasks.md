@@ -111,7 +111,7 @@
 
 - [X] T039 [US3] `backend/src/earnings/shifts.service.ts`, `shifts.controller.ts` (`me/shift`, `me/shifts`), khóa theo nhân viên trong transaction; DTO; permission matrix
 - [X] T040 [US3] `apps/mobile/lib/features/shift/data/shift_repository.dart`, `presentation/controllers/shift_controller.dart`, `presentation/screens/shift_screen.dart`; mục Ca làm trong `apps/mobile/lib/features/more/presentation/screens/more_page.dart`; nút Ca làm ở trạng thái trống của `today_view.dart`
-- [ ] T041 [US3] Chạy test US3, máy ảo quickstart mục 3, cập nhật `verification.md`
+- [X] T041 [US3] Chạy test US3, máy ảo quickstart mục 3, cập nhật `verification.md`
 
 **Checkpoint**: Nhân viên chốt ca, thấy tiền phải nộp.
 
