@@ -121,14 +121,14 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 
 ### Tests for User Story 3 (write first, must fail) ⚠️
 
-- [ ] T036 [P] [US3] Test trong `apps/mobile/test/features/assigned_orders/presentation/widgets/lifted_card_test.dart`: `liftedCardDecorator` với animation 0 → 1 cho `Transform.scale` từ 1,00 tới 1,03 và `Material` elevation 0 tới 8, giữ màu trong suốt để nền thẻ hiện ra; giảm chuyển động thì scale luôn 1,00, vẫn có elevation 8
-- [ ] T037 [P] [US3] Test trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart` và `route_view_test.dart`: giữ lâu thẻ chưa giao gọi `HapticFeedback.lightImpact` đúng một lần (ghi lại lời gọi kênh `SystemChannels.platform` với `HapticFeedback.vibrate`), danh sách dùng `proxyDecorator` là `liftedCardDecorator`; giữ lâu thẻ đã giao không rung; thứ tự lưu như cũ
+- [X] T036 [P] [US3] Test trong `apps/mobile/test/features/assigned_orders/presentation/widgets/lifted_card_test.dart`: `liftedCardDecorator` với animation 0 → 1 cho `Transform.scale` từ 1,00 tới 1,03 và `Material` elevation 0 tới 8, giữ màu trong suốt để nền thẻ hiện ra; giảm chuyển động thì scale luôn 1,00, vẫn có elevation 8
+- [X] T037 [P] [US3] Test trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart` và `route_view_test.dart`: giữ lâu thẻ chưa giao gọi `HapticFeedback.lightImpact` đúng một lần (ghi lại lời gọi kênh `SystemChannels.platform` với `HapticFeedback.vibrate`), danh sách dùng `proxyDecorator` là `liftedCardDecorator`; giữ lâu thẻ đã giao không rung; thứ tự lưu như cũ
 
 ### Implementation for User Story 3
 
-- [ ] T038 [US3] Tạo `apps/mobile/lib/features/assigned_orders/presentation/widgets/lifted_card.dart` với `Widget liftedCardDecorator(Widget child, int index, Animation<double> animation)` theo T036, đọc giảm chuyển động từ `MediaQuery` của `context` lấy qua `Builder`
-- [ ] T039 [US3] `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/route_view.dart`: `proxyDecorator: liftedCardDecorator`; `onReorderStart` gọi `HapticFeedback.lightImpact()` (today_view giữ lời báo `onDragging(true)` hiện có)
-- [ ] T040 [US3] Chạy test US3 và toàn bộ test app; thử trên máy ảo giữ lâu kéo thẻ ở tab Đang giao và Xem tuyến, chụp màn thẻ đang nổi vào `specs/010-ui-polish/screens/`
+- [X] T038 [US3] Tạo `apps/mobile/lib/features/assigned_orders/presentation/widgets/lifted_card.dart` với `Widget liftedCardDecorator(Widget child, int index, Animation<double> animation)` theo T036, đọc giảm chuyển động từ `MediaQuery` của `context` lấy qua `Builder`
+- [X] T039 [US3] `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/route_view.dart`: `proxyDecorator: liftedCardDecorator`; `onReorderStart` gọi `HapticFeedback.lightImpact()` (today_view giữ lời báo `onDragging(true)` hiện có)
+- [X] T040 [US3] Chạy test US3 và toàn bộ test app; thử trên máy ảo giữ lâu kéo thẻ ở tab Đang giao và Xem tuyến, chụp màn thẻ đang nổi vào `specs/010-ui-polish/screens/`
 
 **Checkpoint**: Kéo thẻ có phản hồi rõ ràng, không đổi cách lưu thứ tự.
 
@@ -142,7 +142,7 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 
 ### Implementation for User Story 4
 
-- [ ] T041 [US4] `apps/mobile/android/app/src/main/kotlin/com/tvkhieu98/sogiaohang/MainActivity.kt`: trong `onCreate` (API ≥ 23) chọn trong `display.supportedModes` chế độ cùng `physicalWidth`/`physicalHeight` với chế độ hiện tại có `refreshRate` cao nhất, gán `window.attributes.preferredDisplayModeId`; bọc try/catch, lỗi thì bỏ qua (dùng `context.display` từ API 30, `windowManager.defaultDisplay` cho bản cũ)
+- [X] T041 [US4] `apps/mobile/android/app/src/main/kotlin/com/tvkhieu98/sogiaohang/MainActivity.kt`: trong `onCreate` (API ≥ 23) chọn trong `display.supportedModes` chế độ cùng `physicalWidth`/`physicalHeight` với chế độ hiện tại có `refreshRate` cao nhất, gán `window.attributes.preferredDisplayModeId`; bọc try/catch, lỗi thì bỏ qua (dùng `context.display` từ API 30, `windowManager.defaultDisplay` cho bản cũ)
 - [ ] T042 [US4] Kiểm chứng trên máy thật: bật "Hiện tốc độ làm mới", mở bản đo, vuốt thấy tần số cao nhất của máy; chạy lại `make perf`; ghi tần số và số khung trễ theo thời gian khung của tần số đó vào `specs/010-ui-polish/verification.md` (FR-011, US4 kịch bản 3); máy ảo 60 Hz vẫn chạy bình thường
 
 **Checkpoint**: Tần số cao trên máy hỗ trợ, không lỗi trên máy 60 Hz.

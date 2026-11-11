@@ -20,3 +20,19 @@
 | Mất mạng quá 8 giây, giảm chuyển động | Kiểm bằng test widget (`session_gate_test`, `intro_overlay_test`); thử tay ở bước kiểm chứng cuối (T044) | — |
 
 Test: core 128 → thêm 12 (đạt hết), app thêm 4 (đạt hết); test cũ "mất mạng có thời điểm bản sao" sửa cách dựng (mở lại app bằng controller mới) vì màn không còn tải lại ngay sau khi vừa tải.
+
+## US3 - Kéo thẻ (2026-11-11, máy ảo, bản thật, tài khoản thử giả 0900000021)
+
+| Kiểm tra | Kết quả | Ảnh |
+|---|---|---|
+| Giữ lâu thẻ chưa giao rồi kéo ở tab Đang giao | Thẻ nổi lên (to hơn 3%, bóng đổ), giữ màu trạng thái; thả thì hạ xuống, thứ tự lưu như feature 009. Kéo sát mép dưới thì danh sách tự cuộn (hành vi sẵn có của danh sách kéo) | `screens/drag-lifted-card.png` |
+| Rung khi bắt đầu kéo | Test widget: đúng một lần `HapticFeedbackType.lightImpact` ở tab Đang giao và Xem tuyến; thẻ đã giao không rung. Máy ảo không rung được, cảm nhận rung kiểm trên máy thật (T044) | — |
+| Giảm chuyển động | Test widget `lifted_card_test`: không phóng to, bóng hiện ngay | — |
+
+## US4 - Tần số màn hình (2026-11-11)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Build bản thật với `MainActivity` mới | Đạt |
+| Máy ảo Pixel_6 (chỉ có chế độ 60 Hz) | App mở, đăng nhập, vuốt, kéo bình thường; không lỗi (`supportedModes` chỉ có một chế độ nên giữ nguyên) |
+| Máy thật 90/120 Hz | Chờ chủ dự án nối điện thoại (T042) |

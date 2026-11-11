@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -10,6 +11,7 @@ import '../controllers/run_controller.dart';
 import '../../data/late_level.dart';
 import '../widgets/delivery_card.dart';
 import '../widgets/flashing_card.dart';
+import '../widgets/lifted_card.dart';
 import '../widgets/route_maps.dart';
 import '../widgets/run_actions.dart';
 
@@ -146,7 +148,11 @@ class _TodayViewState extends State<TodayView> {
           header: header,
           itemCount: items.length,
           onReorder: (from, to) => _reorder(items, fixed, from, to),
-          onReorderStart: (_) => widget.onDragging?.call(true),
+          proxyDecorator: liftedCardDecorator,
+          onReorderStart: (_) {
+            HapticFeedback.lightImpact();
+            widget.onDragging?.call(true);
+          },
           onReorderEnd: (_) => widget.onDragging?.call(false),
           itemBuilder: (context, index) {
             final order = items[index];

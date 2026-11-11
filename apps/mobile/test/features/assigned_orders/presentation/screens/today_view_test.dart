@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -13,6 +13,7 @@ import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/lifted_card.dart';
 
 import '../../../../support/run_fakes.dart';
 import '../controllers/assigned_orders_controller_test.dart' show FakeApi, order, vn;
@@ -223,6 +224,41 @@ void main() {
       expect(cardOrder(tester), ['1', '4', '2', '3']);
       expect(api.confirmed.last, ['1', '4', '2', '3']);
       expect(find.descendant(of: find.byKey(const Key('delivery-card-4')), matching: find.text('2')), findsOneWidget);
+    });
+
+    testWidgets('bắt đầu kéo thì rung nhẹ đúng một lần, thẻ nổi lên có bóng (specs/010 US3)', (tester) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await show(tester);
+      expect(
+        tester.widget<ReorderableListView>(find.byType(ReorderableListView)).proxyDecorator,
+        liftedCardDecorator,
+      );
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Khách 3')));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      await gesture.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(find.byKey(const Key('lifted-shadow')), findsOneWidget);
+      await gesture.up();
+      await settle(tester);
+      expect(haptics, hasLength(1));
+    });
+
+    testWidgets('giữ lâu thẻ đã giao thì không rung', (tester) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await show(tester);
+      await drag(tester, '1', 200);
+      expect(haptics, isEmpty);
     });
 
     testWidgets('lướt nhanh không giữ thì chỉ cuộn, không đổi thứ tự', (tester) async {
