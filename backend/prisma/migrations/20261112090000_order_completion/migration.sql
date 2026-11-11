@@ -209,6 +209,20 @@ ALTER TABLE "shifts" ADD CONSTRAINT "shifts_totals" CHECK ("order_count" > 0 AND
 ALTER TABLE "reconciliations" ADD CONSTRAINT "reconciliations_totals"
   CHECK ("order_count" > 0 AND "cash_vnd" >= 0 AND "transfer_vnd" >= 0 AND "transfer_count" >= 0 AND "wage_vnd" >= 0);
 
+-- Đơn đang chạy, đã tới và hoàn thành phải có người giữ (công tính theo người đó).
+ALTER TABLE "orders" DROP CONSTRAINT "orders_assignee_matches_status";
+ALTER TABLE "orders" ADD CONSTRAINT "orders_assignee_matches_status" CHECK (
+  CASE "status"::text
+    WHEN 'NEW' THEN "assignee_id" IS NULL
+    WHEN 'ASSIGNED' THEN "assignee_id" IS NOT NULL
+    WHEN 'CONTACTED' THEN "assignee_id" IS NOT NULL
+    WHEN 'ON_THE_WAY' THEN "assignee_id" IS NOT NULL
+    WHEN 'ARRIVED' THEN "assignee_id" IS NOT NULL
+    WHEN 'COMPLETED' THEN "assignee_id" IS NOT NULL
+    ELSE true
+  END
+);
+
 -- Bảng giá công mặc định (quyết định câu 4 của chủ dự án, 2026-11-11).
 INSERT INTO "wage_rates" ("first_order_vnd", "next_order_vnd", "free_meters", "per_km_vnd", "effective_from")
 VALUES (120000, 100000, 15000, 5000, DATE '2026-01-01');

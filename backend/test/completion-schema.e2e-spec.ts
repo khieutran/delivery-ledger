@@ -56,6 +56,15 @@ describe('order completion database (Phase 6)', () => {
     expect(settings.rows[0]).toEqual({ bank_bin: '', bank_account: '', bank_account_name: '' });
   });
 
+  it('requires an assignee on a completed order', async () => {
+    await inTransaction(async (client) => {
+      const { order } = await seed(client);
+      await expect(
+        client.query("UPDATE orders SET status = 'COMPLETED', assignee_id = NULL WHERE id = $1", [order]),
+      ).rejects.toMatchObject({ code: '23514' });
+    });
+  });
+
   it('ships one default wage rate: 120.000đ, 100.000đ, 15 km free, 5.000đ/km from 2026-01-01', async () => {
     const rates = await pool.query(
       `SELECT first_order_vnd, next_order_vnd, free_meters, per_km_vnd, to_char(effective_from, 'YYYY-MM-DD') AS effective_from
