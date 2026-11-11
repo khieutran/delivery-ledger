@@ -21,8 +21,7 @@ Ghi vào `verification.md`: số khung trễ, khung dựng và vẽ chậm nhấ
 
 1. `make apk HOST=<ip>` → có `~/Downloads/so-giao-hang.apk` dưới 74 MB; cài đè lên bản đang dùng không phải gỡ.
 2. Đăng nhập được, thấy đơn.
-3. `API_BASE_URL=http://example.com:3000` build bản thật → build dừng với lỗi đã nêu ở contracts.
-4. Mở `build/…/network_security_config.xml` đã sinh: chỉ có đúng IP của Mac.
+3. `docs/master-plan.md` có ghi chú chặn `http` trước khi phát hành.
 
 ## 2. Đăng nhập liền mạch (US1)
 

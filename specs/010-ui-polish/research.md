@@ -70,15 +70,11 @@ Ngày: 2026-11-11. Đọc code hiện tại trên nhánh `010-ui-polish` (tách 
 
 ## R7. Bản cài thật kết nối máy chủ trong mạng nhà
 
-**Decision**:
-- Thêm `android/app/src/main/res/xml/network_security_config.xml` được **sinh lúc build** bởi Gradle: đọc `API_BASE_URL` từ `dart-defines` mà Flutter truyền vào Gradle. Nếu là `http://` và máy chủ là địa chỉ nội bộ (192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, `localhost`, `127.0.0.1`, `10.0.2.2`) thì cho phép không mã hóa **chỉ với đúng máy chủ đó**; ngược lại mọi kết nối phải mã hóa. Nếu là `http://` tới địa chỉ ngoài mạng nội bộ thì bản build thật **dừng với lỗi** để không bao giờ phát hành bản dùng `http` ra ngoài.
-- File cấu hình sinh vào thư mục build (không nằm trong git); manifest chính trỏ tới `@xml/network_security_config`.
-- Bản gỡ lỗi giữ `usesCleartextTraffic` như hiện nay.
-- `Makefile` thêm `make apk HOST=<ip>` (bản thật) và `make apk-profile HOST=<ip>` (bản đo): build với `API_BASE_URL=http://<ip>:3000`, chép vào `~/Downloads/so-giao-hang.apk` (bản đo: `so-giao-hang-profile.apk`). Ký bằng khóa gỡ lỗi như hiện nay nên cài đè được.
+**Decision** (chủ dự án chọn 2026-11-11): cho bản thật và bản đo dùng `http` như bản gỡ lỗi, bằng `android:usesCleartextTraffic="true"` trong `src/profile/AndroidManifest.xml` và `src/release/AndroidManifest.xml` mới (không đụng manifest chính, để sau này chỉ cần xóa hai dòng). Ghi vào `docs/master-plan.md` mục phát hành: phải chặn `http` ở bản thật trước khi phát hành. `Makefile` thêm `make apk HOST=<ip>` và `make apk-profile HOST=<ip>`, chép vào `~/Downloads/so-giao-hang.apk` (bản đo: `so-giao-hang-profile.apk`); ký bằng khóa gỡ lỗi như hiện nay nên cài đè được.
 
-**Rationale**: Network security config của Android chỉ nhận tên máy hoặc IP cụ thể, không nhận dải địa chỉ; sinh theo đúng máy chủ đang dùng còn chặt hơn cho phép cả dải. Spec sửa FR-012 theo hướng này.
+**Rationale**: Đơn giản, đúng cách đang chạy với bản gỡ lỗi; chỉ dùng trong mạng nhà ở giai đoạn thử.
 
-**Alternatives considered**: Bật `usesCleartextTraffic` cho bản thật (mở `http` cho mọi địa chỉ, sai nguyên tắc bảo mật); ghi cứng IP nhà vào repo (lộ thông tin mạng, phải sửa mỗi lần IP đổi).
+**Alternatives considered**: Sinh `network_security_config` chỉ cho đúng IP lúc build (chặt hơn, nhiều code Gradle hơn); để dành cho lúc phát hành.
 
 ## R8. Đo độ mượt trên máy thật
 

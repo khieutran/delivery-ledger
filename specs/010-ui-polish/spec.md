@@ -87,17 +87,17 @@ Trên điện thoại có màn 90 Hz hoặc 120 Hz, app chạy ở tần số ca
 
 ### User Story 5 - Cài bản thật lên điện thoại để thử với máy chủ trong mạng nhà (Priority: P1)
 
-Chủ dự án chạy một lệnh để tạo bản cài thật (không phải bản gỡ lỗi), cài lên điện thoại và dùng với máy chủ đang chạy trên máy tính trong mạng nhà. Khi lên máy chủ thật, kết nối vẫn bắt buộc mã hóa.
+Chủ dự án chạy một lệnh để tạo bản cài thật (không phải bản gỡ lỗi), cài lên điện thoại và dùng với máy chủ đang chạy trên máy tính trong mạng nhà. Tạm thời cho phép `http` như bản gỡ lỗi; chặn lại trước khi phát hành.
 
 **Why this priority**: Không có bản cài thật thì không đo được độ mượt đúng (User Story 2, 3, 4), vì bản gỡ lỗi luôn chậm hơn nhiều lần. Đây là điều kiện để kiểm chứng các story khác.
 
-**Independent Test**: Chạy lệnh build trong README với địa chỉ máy chủ `http://<IP máy tính>:3000`, cài lên điện thoại, đăng nhập được và thấy đơn. Build với `http://` của một tên miền ngoài mạng nội bộ thì lệnh build dừng báo lỗi.
+**Independent Test**: Chạy lệnh build trong README với địa chỉ máy chủ `http://<IP máy tính>:3000`, cài lên điện thoại, đăng nhập được và thấy đơn. 
 
 **Acceptance Scenarios**:
 
 1. **Given** README có lệnh build bản cài thật, **When** chạy với địa chỉ máy chủ trong mạng nội bộ, **Then** có file cài đặt trong thư mục Downloads, cài đè lên bản đang có trên máy mà không cần gỡ.
-2. **Given** bản cài thật build trỏ tới `http://` của một địa chỉ mạng nội bộ (192.168.x.x, 10.x.x.x, 172.16–31.x.x, localhost, 10.0.2.2 của máy ảo), **Then** kết nối được tới đúng máy chủ đó; kết nối `http://` tới địa chỉ khác vẫn bị chặn.
-3. **Given** lệnh build bản thật với `http://` của địa chỉ ngoài mạng nội bộ, **Then** build dừng và báo lỗi; với `https://` thì build bình thường.
+2. **Given** bản cài thật build trỏ tới `http://<IP máy tính>:3000`, **Then** đăng nhập và tải đơn được.
+3. **Given** tài liệu dự án, **Then** có ghi chú bắt buộc chặn `http` ở bản thật trước khi phát hành.
 4. **Given** bản cài thật, **Then** không có công cụ gỡ lỗi, dung lượng nhỏ hơn rõ rệt bản gỡ lỗi.
 
 ---
@@ -126,9 +126,9 @@ Chủ dự án chạy một lệnh để tạo bản cài thật (không phải 
 - **FR-007**: Tab Chờ liên hệ chỉ dựng các thẻ sắp lên màn hình, như tab Đang giao.
 - **FR-008**: Tự tải lại định kỳ hoãn khi người dùng đang vuốt hoặc đang kéo thẻ, và chạy ngay khi ngừng.
 - **FR-009**: Tải lại xong giữ nguyên vị trí đang xem; thẻ mới thêm vào hiện bằng hiệu ứng mờ dần và giãn ra khoảng 200 ms (tắt khi giảm chuyển động); thẻ bị bỏ biến mất ngay nhưng danh sách không nhảy vị trí (research R4).
-- **FR-010**: Bắt đầu kéo thẻ thì rung nhẹ một lần và thẻ nổi lên (to hơn khoảng 3%, có bóng đổ); thả thì hạ xuống trong khoảng 200 ms. Áp dụng cho tab Đang giao và màn Xem tuyến.
+- **FR-010**: Bắt đầu kéo thẻ thì rung nhẹ một lần và thẻ nổi lên (to hơn khoảng 3%, có bóng đổ); thả thì hạ xuống trong khoảng 250 ms. Áp dụng cho tab Đang giao và màn Xem tuyến.
 - **FR-011**: App xin chạy ở tần số làm tươi cao nhất màn hình hỗ trợ; không được thì chạy bình thường.
-- **FR-012**: Bản cài thật chỉ cho phép kết nối không mã hóa tới đúng máy chủ nó được build trỏ tới, và chỉ khi máy chủ đó là địa chỉ mạng nội bộ (192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, 127.0.0.1, 10.0.2.2); mọi địa chỉ khác bắt buộc mã hóa. Build bản thật trỏ tới `http://` ngoài mạng nội bộ thì dừng báo lỗi (research R7).
+- **FR-012**: Bản cài thật và bản đo cho phép kết nối không mã hóa (`http`) như bản gỡ lỗi hiện nay, để dùng với máy chủ trong mạng nhà. Chủ dự án quyết định 2026-11-11: tạm thời, **phải chặn `http` trước khi phát hành app thật** (ghi ở `docs/master-plan.md`).
 - **FR-013**: README có lệnh build bản cài thật kèm địa chỉ máy chủ, chép file cài vào Downloads; bản cài thật cài đè được lên bản đang dùng.
 - **FR-014**: Trước khi sửa phần vuốt (FR-006 đến FR-009), đo trên máy thật bằng bản đo hiệu năng và ghi số khung hình trễ, thời gian khung chậm nhất vào báo cáo kiểm chứng; sau khi sửa đo lại cùng kịch bản.
 - **FR-015**: Mọi chức năng, màu, chữ và luồng dữ liệu của feature 009 giữ nguyên; không đổi backend.
@@ -153,6 +153,6 @@ Không có dữ liệu mới. Feature chỉ đổi cách hiển thị và cách 
 - Thiết bị kiểm chứng chính là điện thoại Android của chủ dự án; máy ảo trên máy tính không dùng để đo độ mượt.
 - Bản cài thật ký bằng khóa gỡ lỗi như hiện nay để cài đè được; khóa ký phát hành chính thức thuộc phase phát hành, ngoài phạm vi.
 - Thời gian chờ tối đa 8 giây ở màn chờ đăng nhập là mặc định hợp lý cho mạng di động chậm; không cần chỉnh trong Cài đặt.
-- "Đơn hôm nay" tải trước gồm danh sách đơn đang giữ và tuyến hôm nay; tuyến các ngày tới vẫn tải sau như hiện nay.
+- Phần tải trước giống một lần kéo xuống làm mới: đơn đang giữ, tuyến hôm nay và các ngày tới có đơn, lịch nhắc trễ (thường 1–3 ngày, vài yêu cầu nhỏ).
 - iOS chưa được kiểm chứng ở phase này (chưa có thiết bị); yêu cầu mã hóa trên iOS giữ mặc định của hệ thống.
 - App tự tìm máy chủ trong mạng nhà khi IP đổi nằm ngoài phạm vi; vẫn build lại với IP mới.

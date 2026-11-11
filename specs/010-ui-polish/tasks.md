@@ -35,16 +35,16 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 
 ## Phase 3: User Story 5 - Cài bản thật để thử với máy chủ trong mạng nhà (Priority: P1)
 
-**Goal**: Một lệnh tạo bản cài thật trỏ tới máy chủ trong mạng nhà, cài đè được; `http` chỉ được phép tới đúng máy chủ nội bộ đó.
+**Goal**: Một lệnh tạo bản cài thật trỏ tới máy chủ trong mạng nhà qua `http` (tạm), cài đè được.
 
-**Independent Test**: `make apk HOST=<ip Mac>` → cài lên điện thoại, đăng nhập được; build bản thật với `http://example.com:3000` thì dừng báo lỗi (quickstart mục 1).
+**Independent Test**: `make apk HOST=<ip Mac>` → cài lên điện thoại, đăng nhập được (quickstart mục 1).
 
 ### Implementation for User Story 5
 
-- [ ] T004 [US5] Trong `apps/mobile/android/app/build.gradle.kts`: đọc thuộc tính `dart-defines` (danh sách base64 cách nhau dấu phẩy), giải ra `API_BASE_URL`; viết task Gradle sinh `network_security_config.xml` vào thư mục res sinh ra (`build/generated/res/networkSecurity/<variant>/xml/`) và thêm thư mục đó vào `sourceSets` của từng biến thể: `base-config cleartextTrafficPermitted="false"`, thêm `domain-config cleartextTrafficPermitted="true"` cho đúng host khi URL là `http://` và host thuộc 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, `localhost`, `127.0.0.1`, `10.0.2.2`; biến thể release và profile gặp `http://` tới host khác thì `throw GradleException("Bản thật chỉ cho phép http tới máy chủ trong mạng nội bộ")`
-- [ ] T005 [US5] Thêm `android:networkSecurityConfig="@xml/network_security_config"` vào thẻ `application` trong `apps/mobile/android/app/src/main/AndroidManifest.xml`; giữ `usesCleartextTraffic` của `src/debug/AndroidManifest.xml`
+- [ ] T004 [US5] Thêm `android:usesCleartextTraffic="true"` vào `apps/mobile/android/app/src/profile/AndroidManifest.xml` và tạo `apps/mobile/android/app/src/release/AndroidManifest.xml` cùng nội dung (thẻ `application` chỉ có thuộc tính này), kèm chú thích "tạm thời, chặn trước khi phát hành"
+- [ ] T005 [US5] Ghi vào `docs/master-plan.md` (mục phát hành hoặc việc còn nợ): bản thật phải chặn `http` (xóa hai manifest ở T004, chỉ dùng `https`) trước khi phát hành
 - [ ] T006 [US5] Thêm vào `Makefile` các lệnh `apk` và `apk-profile` (bắt buộc `HOST`, báo lỗi nếu thiếu): `flutter build apk --release|--profile --dart-define=API_BASE_URL=http://$(HOST):3000`, chép ra `~/Downloads/so-giao-hang.apk` hoặc `~/Downloads/so-giao-hang-profile.apk`, in dung lượng
-- [ ] T007 [US5] Kiểm chứng: `make apk HOST=<ip>` và `make apk-profile HOST=<ip>` build được, file sinh ra chỉ chứa đúng IP; build release với `API_BASE_URL=http://example.com:3000` dừng đúng lỗi; build với `https://example.com` chạy được; cài bản thật lên máy ảo (`HOST=10.0.2.2`) đăng nhập được; ghi kết quả và dung lượng vào `specs/010-ui-polish/verification.md`
+- [ ] T007 [US5] Kiểm chứng: `make apk HOST=<ip>` và `make apk-profile HOST=<ip>` build được; cài bản thật lên máy ảo (`HOST=10.0.2.2`) đăng nhập được; ghi kết quả và dung lượng vào `specs/010-ui-polish/verification.md`
 
 **Checkpoint**: Có bản cài thật và bản đo dùng được với máy chủ ở nhà.
 
@@ -152,7 +152,7 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 ## Phase 8: Polish & Cross-Cutting Concerns
 
 - [ ] T043 [P] Cập nhật `README.md`: mục build bản thật (`make apk HOST=…`), bản đo và `make perf`, cách nối điện thoại qua `adb` không dây, lưu ý không dùng bản gỡ lỗi để đánh giá độ mượt
-- [ ] T044 Chạy `make check` (6 phần đạt), rồi đi hết `specs/010-ui-polish/quickstart.md` trên máy ảo và máy thật; hoàn thiện `specs/010-ui-polish/verification.md` (bảng trước/sau, ảnh, SC-001 đến SC-006), báo rõ màn hoặc phần giao diện nào đổi so với bản đã duyệt
+- [ ] T044 Chạy `make check` (6 phần đạt), rồi đi hết `specs/010-ui-polish/quickstart.md` trên máy ảo và máy thật; hoàn thiện `specs/010-ui-polish/verification.md` (bảng trước/sau, ảnh, SC-001 đến SC-006; đo thời gian chờ ở vòng tải sau đăng nhập với 20 đơn trên máy thật cho SC-001; thử tay bấm Đăng nhập hai lần và tắt màn hình lúc đang chờ), báo rõ màn hoặc phần giao diện nào đổi so với bản đã duyệt
 - [ ] T045 Build `make apk HOST=<ip>` bản cuối chép vào `~/Downloads/so-giao-hang.apk` để chủ dự án tự thử (SC-005)
 
 ---

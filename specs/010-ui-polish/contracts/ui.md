@@ -25,6 +25,5 @@ Không có API mới. App dùng lại `POST /auth/login`, `GET /me/orders`, `GET
 | `make apk HOST=192.168.x.y` | Bản thật trỏ `http://HOST:3000`, chép `~/Downloads/so-giao-hang.apk` |
 | `make apk-profile HOST=192.168.x.y` | Bản đo, chép `~/Downloads/so-giao-hang-profile.apk` |
 | `make perf HOST=… PHONE=… PASSWORD_FILE=…` | Chạy `integration_test/scroll_perf_test.dart` bằng `flutter drive --profile` trên máy đang nối `adb`, in tóm tắt khung hình |
-| Build bản thật với `API_BASE_URL=http://<ngoài mạng nội bộ>` | Gradle dừng, báo "Bản thật chỉ cho phép http tới máy chủ trong mạng nội bộ" |
 
-Cấu hình mạng sinh ra (bản thật, bản đo): `base-config cleartextTrafficPermitted="false"`; nếu `API_BASE_URL` là `http://<địa chỉ nội bộ>` thì thêm `domain-config cleartextTrafficPermitted="true"` cho đúng địa chỉ đó.
+Bản thật và bản đo cho phép `http` như bản gỡ lỗi (tạm thời, xem research R7).

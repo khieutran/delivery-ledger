@@ -6,7 +6,7 @@
 
 ## Summary
 
-Làm cho app nhân viên chạy liền mạch và mượt mà không đổi chức năng: (1) đăng nhập xong thì tải sẵn đơn hôm nay dưới vòng tải rồi mới dựng màn chính và chạy hoạt ảnh mở màn hiện có (R1, R2); (2) thẻ chớp chỉ vẽ lại nền, mỗi thẻ một lớp vẽ, tab Chờ liên hệ dựng dần, hoãn tự tải khi đang vuốt, thẻ mới có hiệu ứng (R3, R4); (3) kéo thẻ nổi lên có bóng và rung (R5); (4) xin tần số màn hình cao nhất (R6); (5) bản cài thật kết nối được đúng máy chủ trong mạng nhà, có lệnh `make apk` (R7). Đo trên máy thật bằng bản profile trước và sau khi sửa (R8). Không đổi backend.
+Làm cho app nhân viên chạy liền mạch và mượt mà không đổi chức năng: (1) đăng nhập xong thì tải sẵn đơn hôm nay dưới vòng tải rồi mới dựng màn chính và chạy hoạt ảnh mở màn hiện có (R1, R2); (2) thẻ chớp chỉ vẽ lại nền, mỗi thẻ một lớp vẽ, tab Chờ liên hệ dựng dần, hoãn tự tải khi đang vuốt, thẻ mới có hiệu ứng (R3, R4); (3) kéo thẻ nổi lên có bóng và rung (R5); (4) xin tần số màn hình cao nhất (R6); (5) bản cài thật kết nối được máy chủ trong mạng nhà qua `http` như bản gỡ lỗi (tạm, chặn lại trước khi phát hành), có lệnh `make apk` (R7). Đo trên máy thật bằng bản profile trước và sau khi sửa (R8). Không đổi backend.
 
 ## Technical Context
 
@@ -24,7 +24,7 @@ Làm cho app nhân viên chạy liền mạch và mượt mà không đổi ch�
 
 **Performance Goals**: 0 khung hình trễ khi vuốt 10 giây mỗi tab với 20 đơn, 5 thẻ chớp, ở 60 Hz (SC-002); vòng tải sau đăng nhập dưới 2 giây với 20 đơn trên mạng nhà (SC-001).
 
-**Constraints**: Giữ nguyên giao diện đã duyệt (Phase 3 mở đầu, feature 009 thẻ và màu); giảm chuyển động thì bỏ hiệu ứng; không cho `http` ra ngoài mạng nội bộ ở bản thật (R7); trang quản lý không đổi hành vi.
+**Constraints**: Giữ nguyên giao diện đã duyệt (Phase 3 mở đầu, feature 009 thẻ và màu); giảm chuyển động thì bỏ hiệu ứng; `http` ở bản thật là tạm thời, ghi nợ ở master-plan (R7); trang quản lý không đổi hành vi.
 
 **Scale/Scope**: Một màn đăng nhập (overlay), hai tab, màn Xem tuyến; khoảng 20 đơn mỗi tab.
 
@@ -89,8 +89,8 @@ apps/mobile/
 │           └── lifted_card.dart             # MỚI: liftedCardDecorator cho kéo thẻ (R5)
 ├── test/features/… (test tương ứng, xem tasks)
 ├── integration_test/scroll_perf_test.dart  # MỚI: đo vuốt (R8)
-├── android/app/build.gradle.kts             # SỬA: sinh network_security_config theo API_BASE_URL (R7)
-├── android/app/src/main/AndroidManifest.xml # SỬA: networkSecurityConfig
+├── android/app/src/profile/AndroidManifest.xml # SỬA: usesCleartextTraffic (R7, tạm)
+├── android/app/src/release/AndroidManifest.xml # MỚI: usesCleartextTraffic (R7, tạm)
 ├── android/app/src/main/kotlin/…/MainActivity.kt # SỬA: tần số cao nhất (R6)
 └── pubspec.yaml                             # SỬA: dev_dependencies integration_test
 Makefile                                     # SỬA: apk, apk-profile, perf (R7, R8)
@@ -104,5 +104,5 @@ README.md                                    # SỬA: cách build bản thật, 
 
 | Điểm khác thường | Vì sao cần | Cách đơn giản hơn bị loại vì |
 |---|---|---|
-| Sinh `network_security_config.xml` lúc build bằng Gradle | Android chỉ nhận IP cụ thể, không nhận dải; IP nhà không được vào repo | Bật `usesCleartextTraffic` cho bản thật mở `http` cho mọi địa chỉ |
+| Bản thật cho phép `http` (tạm) | Thử trên máy thật với máy chủ ở nhà chưa có https | Chặn theo đúng IP: chủ dự án hoãn tới lúc phát hành |
 | Thư mục mới `apps/mobile/integration_test/` | Đo hiệu năng lặp lại được trên máy thật (FR-014) | Đo bằng mắt không ra số |
