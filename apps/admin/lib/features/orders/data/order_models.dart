@@ -165,6 +165,7 @@ class OrderSummary {
     this.run,
     this.dueVnd,
     this.completion,
+    this.wage,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -200,6 +201,7 @@ class OrderSummary {
     completion: json['completion'] == null
         ? null
         : OrderCompletionView.fromJson(json['completion'] as Map<String, dynamic>),
+    wage: json['wage'] == null ? null : OrderWageView.fromJson(json['wage'] as Map<String, dynamic>),
     events: ((json['events'] as List<dynamic>?) ?? const [])
         .map((event) => OrderEvent.fromJson(event as Map<String, dynamic>))
         .toList(),
@@ -248,6 +250,7 @@ class OrderSummary {
   /// Còn phải thu (giá − cọc) do máy chủ tính; bản hoàn thành khi đơn đã Hoàn thành (Phase 6).
   final int? dueVnd;
   final OrderCompletionView? completion;
+  final OrderWageView? wage;
 
   bool get isCancelled => status == 'CANCELLED';
 
@@ -384,4 +387,63 @@ class OrderCompletionView {
   final String note;
   final String? reconciliationId;
   final List<CompletionPhotoRef> photos;
+}
+
+/// Công giao của đơn hoàn thành, kèm mức giá đã áp dụng (Phase 6).
+class OrderWageView {
+  const OrderWageView({
+    required this.firstOfDay,
+    required this.meters,
+    required this.missingKm,
+    required this.orderFeeVnd,
+    required this.kmFeeVnd,
+    required this.totalVnd,
+    required this.note,
+    required this.rate,
+    this.shiftId,
+  });
+
+  factory OrderWageView.fromJson(Map<String, dynamic> json) {
+    final rate = json['rate'] as Map<String, dynamic>?;
+    return OrderWageView(
+      firstOfDay: json['firstOfDay'] as bool,
+      meters: (json['meters'] as num?)?.toInt(),
+      missingKm: json['missingKm'] as bool? ?? false,
+      orderFeeVnd: (json['orderFeeVnd'] as num).toInt(),
+      kmFeeVnd: (json['kmFeeVnd'] as num).toInt(),
+      totalVnd: (json['totalVnd'] as num).toInt(),
+      note: json['note'] as String? ?? '',
+      shiftId: json['shiftId'] as String?,
+      rate: rate == null ? null : WageRateView.fromJson(rate),
+    );
+  }
+
+  final bool firstOfDay, missingKm;
+  final int? meters;
+  final int orderFeeVnd, kmFeeVnd, totalVnd;
+  final String note;
+  final String? shiftId;
+  final WageRateView? rate;
+}
+
+/// Một mức giá công giao.
+class WageRateView {
+  const WageRateView({
+    required this.firstOrderVnd,
+    required this.nextOrderVnd,
+    required this.freeMeters,
+    required this.perKmVnd,
+    required this.effectiveFrom,
+  });
+
+  factory WageRateView.fromJson(Map<String, dynamic> json) => WageRateView(
+    firstOrderVnd: (json['firstOrderVnd'] as num).toInt(),
+    nextOrderVnd: (json['nextOrderVnd'] as num).toInt(),
+    freeMeters: (json['freeMeters'] as num).toInt(),
+    perKmVnd: (json['perKmVnd'] as num).toInt(),
+    effectiveFrom: DateTime.parse(json['effectiveFrom'] as String),
+  );
+
+  final int firstOrderVnd, nextOrderVnd, freeMeters, perKmVnd;
+  final DateTime effectiveFrom;
 }

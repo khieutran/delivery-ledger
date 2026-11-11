@@ -249,6 +249,7 @@ class _TodayViewState extends State<TodayView> {
       startedAt: local?.startedAt ?? order.run?.startedAt,
       arrivedAt: local?.arrivedAt ?? order.run?.arrivedAt,
       completedAt: order.completion?.completedAt ?? runs?.completions?.completedAt(order.id),
+      wageVnd: order.wageVnd,
       meters: local?.meters ?? order.run?.meters,
       unsynced: runs?.isUnsynced(order.id) ?? false,
       primary: primary,

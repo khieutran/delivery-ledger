@@ -32,7 +32,7 @@ void main() {
     return Uint8List.fromList(_png);
   }
 
-  Future<void> show(WidgetTester tester, OrderCompletionView view, {int due = 1000000}) async {
+  Future<void> show(WidgetTester tester, OrderCompletionView view, {int due = 1000000, OrderWageView? wage}) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -40,7 +40,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: CompletionSection(completion: view, dueVnd: due, loadPhoto: load),
+            child: CompletionSection(completion: view, dueVnd: due, wage: wage, loadPhoto: load),
           ),
         ),
       ),
@@ -75,5 +75,40 @@ void main() {
     final view = OrderCompletionView.fromJson(completion());
     expect(view.method, 'CASH');
     expect(view.photos.map((photo) => photo.kind), ['BEFORE', 'AFTER', 'OVERVIEW']);
+  });
+
+  testWidgets('công giao: phí đơn, phí km, tổng, mức giá; thiếu km thì có nhãn', (tester) async {
+    final wage = OrderWageView.fromJson({
+      'firstOfDay': true,
+      'meters': 18400,
+      'missingKm': false,
+      'orderFeeVnd': 120000,
+      'kmFeeVnd': 17000,
+      'totalVnd': 137000,
+      'shiftId': null,
+      'note': '',
+      'rate': {'id': 'r1', 'firstOrderVnd': 120000, 'nextOrderVnd': 100000, 'freeMeters': 15000, 'perKmVnd': 5000, 'effectiveFrom': '2026-01-01'},
+    });
+    await show(tester, OrderCompletionView.fromJson(completion()), wage: wage);
+    expect(find.text('120.000đ (đơn đầu trong ngày)'), findsOneWidget);
+    expect(find.text('17.000đ (18,4 km)'), findsOneWidget);
+    expect(find.text('137.000đ'), findsOneWidget);
+    expect(find.text('Đơn đầu 120.000đ, đơn sau 100.000đ, miễn 15 km, 5.000đ/km, từ 01/01/2026'), findsOneWidget);
+    expect(find.text('Thiếu km'), findsNothing);
+
+    final missing = OrderWageView.fromJson({
+      'firstOfDay': false,
+      'meters': null,
+      'missingKm': true,
+      'orderFeeVnd': 100000,
+      'kmFeeVnd': 0,
+      'totalVnd': 100000,
+      'shiftId': 's1',
+      'note': 'Km hoặc đơn đầu đổi sau khi ca đã chốt; công giữ nguyên',
+      'rate': {'id': 'r1', 'firstOrderVnd': 120000, 'nextOrderVnd': 100000, 'freeMeters': 15000, 'perKmVnd': 5000, 'effectiveFrom': '2026-01-01'},
+    });
+    await show(tester, OrderCompletionView.fromJson(completion()), wage: missing);
+    expect(find.text('Thiếu km'), findsOneWidget);
+    expect(find.text('Km hoặc đơn đầu đổi sau khi ca đã chốt; công giữ nguyên'), findsOneWidget);
   });
 }

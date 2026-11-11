@@ -80,17 +80,17 @@
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T029 [P] [US2] Test thuần `backend/src/earnings/wage-calculator.spec.ts`: 0 m, 15.000 m, 15.001 m (5đ), 18.400 m (17.000đ), thiếu km (0, `missingKm`), đơn đầu và đơn sau, bảng giá khác mặc định, làm tròn tới đồng
-- [ ] T030 [P] [US2] Test `backend/test/wages.e2e-spec.ts`: tuyến A(1), B(2); B hoàn thành trước → B tạm đơn đầu; A hoàn thành → A đơn đầu, B đơn sau; A bị lấy lại trước khi hoàn thành → B đơn đầu; sửa km B trước chốt ca → phí km mới, sự kiện `WAGE_CHANGED`; sau chốt ca → không đổi, có `note`; bảng giá mới hiệu lực ngày mai không đổi công đơn hôm nay, đơn ngày mai dùng giá mới; hai mức cùng ngày → mức tạo sau; `GET /me/orders` và `GET /orders/:id` trả `wage` kèm mức áp dụng
-- [ ] T031 [P] [US2] Test app `delivery_card_test.dart`: nhãn hoàn thành ghi công máy chủ trả (định dạng `120.000đ`), chưa đồng bộ thì ghi "công tạm tính sau khi gửi"
+- [X] T029 [P] [US2] Test thuần `backend/src/earnings/wage-calculator.spec.ts`: 0 m, 15.000 m, 15.001 m (5đ), 18.400 m (17.000đ), thiếu km (0, `missingKm`), đơn đầu và đơn sau, bảng giá khác mặc định, làm tròn tới đồng
+- [X] T030 [P] [US2] Test `backend/test/wages.e2e-spec.ts`: tuyến A(1), B(2); B hoàn thành trước → B tạm đơn đầu; A hoàn thành → A đơn đầu, B đơn sau; A bị lấy lại trước khi hoàn thành → B đơn đầu; sửa km B trước chốt ca → phí km mới, sự kiện `WAGE_CHANGED`; sau chốt ca → không đổi, có `note`; bảng giá mới hiệu lực ngày mai không đổi công đơn hôm nay, đơn ngày mai dùng giá mới; hai mức cùng ngày → mức tạo sau; `GET /me/orders` và `GET /orders/:id` trả `wage` kèm mức áp dụng
+- [X] T031 [P] [US2] Test app `delivery_card_test.dart`: nhãn hoàn thành ghi công máy chủ trả (định dạng `120.000đ`), chưa đồng bộ thì ghi "công tạm tính sau khi gửi"
 
 ### Implementation for User Story 2
 
-- [ ] T032 [US2] `backend/src/earnings/wage-calculator.ts` (hàm thuần theo R2)
-- [ ] T033 [US2] `backend/src/earnings/wages.service.ts`: chọn mức áp dụng theo ngày giao, `computeFor(order)`, `recomputeDay(courierId, day)` dùng thứ tự `RoutesService.forCourier`, chỉ dòng chưa vào ca, ghi `note` và sự kiện `WAGE_CHANGED`; `earnings.module.ts`
-- [ ] T034 [US2] Gọi `WagesService` từ `CompletionsService.complete`, từ chia lại/bỏ chia/hủy (orders), từ `RunsService.editKm`, tất cả trong cùng transaction
-- [ ] T035 [US2] Trả `wage` trong DTO đơn nhân viên và quản lý; hiện công trên thẻ app (`delivery_card.dart`) và trong chi tiết đơn web (`completion_section.dart`, có nhãn "Thiếu km" khi `missingKm`)
-- [ ] T036 [US2] Chạy test US2, cập nhật `verification.md`
+- [X] T032 [US2] `backend/src/earnings/wage-calculator.ts` (hàm thuần theo R2)
+- [X] T033 [US2] `backend/src/earnings/wages.service.ts`: chọn mức áp dụng theo ngày giao, `computeFor(order)`, `recomputeDay(courierId, day)` dùng thứ tự `RoutesService.forCourier`, chỉ dòng chưa vào ca, ghi `note` và sự kiện `WAGE_CHANGED`; `earnings.module.ts`
+- [X] T034 [US2] Gọi `WagesService` từ `CompletionsService.complete` và từ `RunsService.editKm` (của nhân viên và quản lý), trong cùng transaction. (Bỏ móc vào chia lại/bỏ chia/hủy: đơn đầu chỉ xét các đơn đã hoàn thành, mà đơn hoàn thành không chia lại hay hủy được — nền T005/T006.)
+- [X] T035 [US2] Trả `wage` trong DTO đơn nhân viên và quản lý; hiện công trên thẻ app (`delivery_card.dart`) và trong chi tiết đơn web (`completion_section.dart`, có nhãn "Thiếu km" khi `missingKm`)
+- [X] T036 [US2] Chạy test US2, cập nhật `verification.md`
 
 **Checkpoint**: Công đúng với tính tay ở mọi trường hợp biên.
 

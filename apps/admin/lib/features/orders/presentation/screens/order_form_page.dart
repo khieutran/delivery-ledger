@@ -467,6 +467,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         child: CompletionSection(
                           completion: completion,
                           dueVnd: _detail!.dueVnd ?? 0,
+                          wage: _detail!.wage,
                           loadPhoto: widget.orders.completionPhoto,
                         ),
                       ),

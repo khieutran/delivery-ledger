@@ -27,6 +27,7 @@ class DeliveryCard extends StatelessWidget {
     this.startedAt,
     this.arrivedAt,
     this.completedAt,
+    this.wageVnd,
     this.meters,
     this.unsynced = false,
     this.primary = DeliveryPrimary.none,
@@ -49,6 +50,9 @@ class DeliveryCard extends StatelessWidget {
   /// Ghi chú thay số thứ tự, ví dụ "Hẹn 10/11".
   final String? dayNote;
   final DateTime? startedAt, arrivedAt, completedAt;
+
+  /// Công giao của đơn do máy chủ tính (Phase 6); null khi chưa có.
+  final int? wageVnd;
   final int? meters;
   final bool unsynced;
   final DeliveryPrimary primary;
@@ -202,6 +206,12 @@ class DeliveryCard extends StatelessWidget {
     ],
   );
 
+  String _doneText(DateTime? at) {
+    final head = at == null ? 'Hoàn thành' : 'Hoàn thành ${vnClock(at)}';
+    if (wageVnd != null) return '$head · công ${Vnd.format(wageVnd!)}';
+    return unsynced ? '$head · công tính sau khi gửi' : head;
+  }
+
   Widget _status(Color fg) {
     if (_done) {
       final at = completedAt ?? arrivedAt;
@@ -218,7 +228,7 @@ class DeliveryCard extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  at == null ? 'Hoàn thành' : 'Hoàn thành ${vnClock(at)} · ${formatKm(meters)}',
+                  _doneText(at),
                   style: const TextStyle(color: CourierColors.doneTagText, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),

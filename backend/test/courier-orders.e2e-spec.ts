@@ -107,6 +107,7 @@ describe('courier reads and works on assigned orders', () => {
         contacts: [],
         run: null,
         completion: null,
+        wage: null,
       });
       expect(second.status).toBe('CONTACTED');
       expect(second.contacts).toEqual([

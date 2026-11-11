@@ -23,6 +23,7 @@ class CourierOrder {
       failedContactCount = (json['failedContactCount'] as num? ?? 0).toInt(),
       contacts = (json['contacts'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
       run = json['run'] == null ? null : CourierRun.fromJson(Map<String, dynamic>.from(json['run'] as Map)),
+      wageVnd = (json['wage'] as Map?)?['totalVnd'] == null ? null : ((json['wage'] as Map)['totalVnd'] as num).toInt(),
       completion = json['completion'] == null
           ? null
           : OrderCompletionInfo.fromJson(Map<String, dynamic>.from(json['completion'] as Map));
@@ -40,6 +41,9 @@ class CourierOrder {
 
   /// Lượt chạy chưa hủy gần nhất trên máy chủ (Phase 5).
   final CourierRun? run;
+
+  /// Công giao máy chủ tính cho đơn hoàn thành (Phase 6).
+  final int? wageVnd;
 
   /// Bản hoàn thành máy chủ đã nhận (Phase 6).
   final OrderCompletionInfo? completion;

@@ -14,6 +14,7 @@ import { LIVE_RUN, toRun } from '../runs/dto/run.dto';
 import { RunsService } from '../runs/runs.service';
 import { lateOf, lateSql } from './late';
 import { dueOf, toCompletion } from '../completions/dto/completion.dto';
+import { toManagerWage } from '../earnings/dto/wage.dto';
 
 /** Đơn đang trong tay nhân viên: thay đổi hay hủy thì phải báo cho người đó. */
 const HELD: readonly string[] = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'];
@@ -29,6 +30,7 @@ const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON, runs: LIVE_RUN } s
 const DETAIL = {
   items: true,
   completion: { include: { photos: true } },
+  wage: { include: { rate: true } },
   assignee: PERSON,
   returnedBy: PERSON,
   runs: LIVE_RUN,
@@ -133,6 +135,7 @@ export class OrdersService {
       ...tracking(order, await this.lateMinutes(), new Date()),
       dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),
       completion: order.completion ? toCompletion(order.completion) : null,
+      wage: order.wage ? toManagerWage(order.wage) : null,
     };
   }
 

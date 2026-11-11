@@ -27,8 +27,17 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
+/** Việc chạy thêm trong cùng giao dịch khi km của đơn đổi (tính lại công, Phase 6 US2). */
+export type KmEditedHook = (tx: Prisma.TransactionClient, orderId: string, actorId: string) => Promise<void>;
+
 @Injectable()
 export class RunsService {
+  private readonly kmHooks: KmEditedHook[] = [];
+
+  onKmEdited(hook: KmEditedHook): void {
+    this.kmHooks.push(hook);
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly photos: PhotoStore,
@@ -174,6 +183,7 @@ export class RunsService {
       await tx.orderEvent.create({
         data: { orderId, type: 'KM_EDITED', actorId, note: reason || `${editedMeters} m`, recordedAt: now },
       });
+      for (const hook of this.kmHooks) await hook(tx, orderId, actorId);
       return updated;
     });
     return toRun(saved);

@@ -6,8 +6,10 @@ import type {
   OrderEvent,
   OrderItem,
   Run,
+  OrderWage,
   RunPhoto,
 } from '../../generated/prisma/client';
+import { toCourierWage } from '../../earnings/dto/wage.dto';
 import { orderCode } from '../../orders/dto/order-response.dto';
 import { toRun } from '../../runs/dto/run.dto';
 
@@ -33,6 +35,7 @@ export function toCourierOrder(
     events: OrderEvent[];
     runs?: (Run & { photo: RunPhoto | null })[];
     completion?: (OrderCompletion & { photos: CompletionPhoto[] }) | null;
+    wage?: OrderWage | null;
   },
 ) {
   return {
@@ -59,5 +62,6 @@ export function toCourierOrder(
     contacts: order.events.map(toContact),
     run: order.runs?.[0] ? toRun(order.runs[0]) : null,
     completion: order.completion ? toCompletion(order.completion) : null,
+    wage: order.wage ? toCourierWage(order.wage) : null,
   };
 }

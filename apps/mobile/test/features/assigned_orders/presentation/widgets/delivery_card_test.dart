@@ -51,6 +51,7 @@ void main() {
     int? index = 2,
     String? dayNote,
     DateTime? completedAt,
+    int? wageVnd,
   }) => DeliveryCard(
     order: order(time: time),
     index: index,
@@ -59,6 +60,7 @@ void main() {
     startedAt: _start,
     arrivedAt: _arrived,
     completedAt: completedAt,
+    wageVnd: wageVnd,
     meters: 3100,
     unsynced: unsynced,
     primary: primary,
@@ -124,13 +126,18 @@ void main() {
     expect(find.text('Hoàn thành đơn'), findsOneWidget);
   });
 
-  testWidgets('hoàn thành: màu đậm, nhãn Hoàn thành giờ và km, không có hàng nút', (tester) async {
-    await show(tester, card(status: 'COMPLETED', primary: DeliveryPrimary.none, completedAt: _completed));
+  testWidgets('hoàn thành: màu đậm, nhãn Hoàn thành giờ và công máy chủ tính, không có hàng nút', (tester) async {
+    await show(tester, card(status: 'COMPLETED', primary: DeliveryPrimary.none, completedAt: _completed, wageVnd: 137000));
     expect(background(tester), OrderStatusStyle.done.background);
-    expect(find.text('Hoàn thành 09:50 · 3,1 km'), findsOneWidget);
+    expect(find.text('Hoàn thành 09:50 · công 137.000đ'), findsOneWidget);
     expect(find.byKey(const Key('done-tag-7')), findsOneWidget);
     expect(find.byKey(const Key('run-call-7')), findsNothing);
     expect(find.byKey(const Key('run-maps-7')), findsNothing);
+  });
+
+  testWidgets('hoàn thành chưa gửi: công tính sau khi gửi (app không tự tính tiền)', (tester) async {
+    await show(tester, card(status: 'COMPLETED', primary: DeliveryPrimary.none, completedAt: _completed, unsynced: true));
+    expect(find.text('Hoàn thành 09:50 · công tính sau khi gửi'), findsOneWidget);
   });
 
   testWidgets('màn Xem tuyến: không có nút chính, vẫn Gọi và Chỉ đường', (tester) async {

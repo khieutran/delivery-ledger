@@ -16,3 +16,12 @@ Dữ liệu: 3 đơn hôm nay giá 1.000.000đ, cọc 0, chuyển sang Đã tớ
 Lỗi tìm thấy khi chạy máy ảo và đã sửa: thẻ Hoàn thành thiếu giờ vì `GET /me/route` không kèm bản hoàn thành (tab Đang giao đọc đơn từ tuyến). Thêm test tái hiện trong `completions.e2e-spec.ts`, sửa `routes.service.ts`.
 
 Thay đổi so với phase trước: nhân viên thấy giá đơn và còn phải thu (trước đây ẩn giá) để thu tiền khách, theo spec US1 kịch bản 4; app ghi "Đã tới" thay cho "Đã giao" sau Tới nơi, "Đã giao" ở đầu tab đếm đơn Hoàn thành.
+
+## US2 - Công giao (2026-11-11)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Hàm thuần `computeWage` (FR-015) | 8 test: 0 m, đúng 15 km, 15,001 km (5đ), 18,4 km (17.000đ), 30 km, đơn đầu, thiếu km, bảng giá khác và làm tròn |
+| e2e `wages.e2e-spec.ts` | 6 test: đơn đầu tuyến hoàn thành sau vẫn nhận 120.000đ, đơn kia về 100.000đ kèm sự kiện WAGE_CHANGED; thiếu km; km đã sửa; sửa km trước chốt ca thì tính lại; sau chốt ca giữ nguyên kèm ghi chú; bảng giá mới chỉ áp từ ngày hiệu lực, cùng ngày thì mức tạo sau; nhân viên và quản lý thấy công kèm mức giá |
+| App | Thẻ Hoàn thành "Hoàn thành HH:mm · công 137.000đ"; bản chờ gửi ghi "công tính sau khi gửi" (app không tự tính) |
+| Trang quản lý | Mục Hoàn thành có phí đơn, phí km, tổng công, mức giá áp dụng, nhãn "Thiếu km", ghi chú sau chốt ca |

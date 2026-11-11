@@ -16,6 +16,7 @@ const STOP_VIEW = {
   },
   runs: LIVE_RUN,
   completion: { include: { photos: true } },
+  wage: true,
 } satisfies Prisma.OrderInclude;
 
 type Stop = Prisma.OrderGetPayload<{ include: typeof STOP_VIEW }>;
