@@ -99,6 +99,12 @@ class AssignedOrdersController extends ChangeNotifier {
     return DateTime(vn.year, vn.month, vn.day);
   }
 
+  /// Ngày tab Chờ liên hệ lo: ngày mai, ngày gọi khách và chốt tuyến.
+  DateTime get contactDay {
+    final today = todayDay;
+    return DateTime(today.year, today.month, today.day + 1);
+  }
+
   String _status(CourierOrder order) => statusOf?.call(order.id, order.status) ?? order.status;
 
   /// Thứ tự vừa đổi trên máy theo ngày, dùng tới khi tải lại được tuyến (đã áp thứ tự chờ gửi).
@@ -215,14 +221,22 @@ class AssignedOrdersController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Số trên đầu tab Chờ liên hệ. Đã liên hệ chỉ tính đơn từ ngày mai; đơn hôm nay thuộc tab Đang giao.
   ContactCounts contactCounts() {
     final waiting = pendingOrders();
+    final today = todayDay;
     return (
       waiting: waiting.length,
-      contacted: orders.length - waiting.length,
+      contacted: orders
+          .where((order) => order.ceremonyDate.isAfter(today) && contactStatusOf(order) == 'CONTACTED')
+          .length,
       notReached: waiting.where((order) => order.failedContactCount > 0).length,
     );
   }
+
+  /// Số đơn ngày mai còn chờ gọi khách.
+  int tomorrowPending() =>
+      pendingOrders().where((order) => _dayKey(order.ceremonyDate) == _dayKey(contactDay)).length;
 
   /// Tải riêng đơn của lượt đang chạy nếu không có trong danh sách (đơn của ngày đã qua).
   Future<void> _loadCarryOver() async {

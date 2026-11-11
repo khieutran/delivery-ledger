@@ -183,7 +183,22 @@ void main() {
     ];
     await controller.refresh();
     final counts = controller.contactCounts();
-    expect((counts.waiting, counts.contacted, counts.notReached), (2, 2, 1));
+    expect((counts.waiting, counts.contacted, counts.notReached), (2, 1, 1));
+    expect(controller.contactDay, DateTime(2026, 11, 12));
+  });
+
+  test('đã liên hệ chỉ tính đơn từ ngày mai trở đi, đơn hôm nay (kể cả đã giao) nằm bên tab Đang giao', () async {
+    api.items = [
+      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+      order('2', '2026-11-11', status: 'ON_THE_WAY'),
+      order('3', '2026-11-11'),
+      order('4', '2026-11-13'),
+      order('5', '2026-11-12', status: 'ASSIGNED'),
+    ];
+    await controller.refresh();
+    final counts = controller.contactCounts();
+    expect((counts.waiting, counts.contacted, counts.notReached), (1, 1, 0));
+    expect(controller.tomorrowPending(), 1);
   });
 
   test('tuyến các ngày tới: gom đơn đã liên hệ sau hôm nay theo ngày, gần trước, kèm trạng thái chốt', () async {

@@ -21,13 +21,14 @@ void main() {
     outcome = ConfirmOutcome.confirmed;
   });
 
-  Future<void> show(WidgetTester tester, List<UpcomingDay> days) async {
+  Future<void> show(WidgetTester tester, List<UpcomingDay> days, {int tomorrowPending = 0}) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: UpcomingRoutes(
             today: today,
             days: days,
+            tomorrowPending: tomorrowPending,
             onOpen: (day) => events.add('open ${day.day}/${day.month}'),
             onConfirm: (day) async {
               events.add('confirm ${day.day}/${day.month}');
@@ -81,9 +82,16 @@ void main() {
     expect(events, ['open 15/11']);
   });
 
-  testWidgets('không có ngày nào thì không chiếm chỗ', (tester) async {
+  testWidgets('ngày mai chưa có đơn: một dòng báo rõ thay cho ô lớn', (tester) async {
     await show(tester, []);
-    expect(find.byType(Card), findsNothing);
-    expect(tester.getSize(find.byType(UpcomingRoutes)).height, 0);
+    final empty = find.byKey(const Key('upcoming-tomorrow-empty'));
+    expect(find.descendant(of: empty, matching: find.text('Ngày mai 12/11 chưa có đơn')), findsOneWidget);
+    expect(find.byKey(const Key('upcoming-tomorrow')), findsNothing);
+  });
+
+  testWidgets('ngày mai còn đơn chưa gọi: dòng báo nhắc gọi xong mới chốt được', (tester) async {
+    await show(tester, [UpcomingDay(DateTime(2026, 11, 13), 2, route('UNCONFIRMED'))], tomorrowPending: 2);
+    expect(find.text('Ngày mai 12/11 còn 2 đơn chờ liên hệ, gọi xong mới chốt được tuyến'), findsOneWidget);
+    expect(find.text('13/11 · 2 đơn · Chưa chốt'), findsOneWidget);
   });
 }

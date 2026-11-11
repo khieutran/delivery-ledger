@@ -14,6 +14,7 @@ import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/a
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/orders_header.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/run_fakes.dart';
@@ -196,14 +197,16 @@ void main() {
     expect(find.text('Chờ liên hệ (1)'), findsOneWidget);
     expect(find.byKey(const Key('delivery-card-4')), findsOneWidget);
     expect(find.byKey(const Key('day-picker')), findsNothing);
-    expect(find.textContaining('11/11/2026'), findsWidgets);
+    expect(find.descendant(of: find.byType(OrdersHeader), matching: find.text('11/11/2026')), findsOneWidget);
     // 08:00 giờ Việt Nam: đơn 07:30 đã trễ.
     for (final (key, value) in [('stat-waiting', '2'), ('stat-done', '0'), ('stat-late', '1')]) {
       expect(stat(key, value), findsOneWidget);
     }
     await tester.tap(find.byKey(const Key('tab-pending')));
     await tester.pumpAndSettle();
-    for (final (key, value) in [('stat-pending', '1'), ('stat-contacted', '2'), ('stat-not-reached', '0')]) {
+    // Tab Chờ liên hệ lo cho ngày kế tiếp: ô ngày ghi ngày mai, đơn hôm nay không tính vào Đã liên hệ.
+    expect(find.descendant(of: find.byType(OrdersHeader), matching: find.text('12/11/2026')), findsOneWidget);
+    for (final (key, value) in [('stat-pending', '1'), ('stat-contacted', '0'), ('stat-not-reached', '0')]) {
       expect(stat(key, value), findsOneWidget);
     }
     expect(find.byKey(const Key('stat-late')), findsNothing);

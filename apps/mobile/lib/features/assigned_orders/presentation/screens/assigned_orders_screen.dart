@@ -275,7 +275,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            OrdersHeader(date: _state.todayDay, stats: _stats()),
+            OrdersHeader(date: _tab == _Tab.pending ? _state.contactDay : _state.todayDay, stats: _stats()),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 4, 4),
               child: Row(
@@ -336,6 +336,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
             days: _state.upcoming(),
             onOpen: _openRoute,
             onConfirm: _state.confirmDay,
+            tomorrowPending: _state.tomorrowPending(),
           ),
           if (shown.isEmpty)
             SizedBox(
