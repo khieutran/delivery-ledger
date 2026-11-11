@@ -23,7 +23,9 @@ function jpeg(bytes = 200): string {
 /** Ngày mai theo giờ Việt Nam, để đơn nằm trong danh sách mặc định của nhân viên. */
 const TOMORROW = new Date(Date.now() + 7 * 3600_000 + 86400_000).toISOString().slice(0, 10);
 
-const at = (minute: number) => new Date(Date.UTC(2026, 10, 11, 2, minute)).toISOString();
+// Mốc xuất phát sau giờ thật: lịch sử xếp theo giờ ghi, lúc chia đơn là giờ thật nên xuất phát phải muộn hơn.
+const BASE = Math.ceil(Date.now() / 60_000) * 60_000 + 60_000;
+const at = (minute: number) => new Date(BASE + minute * 60_000).toISOString();
 
 function arrival(overrides: Record<string, unknown> = {}) {
   return {
