@@ -75,23 +75,23 @@
 **Goal**: Bỏ nút làm mới; kéo để làm mới; tự tải lại 2 phút, 10 giây khi mất mạng, dừng khi ở nền.
 **Independent Test**: spec US5.
 
-- [ ] T032 [P] [US5] Test `AutoRefresh` bằng `fakeAsync`: lần tải thành công hẹn 2 phút; lỗi mạng hẹn 10 giây; ở nền không tải; trở lại thì tải ngay; đang kéo thẻ thì hoãn tới khi thả, trong `apps/mobile/test/features/assigned_orders/presentation/controllers/auto_refresh_test.dart`
-- [ ] T033 [US5] Viết `AutoRefresh` (nhận hàm tải, trạng thái lần tải, `AppLifecycleListener`) trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/auto_refresh.dart`
-- [ ] T034 [P] [US5] Test màn: không có nút `Làm mới đơn`; kéo xuống ở đầu cả hai tab (kể cả khi trống) gọi tải lại; mất mạng thì báo chưa có mạng và giữ dòng bản lưu; tải thành công thì gửi thứ tự chờ (`flushPending`), trong `apps/mobile/test/features/assigned_orders/presentation/screens/assigned_orders_screen_test.dart`
-- [ ] T035 [US5] Bọc danh sách bằng `RefreshIndicator`, bỏ `IconButton` làm mới, nối `AutoRefresh` và `flushPending`, trong `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`
+- [X] T032 [P] [US5] Test `AutoRefresh` bằng `fakeAsync`: lần tải thành công hẹn 2 phút; lỗi mạng hẹn 10 giây; ở nền không tải; trở lại thì tải ngay; đang kéo thẻ thì hoãn tới khi thả, trong `apps/mobile/test/features/assigned_orders/presentation/controllers/auto_refresh_test.dart`
+- [X] T033 [US5] Viết `AutoRefresh` (nhận hàm tải, trạng thái lần tải, `AppLifecycleListener`) trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/auto_refresh.dart`
+- [X] T034 [P] [US5] Test màn: không có nút `Làm mới đơn`; kéo xuống ở đầu cả hai tab (kể cả khi trống) gọi tải lại; mất mạng thì báo chưa có mạng và giữ dòng bản lưu; tải thành công thì gửi thứ tự chờ (`flushPending`), trong `apps/mobile/test/features/assigned_orders/presentation/screens/assigned_orders_screen_test.dart`
+- [X] T035 [US5] Bọc danh sách bằng `RefreshIndicator`, bỏ `IconButton` làm mới, nối `AutoRefresh` và `flushPending`, trong `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`
 
 ## Phase 8: User Story 6 - Không còn thanh dưới đáy (P3)
 
 **Goal**: Tab Đang giao không có thanh Xem cả tuyến · Chốt tuyến; Cả tuyến ở dòng ngày.
 **Independent Test**: spec US6.
 
-- [ ] T036 [P] [US6] Test: tab Đang giao không có `route-confirm` và không có thanh đáy; nút Cả tuyến mở bản đồ với các đơn chưa tới của hôm nay theo thứ tự hiện tại (đi từ công ty theo FR-005 Phase 4), trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`
-- [ ] T037 [US6] Hoàn thiện nút Cả tuyến và xóa code thanh đáy cũ trong `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`
+- [X] T036 [P] [US6] Test: tab Đang giao không có `route-confirm` và không có thanh đáy; nút Cả tuyến mở bản đồ với các đơn chưa tới của hôm nay theo thứ tự hiện tại (đi từ công ty theo FR-005 Phase 4), trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`
+- [X] T037 [US6] Hoàn thiện nút Cả tuyến và xóa code thanh đáy cũ trong `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart`
 
 ## Phase 9: Polish
 
-- [ ] T038 Xóa code không còn dùng (nút Lên, Xuống, tay kéo, dòng "Từ …" ở tab giao, `_Section.day`), `flutter analyze` sạch, trong `apps/mobile/lib/features/assigned_orders/`
-- [ ] T039 `make check` đạt cả 6 phần
+- [X] T038 Xóa code không còn dùng (nút Lên, Xuống, tay kéo, dòng "Từ …" ở tab giao, `_Section.day`), `flutter analyze` sạch, trong `apps/mobile/lib/features/assigned_orders/`
+- [X] T039 `make check` đạt cả 6 phần
 - [ ] T040 Chạy `quickstart.md` bước 1–10 trên máy ảo (khởi động lạnh, chạy tách phiên, kiểm `mCurrentFocus` trước mỗi lần chạm) và trang quản lý trên Chrome; chụp ảnh vào `specs/009-courier-home/screens/`; đối chiếu với `mock/dang-giao.png`, ghi khác biệt và tab hoặc màn bị ẩn ở đầu `specs/009-courier-home/verification.md`
 - [ ] T041 Build APK debug trỏ IP mạng nhà hiện tại của Mac, chép vào `~/Downloads/so-giao-hang-phase5.apk` cho chủ dự án cài máy thật
 - [ ] T042 Ghi `specs/009-courier-home/verification.md` (gồm: SC-003, SC-006 chờ chủ dự án thử cùng nhân viên thật; mỗi lần đổi thứ tự trong ngày ghi lại giờ chốt nên trang quản lý hiện giờ chốt mới), cập nhật mục màn Giao Hàng trong `README.md`, đánh dấu task, trình chủ dự án duyệt

@@ -5,6 +5,7 @@ import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
 import '../controllers/assigned_orders_controller.dart';
+import '../controllers/auto_refresh.dart';
 import '../controllers/minute_ticker.dart';
 import '../controllers/run_controller.dart';
 import '../widgets/route_maps.dart';
@@ -48,6 +49,26 @@ class AssignedOrdersScreen extends StatefulWidget {
 class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with WidgetsBindingObserver {
   _Tab _tab = _Tab.delivery;
   late final MinuteTicker _ticker = MinuteTicker(onTick: () => _state.tick(), now: () => _state.now);
+  bool _dragging = false;
+  late final AutoRefresh _auto = AutoRefresh(load: _load, busy: () => _dragging);
+
+  /// Tải lại; true khi tới được máy chủ.
+  Future<bool> _load() async {
+    await _state.refresh();
+    return !_state.isCached && _state.error == null;
+  }
+
+  /// Kéo danh sách xuống để làm mới.
+  Future<void> _pull() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await _load();
+    _auto.loaded(ok: ok);
+    if (ok) return;
+    final at = _state.fetchedAt;
+    messenger.showSnackBar(
+      SnackBar(content: Text(at == null ? 'Chưa có mạng.' : 'Chưa có mạng. Đang xem dữ liệu lúc ${_cacheTime(at)}.')),
+    );
+  }
 
   AssignedOrdersController get _state => widget.controller;
 
@@ -58,6 +79,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     _openDay(widget.initialDate);
     _state.addListener(_changed);
     _ticker.start();
+    _auto.start();
     WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
   }
 
@@ -87,12 +109,17 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _state.refresh();
+    if (state == AppLifecycleState.resumed) {
+      _auto.resume();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _auto.pause();
+    }
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _auto.dispose();
     _state.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -254,11 +281,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               child: Row(
                 children: [
                   Expanded(child: _tabs()),
-                  IconButton(
-                    tooltip: 'Làm mới đơn',
-                    icon: const Icon(Icons.refresh),
-                    onPressed: () => _state.refresh(),
-                  ),
+                  const SizedBox(width: 12),
                 ],
               ),
             ),
@@ -277,13 +300,17 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
             Expanded(
               child: _tab == _Tab.pending
                   ? _body(_state.pendingOrders())
-                  : TodayView(
-                      controller: _state,
-                      runs: runs,
-                      launch: widget.launch,
-                      onOpen: _open,
-                      onCall: _call,
-                      onShowPending: () => setState(() => _tab = _Tab.pending),
+                  : RefreshIndicator(
+                      onRefresh: _pull,
+                      child: TodayView(
+                        controller: _state,
+                        runs: runs,
+                        launch: widget.launch,
+                        onOpen: _open,
+                        onCall: _call,
+                        onShowPending: () => setState(() => _tab = _Tab.pending),
+                        onDragging: (value) => _dragging = value,
+                      ),
                     ),
             ),
           ],
@@ -299,8 +326,9 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
       return StateView.error(message: 'Không tải được đơn. Kiểm tra kết nối rồi thử lại.', onRetry: _state.refresh);
     }
     return RefreshIndicator(
-      onRefresh: _state.refresh,
+      onRefresh: _pull,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
           UpcomingRoutes(

@@ -225,4 +225,17 @@ void main() {
     controller.markAgreed(controller.orders.firstWhere((item) => item.id == '4'));
     expect(controller.upcoming().single.orderCount, 2);
   });
+
+  test('đổi thứ tự lúc mất mạng: lần tải có mạng kế tiếp gửi thứ tự chờ', () async {
+    api.items = [order('1', '2026-11-11'), order('2', '2026-11-11')];
+    await controller.refresh();
+    api.offline = true;
+    await controller.reorderToday(['2', '1']);
+    expect(api.confirmed, isEmpty);
+    expect(ids(controller.today().stops), ['2', '1']);
+    api.offline = false;
+    await controller.refresh();
+    expect(api.confirmed.single, ['2', '1']);
+    expect(ids(controller.today().stops), ['2', '1']);
+  });
 }

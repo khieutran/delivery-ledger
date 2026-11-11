@@ -392,4 +392,61 @@ void main() {
     expect(find.text('Tuyến ngày 12/11'), findsOneWidget);
     expect(find.byKey(const Key('delivery-card-8')), findsOneWidget);
   });
+
+  group('kéo xuống để làm mới, tự tải lại', () {
+    Future<void> pull(WidgetTester tester, Type list) async {
+      final scrollable = find.descendant(of: find.byType(list), matching: find.byType(Scrollable)).first;
+      await tester.fling(scrollable, const Offset(0, 500), 1500);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('không còn nút làm mới; kéo xuống ở cả hai tab (kể cả khi trống) thì tải lại', (tester) async {
+      api.items = [order('1', '2026-11-12')];
+      await show(tester, pending: false);
+      expect(find.byTooltip('Làm mới đơn'), findsNothing);
+      var loads = api.loads;
+      await pull(tester, TodayView);
+      expect(api.loads, greaterThan(loads));
+      await tester.tap(find.byKey(const Key('tab-pending')));
+      await tester.pumpAndSettle();
+      loads = api.loads;
+      await pull(tester, ListView);
+      expect(api.loads, greaterThan(loads));
+    });
+
+    testWidgets('mất mạng mà kéo để làm mới thì báo chưa có mạng, giữ bản lưu', (tester) async {
+      api.items = [order('1', '2026-11-12')];
+      await show(tester, pending: false);
+      api.offline = true;
+      await pull(tester, TodayView);
+      expect(find.textContaining('Chưa có mạng'), findsOneWidget);
+      // Dòng báo bản lưu dưới tiêu đề vẫn còn (cùng chữ với thông báo nổi).
+      expect(find.textContaining('Đang xem dữ liệu lúc'), findsNWidgets(2));
+    });
+
+    testWidgets('màn đang mở thì tự tải lại sau 2 phút; mất mạng thì thử lại sau 10 giây', (tester) async {
+      api.items = [order('1', '2026-11-12')];
+      await show(tester, pending: false);
+      var loads = api.loads;
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(api.loads, greaterThan(loads));
+      api.offline = true;
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      loads = api.loads;
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(api.loads, greaterThan(loads));
+    });
+  });
+
+  testWidgets('tab Đang giao không còn thanh Xem cả tuyến · Chốt tuyến dưới đáy', (tester) async {
+    api.agreed.add('4');
+    api.items = [order('4', '2026-11-11', status: 'CONTACTED')];
+    await show(tester, pending: false);
+    expect(find.byKey(const Key('route-whole')), findsNothing);
+    expect(find.byKey(const Key('route-confirm')), findsNothing);
+    expect(find.byKey(const Key('whole-route')), findsOneWidget);
+  });
 }

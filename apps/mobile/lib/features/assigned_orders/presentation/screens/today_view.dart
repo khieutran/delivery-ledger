@@ -23,6 +23,7 @@ class TodayView extends StatefulWidget {
     required this.onShowPending,
     this.runs,
     this.launch,
+    this.onDragging,
   });
 
   final AssignedOrdersController controller;
@@ -37,6 +38,9 @@ class TodayView extends StatefulWidget {
 
   /// Chỉ truyền trong test; mặc định mở Google Maps.
   final MapsLauncher? launch;
+
+  /// Báo đang kéo thẻ (true) hay đã thả (false), để màn chính hoãn tự tải lại.
+  final ValueChanged<bool>? onDragging;
 
   @override
   State<TodayView> createState() => _TodayViewState();
@@ -142,6 +146,8 @@ class _TodayViewState extends State<TodayView> {
           header: header,
           itemCount: items.length,
           onReorder: (from, to) => _reorder(items, fixed, from, to),
+          onReorderStart: (_) => widget.onDragging?.call(true),
+          onReorderEnd: (_) => widget.onDragging?.call(false),
           itemBuilder: (context, index) {
             final order = items[index];
             final carried = index < today.carryOver.length;

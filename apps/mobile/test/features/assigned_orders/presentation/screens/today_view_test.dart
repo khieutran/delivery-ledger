@@ -259,4 +259,22 @@ void main() {
       handle.dispose();
     });
   });
+
+  testWidgets('không có Chốt tuyến; Cả tuyến mở bản đồ từ công ty qua các đơn chưa tới theo thứ tự hiện tại', (tester) async {
+    api.items = [
+      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+      order('2', '2026-11-11'),
+      order('3', '2026-11-11'),
+    ];
+    api.routeOrder['2026-11-11'] = ['1', '3', '2'];
+    await show(tester);
+    expect(find.byKey(const Key('route-confirm')), findsNothing);
+    expect(find.text('Chốt tuyến'), findsNothing);
+    await tester.tap(find.byKey(const Key('whole-route')));
+    final uri = opened.single;
+    expect(uri.queryParameters['origin'], '1 Nguyễn Huệ');
+    expect(uri.queryParameters['waypoints'], contains('3 Lê Lợi'));
+    expect(uri.queryParameters['destination'], contains('2 Lê Lợi'));
+    expect(uri.toString(), isNot(contains('1%20L%C3%AA')));
+  });
 }

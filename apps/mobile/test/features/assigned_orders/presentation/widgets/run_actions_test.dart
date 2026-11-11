@@ -10,6 +10,7 @@ import 'package:so_giao_hang/features/assigned_orders/data/photo_taker.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/delivery_card.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/run_actions.dart';
 
 import '../../../../support/run_fakes.dart';
@@ -82,16 +83,52 @@ void main() {
               listenable: runs,
               builder: (context, _) => ListView(
                 children: [
+                  // Như app: thẻ giao (Xuất phát, Tới nơi) và các nút của chi tiết đơn (Hủy, Xem ảnh, Sửa km).
                   for (final (index, item) in orders.indexed)
-                    Container(
-                      color: const Color(0xFF1F78B8),
-                      padding: const EdgeInsets.all(16),
-                      child: RunActions(
-                        order: item,
-                        controller: runs,
-                        primary: index == 0,
-                        onDirections: (target) async => directions.add(target.id),
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final flows = RunFlows(controller: runs, onDirections: (target) async => directions.add(target.id));
+                        final status = runs.statusOf(item.id, item.status);
+                        final local = runs.localRun(item.id);
+                        return Column(
+                          children: [
+                            DeliveryCard(
+                              order: item,
+                              index: index + 1,
+                              status: status,
+                              startedAt: local?.startedAt,
+                              arrivedAt: local?.arrivedAt,
+                              meters: local?.meters,
+                              unsynced: runs.isUnsynced(item.id),
+                              primary: switch (status) {
+                                'CONTACTED' =>
+                                  index == 0 && runs.active == null ? DeliveryPrimary.startSolid : DeliveryPrimary.startOutline,
+                                'ON_THE_WAY' => DeliveryPrimary.arrive,
+                                _ => DeliveryPrimary.none,
+                              },
+                              onPrimary: () => status == 'ON_THE_WAY' ? flows.arrive(context) : flows.start(context, item),
+                            ),
+                            if (status == 'ON_THE_WAY')
+                              TextButton(
+                                key: Key('run-cancel-${item.id}'),
+                                onPressed: () => flows.cancel(context, item),
+                                child: const Text('Hủy xuất phát'),
+                              ),
+                            if (status == 'ARRIVED' && local?.photoBase64 != null)
+                              TextButton(
+                                key: Key('run-photo-${item.id}'),
+                                onPressed: () => flows.showPhoto(context, local!.photoBase64!),
+                                child: const Text('Xem ảnh'),
+                              ),
+                            if (status == 'ARRIVED' && local != null && runs.canEditKm(item.id))
+                              TextButton(
+                                key: Key('run-edit-km-${item.id}'),
+                                onPressed: () => flows.editKm(context, item, local),
+                                child: const Text('Sửa km'),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   Builder(
                     builder: (context) => TextButton(
@@ -160,7 +197,7 @@ void main() {
     await start(tester, '1');
     expect(find.byKey(const Key('run-arrive-1')), findsOneWidget);
     expect(find.byKey(const Key('run-cancel-1')), findsOneWidget);
-    expect(find.text('Đang tới · xuất phát 09:00'), findsOneWidget);
+    expect(find.text('Đang giao · xuất phát 09:00'), findsOneWidget);
     await tester.tap(find.byKey(const Key('run-start-2')));
     await settle(tester);
     expect(find.text('Đang chạy đơn DH1. Tới nơi hoặc Hủy xuất phát đơn đó trước.'), findsOneWidget);
@@ -176,7 +213,7 @@ void main() {
     expect(find.text('Km GPS: 1,0 km'), findsOneWidget);
     await tester.tap(find.byKey(const Key('arrive-save')));
     await settle(tester);
-    expect(find.text('Đã tới 09:00 · 1,0 km'), findsOneWidget);
+    expect(find.text('Đã giao 09:00 · 1,0 km'), findsOneWidget);
     await tester.tap(find.byKey(const Key('run-photo-1')));
     await settle(tester);
     expect(find.byKey(const Key('arrival-photo')), findsOneWidget);
@@ -240,7 +277,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('arrive-km')), '1,4');
     await tester.tap(find.byKey(const Key('arrive-save')));
     await settle(tester);
-    expect(find.text('Đã tới 09:00 · 1,4 km'), findsOneWidget);
+    expect(find.text('Đã giao 09:00 · 1,4 km'), findsOneWidget);
     expect(runs.localRun('1')!.gpsMeters, closeTo(1000, 5));
     expect(runs.localRun('1')!.editedMeters, 1400);
   });
@@ -258,7 +295,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('arrive-km')), '2,5');
     await tester.tap(find.byKey(const Key('arrive-save')));
     await settle(tester);
-    expect(find.text('Đã tới 09:00 · 2,5 km'), findsOneWidget);
+    expect(find.text('Đã giao 09:00 · 2,5 km'), findsOneWidget);
   });
 
   testWidgets('đơn đã tới trong ngày có Sửa km; lưu thì gửi số mới', (tester) async {
@@ -274,7 +311,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('edit-km-field')), '3,2');
     await tester.tap(find.byKey(const Key('edit-km-save')));
     await settle(tester);
-    expect(find.text('Đã tới 09:00 · 3,2 km'), findsOneWidget);
+    expect(find.text('Đã giao 09:00 · 3,2 km'), findsOneWidget);
     final runId = runs.localRun('1')!.runId;
     expect(api.calls.last, 'PATCH /me/runs/$runId/km');
   });

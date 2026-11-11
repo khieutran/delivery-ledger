@@ -155,6 +155,7 @@ class DeliveryCard extends StatelessWidget {
     children: [
       if (index != null) ...[_Number(index!, light: !_done && !_going, ink: _warning), const SizedBox(width: 10)],
       Expanded(
+        flex: 3,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -175,15 +176,26 @@ class DeliveryCard extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      order.ceremonyTime.isEmpty
-          ? Text('Chưa hẹn giờ', style: TextStyle(color: fg, fontSize: 14))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(order.ceremonyTime, style: brandSerif(fontSize: 28, color: fg)),
-                Text('giờ có mặt', style: TextStyle(color: fg, fontSize: 12)),
-              ],
-            ),
+      // Giờ có mặt chữ lớn; màn hẹp hoặc chữ phóng to thì thu nhỏ thay vì tràn.
+      Flexible(
+        flex: 2,
+        child: Align(
+          alignment: Alignment.topRight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topRight,
+            child: order.ceremonyTime.isEmpty
+                ? Text('Chưa hẹn giờ', style: TextStyle(color: fg, fontSize: 14))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(order.ceremonyTime, style: brandSerif(fontSize: 28, color: fg)),
+                      Text('giờ có mặt', style: TextStyle(color: fg, fontSize: 12)),
+                    ],
+                  ),
+          ),
+        ),
+      ),
     ],
   );
 
