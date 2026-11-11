@@ -126,6 +126,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
     debugShowCheckedModeBanner: false,
     home: AuthGate(
       controller: widget.session,
+      prepare: widget.orders.refresh,
       child: HomeShell(
         session: widget.session,
         orders: widget.orders,

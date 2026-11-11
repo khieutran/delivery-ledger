@@ -57,6 +57,16 @@ class AssignedOrdersController extends ChangeNotifier {
   List<CourierOrder> orders = [];
   DateTime? fetchedAt;
   bool isCached = false;
+
+  /// Lúc tải gần nhất tới được máy chủ (theo đồng hồ của controller).
+  DateTime? _freshAt;
+
+  /// Vừa tải được từ máy chủ trong khoảng [within]: màn mở ngay sau khi tải sẵn lúc đăng nhập không tải lại.
+  bool isFresh(Duration within) {
+    final at = _freshAt;
+    return at != null && !isCached && error == null && _now().difference(at) < within;
+  }
+
   bool loading = false;
   Object? error;
   List<String> rejectedOrders = [];
@@ -342,6 +352,7 @@ class AssignedOrdersController extends ChangeNotifier {
     orders = [];
     fetchedAt = null;
     isCached = false;
+    _freshAt = null;
     error = null;
     rejectedOrders = [];
     _lastDate = null;
@@ -377,8 +388,10 @@ class AssignedOrdersController extends ChangeNotifier {
       await _loadRoutes();
       await _loadCarryOver();
       await syncReminders();
+      _freshAt = isCached ? null : _now();
     } catch (exception) {
       error = exception;
+      _freshAt = null;
     } finally {
       loading = false;
       notifyListeners();

@@ -253,4 +253,18 @@ void main() {
     expect(api.confirmed.single, ['2', '1']);
     expect(ids(controller.today().stops), ['2', '1']);
   });
+
+  test('isFresh: vừa tải xong thì mới, quá hạn hoặc đang xem bản lưu thì không (specs/010 R1)', () async {
+    expect(controller.isFresh(const Duration(seconds: 30)), isFalse);
+    api.items = [order('1', '2026-11-11')];
+    await controller.refresh();
+    expect(controller.isFresh(const Duration(seconds: 30)), isTrue);
+    now = now.add(const Duration(seconds: 31));
+    expect(controller.isFresh(const Duration(seconds: 30)), isFalse);
+    await controller.refresh();
+    expect(controller.isFresh(const Duration(seconds: 30)), isTrue);
+    api.offline = true;
+    await controller.refresh();
+    expect(controller.isFresh(const Duration(seconds: 30)), isFalse);
+  });
 }

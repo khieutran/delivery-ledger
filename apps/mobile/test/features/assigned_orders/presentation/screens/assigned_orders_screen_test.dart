@@ -302,6 +302,12 @@ void main() {
     api.items = [order('1', '2026-11-12')];
     await controller.refresh();
     api.offline = true;
+    // Mở lại app: controller mới đọc bản lưu, chưa tải lần nào nên màn tự tải (và gặp mất mạng).
+    controller.dispose();
+    controller = AssignedOrdersController(
+      CourierOrdersRepository(api: api, box: box, token: () => 't'),
+      now: () => DateTime.utc(2026, 11, 11, 1),
+    );
     await show(tester);
     expect(find.textContaining('Đang xem dữ liệu lúc'), findsOneWidget);
     await box.clear();
@@ -451,5 +457,21 @@ void main() {
     expect(find.byKey(const Key('route-whole')), findsNothing);
     expect(find.byKey(const Key('route-confirm')), findsNothing);
     expect(find.byKey(const Key('whole-route')), findsOneWidget);
+  });
+
+  testWidgets('vừa tải sẵn lúc đăng nhập thì mở màn không tải lại lần nữa (specs/010 R1)', (tester) async {
+    api.items = [order('1', '2026-11-11', status: 'CONTACTED')];
+    await controller.refresh();
+    final before = api.loads;
+    await show(tester, pending: false);
+    expect(api.loads, before);
+    expect(find.byKey(const Key('delivery-card-1')), findsOneWidget);
+  });
+
+  testWidgets('chưa tải lần nào thì mở màn tải như cũ', (tester) async {
+    api.items = [order('1', '2026-11-11', status: 'CONTACTED')];
+    await show(tester, pending: false);
+    expect(api.loads, greaterThan(0));
+    expect(find.byKey(const Key('delivery-card-1')), findsOneWidget);
   });
 }

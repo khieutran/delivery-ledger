@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../auth/login_form.dart';
@@ -23,6 +24,7 @@ class IntroOverlay extends StatefulWidget {
     required this.copyright,
     required this.skipEntrance,
     required this.onFinished,
+    this.ready = true,
   });
 
   final SessionController controller;
@@ -32,6 +34,9 @@ class IntroOverlay extends StatefulWidget {
   /// Quay lại từ màn chính thì xe đã đứng sẵn ở giữa.
   final bool skipEntrance;
   final VoidCallback onFinished;
+
+  /// Màn chính đã tải sẵn xong; chưa xong thì đã đăng nhập vẫn đứng ở vòng tải, chưa chạy hoạt ảnh ra.
+  final bool ready;
 
   @override
   State<IntroOverlay> createState() => _IntroOverlayState();
@@ -47,6 +52,9 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
   _Phase _phase = _Phase.entering;
   bool _formVisible = false;
   bool _started = false;
+
+  /// Form đang gửi đăng nhập: form trượt xuống (vẫn giữ trong cây), hiện vòng tải.
+  bool _busy = false;
 
   SessionController get _session => widget.controller;
 
@@ -96,7 +104,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
     if (!mounted) return;
     setState(() => _phase = _Phase.ready);
     if (_authenticated) {
-      _runExit();
+      if (widget.ready) _runExit();
     } else if (_session.status == SessionStatus.signedOut) {
       _button.forward();
     }
@@ -105,14 +113,37 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
   void _onSessionChanged() {
     if (!mounted || _phase != _Phase.ready) return;
     if (_authenticated) {
-      _runExit();
+      if (widget.ready) _runExit();
     } else if (_session.status == SessionStatus.signedOut && _button.isDismissed) {
       _button.forward();
     }
   }
 
+  @override
+  void didUpdateWidget(covariant IntroOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.ready && widget.ready && _phase == _Phase.ready && _authenticated) {
+      // Màn chính vừa được dựng cùng khung hình này; chạy hoạt ảnh ra từ khung hình sau để không khựng.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _phase == _Phase.ready) _runExit();
+      });
+    }
+  }
+
+  void _onBusyChanged(bool busy) {
+    setState(() => _busy = busy);
+    if (busy) {
+      _form.reverse();
+    } else {
+      _form.forward();
+    }
+  }
+
   Future<void> _runExit() async {
-    setState(() => _phase = _Phase.leaving);
+    setState(() {
+      _phase = _Phase.leaving;
+      _busy = false;
+    });
     _button.reverse();
     await _form.reverse();
     if (!mounted) return;
@@ -141,7 +172,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
       child: PopScope(
         canPop: !_formVisible,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _phase == _Phase.ready) _hideForm();
+          if (!didPop && _phase == _Phase.ready && !_busy) _hideForm();
         },
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -186,6 +217,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
           speed: moving,
           buttonOpacity: _button.value,
           onStart: _phase == _Phase.ready && !_formVisible ? _showForm : null,
+          loading: _phase == _Phase.ready && (_busy || (_authenticated && !widget.ready)),
         );
       },
     );
@@ -212,9 +244,13 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
 
   Widget _buildForm(BoxConstraints constraints) {
     final wide = constraints.maxWidth >= _wideBreakpoint;
-    final form = LoginForm(
-      controller: _session,
-      notice: _expired ? sessionExpiredNotice : null,
+    final form = IgnorePointer(
+      ignoring: _busy,
+      child: LoginForm(
+        controller: _session,
+        notice: _expired ? sessionExpiredNotice : null,
+        onBusyChanged: _onBusyChanged,
+      ),
     );
     final curve = CurvedAnimation(parent: _form, curve: Curves.easeOutCubic);
 
@@ -225,7 +261,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
           opacity: curve,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _hideForm,
+            onTap: _busy ? null : _hideForm,
             child: const ColoredBox(color: Color(0x73061B2E)),
           ),
         ),

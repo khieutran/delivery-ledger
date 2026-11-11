@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../intro/intro_overlay.dart';
@@ -19,6 +21,7 @@ class SessionGate extends StatefulWidget {
     required this.signedIn,
     this.signedOut,
     this.copyright = appCopyright,
+    this.prepare,
   });
 
   final SessionController controller;
@@ -26,6 +29,12 @@ class SessionGate extends StatefulWidget {
   final WidgetBuilder signedIn;
   final WidgetBuilder? signedOut;
   final String copyright;
+
+  /// Việc tải trước khi dựng [signedIn] (ví dụ đơn hôm nay), gọi một lần mỗi lần vào phiên.
+  /// Lỗi bị bỏ qua và chờ tối đa [prepareTimeout]; màn chính tự báo lỗi tải như thường.
+  final Future<void> Function()? prepare;
+
+  static const prepareTimeout = Duration(seconds: 8);
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -35,10 +44,36 @@ class _SessionGateState extends State<SessionGate> {
   bool _introVisible = true;
   bool _hasEntered = false;
 
+  /// Đã gọi [SessionGate.prepare] cho phiên hiện tại, và đã xong chưa.
+  bool _prepareStarted = false;
+  bool _prepared = false;
+
+  /// Tăng mỗi lần ra khỏi phiên, để lần tải của phiên cũ không mở cửa cho phiên mới.
+  int _session = 0;
+
+  bool get _ready =>
+      widget.prepare == null || _prepared || widget.controller.status == SessionStatus.mustChangePassword;
+
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onSessionChanged);
+    _startPrepare();
+  }
+
+  void _startPrepare() {
+    final prepare = widget.prepare;
+    if (prepare == null || _prepareStarted || widget.controller.status != SessionStatus.signedIn) return;
+    _prepareStarted = true;
+    final session = _session;
+    unawaited(() async {
+      try {
+        await prepare().timeout(SessionGate.prepareTimeout);
+      } catch (_) {
+        // Màn chính tự báo lỗi tải; ở đây chỉ cần không chặn người dùng.
+      }
+      if (mounted && session == _session) setState(() => _prepared = true);
+    }());
   }
 
   @override
@@ -48,7 +83,12 @@ class _SessionGateState extends State<SessionGate> {
   }
 
   void _onSessionChanged() {
-    if (widget.controller.status != SessionStatus.signedOut || !mounted) return;
+    if (!mounted) return;
+    _startPrepare();
+    if (widget.controller.status != SessionStatus.signedOut) return;
+    _session++;
+    _prepareStarted = false;
+    _prepared = false;
     // Màn hình mở chồng nằm trên cổng này, nên phải đóng để lộ màn mở đầu.
     Navigator.of(context).popUntil((route) => route.isFirst);
     if (!_introVisible) setState(() => _introVisible = true);
@@ -64,7 +104,7 @@ class _SessionGateState extends State<SessionGate> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (controller.status == SessionStatus.signedIn)
+            if (controller.status == SessionStatus.signedIn && _ready)
               SessionWatcher(onRefresh: controller.refresh, child: widget.signedIn(context)),
             if (controller.status == SessionStatus.mustChangePassword)
               SessionWatcher(
@@ -81,6 +121,7 @@ class _SessionGateState extends State<SessionGate> {
                 title: widget.title,
                 copyright: widget.copyright,
                 skipEntrance: _hasEntered,
+                ready: _ready,
                 onFinished: () => setState(() {
                   _introVisible = false;
                   _hasEntered = true;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
@@ -26,10 +28,12 @@ class _Store implements SessionStore {
 class _Api implements ApiClient {
   bool temporary = false;
   bool expired = false;
+  Completer<void>? hold;
   @override
   void Function()? onUnauthorized;
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
+    if (path == '/auth/login' && hold != null) await hold!.future;
     if (expired) throw const ApiException('UNAUTHENTICATED', 'Hết phiên', 401);
     final user = {..._json, 'mustChangePassword': temporary};
     return path == '/auth/login' ? {'token': 'new', 'user': user} : user;
@@ -50,6 +54,7 @@ void main() {
     bool reduceMotion = false,
     Size size = const Size(390, 844),
     double textScale = 1,
+    Future<void> Function()? prepare,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -68,6 +73,7 @@ void main() {
               controller: controller,
               title: 'Sổ Giao Hàng',
               signedIn: (_) => const Scaffold(body: Text('màn chính', key: _home)),
+              prepare: prepare,
             ),
           ),
         ),
@@ -242,4 +248,80 @@ void main() {
       expect(find.byType(LoginForm), findsOneWidget);
     });
   }
+
+  group('đóng form, vòng tải, chờ tải sẵn (specs/010 R1, R2)', () {
+    final loading = find.byKey(const Key('intro-loading'));
+
+    testWidgets('bấm Đăng nhập thì form trượt xuống ngay và có vòng tải', (tester) async {
+      api.hold = Completer<void>();
+      await show(tester);
+      await openForm(tester);
+      await submit(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(loading, findsOneWidget);
+      expect(find.text('Đang vào…'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('login-submit')).hitTestable(), findsNothing);
+      api.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_home).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('sai mật khẩu thì form trượt lên lại, mất vòng tải, báo lỗi', (tester) async {
+      api.hold = Completer<void>();
+      api.expired = true;
+      await show(tester);
+      await openForm(tester);
+      await submit(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      api.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(loading, findsNothing);
+      expect(find.byKey(const Key('login-submit')).hitTestable(), findsOneWidget);
+      expect(find.text('Hết phiên'), findsOneWidget);
+    });
+
+    testWidgets('đăng nhập đúng nhưng chưa tải sẵn xong thì giữ vòng tải, chưa xé màn', (tester) async {
+      final ready = Completer<void>();
+      await show(tester, prepare: () => ready.future);
+      await openForm(tester);
+      await submit(tester);
+      await tester.pump(const Duration(seconds: 3));
+      expect(loading, findsOneWidget);
+      expect(find.byKey(const Key('intro-tear-piece')), findsNothing);
+      expect(find.byKey(_home), findsNothing);
+      ready.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_home).hitTestable(), findsOneWidget);
+      expect(loading, findsNothing);
+    });
+
+    testWidgets('mở app còn phiên, tải sẵn xong trước khi xe vào giữa thì không thấy vòng tải', (tester) async {
+      await show(
+        tester,
+        stored: StoredSession(token: 't', user: _user),
+        prepare: () async {},
+      );
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(loading, findsNothing);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byKey(_home).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('tắt hoạt ảnh: tải sẵn xong thì vào thẳng', (tester) async {
+      await show(
+        tester,
+        reduceMotion: true,
+        stored: StoredSession(token: 't', user: _user),
+        prepare: () async {},
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(_home).hitTestable(), findsOneWidget);
+    });
+  });
 }

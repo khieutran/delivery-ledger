@@ -80,7 +80,10 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     _state.addListener(_changed);
     _ticker.start();
     _auto.start();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
+    // Vừa tải sẵn lúc đăng nhập (specs/010 R1) thì không tải lại lần nữa.
+    if (widget.initialDate != null || !_state.isFresh(const Duration(seconds: 30))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
+    }
   }
 
   /// Ngày khác hôm nay (từ thông báo đơn mới) thì vào Chờ liên hệ; còn lại vào Đang giao.
