@@ -12,10 +12,11 @@ import { OrdersModule } from './orders/orders.module';
 import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RoutesModule } from './routes/routes.module';
+import { RunsModule } from './runs/runs.module';
 import { SettingsModule } from './settings/settings.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule],
+  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule {}

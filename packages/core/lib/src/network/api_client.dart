@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 
@@ -61,6 +62,21 @@ class HttpApiClient implements ApiClient {
       return response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
     }
 
+    if (response.statusCode == 401 && token != null) onUnauthorized?.call();
+    throw _toApiException(response);
+  }
+
+  /// Tải dữ liệu nhị phân (ví dụ ảnh tới nơi) kèm token; lỗi trả về như [request].
+  Future<Uint8List> bytes(String path, {String? token}) async {
+    final http.Response response;
+    try {
+      final request = http.Request('GET', Uri.parse('$baseUrl$path'));
+      if (token != null) request.headers['authorization'] = 'Bearer $token';
+      response = await http.Response.fromStream(await _client.send(request).timeout(timeout));
+    } on Exception {
+      throw const ConnectionException();
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) return response.bodyBytes;
     if (response.statusCode == 401 && token != null) onUnauthorized?.call();
     throw _toApiException(response);
   }

@@ -1,6 +1,6 @@
 # Sổ Giao Hàng
 
-Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn, thông báo đẩy và tuyến giao trong ngày có chỉ đường từng chặng.
+Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn, thông báo đẩy, tuyến giao trong ngày có chỉ đường từng chặng, và chạy chuyến giao (xuất phát, tới nơi, km GPS, ảnh, cảnh báo trễ).
 
 ## Công cụ cần có
 
@@ -115,3 +115,14 @@ Quản lý nhập tên, địa chỉ công ty và ngưỡng cảnh báo sát gi�
 Ở mục Chờ liên hệ của app, mỗi thẻ có icon gọi, nút Chỉ đường (mở Google Maps từ đơn cuối đã nhận trong ngày đó, chưa có thì từ công ty), Từ chối và Đã liên hệ. Bấm Đã liên hệ thì đơn nối vào cuối tuyến ở mục Đơn lên tuyến (ghi được cả khi mất mạng). Ở mục Đơn lên tuyến, thẻ cùng khuôn nhưng màu đậm và đánh số; Chỉ đường đi từ đơn trước (đơn 1 từ công ty); Xem cả tuyến mở cả tuyến, quá 8 điểm dừng thì chia phần. Nhân viên kéo hoặc bấm Lên, Xuống để đổi thứ tự rồi Chốt tuyến; tuyến tự chuyển "Cần chốt lại" kèm lý do khi có đơn mới, đơn rời đi hoặc đổi giờ, địa chỉ. Hai đơn liền nhau cách dưới ngưỡng hiện "Sát giờ" kèm nút Từ chối có lý do gợi ý. Quản lý xem tuyến từng nhân viên bằng nút Xem tuyến ở mục Nhân viên.
 
 Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn phí. Chi tiết kiểm chứng ở `specs/007-daily-route/verification.md`.
+
+## Chạy chuyến giao
+
+Ở mục Đơn lên tuyến, nhân viên bấm **Xuất phát** (đơn đầu chưa tới được làm nổi), đi theo Chỉ đường, tới nơi bấm **Tới nơi**, chụp một ảnh và xác nhận số km. Mỗi lúc chỉ chạy một đơn; bấm nhầm thì **Hủy xuất phát**.
+
+- Km tính bằng GPS: app chỉ ghi vị trí từ lúc Xuất phát tới lúc Tới nơi, luôn có thông báo "Đang chạy đơn" trên máy, không xin quyền vị trí nền. Nhân viên sửa km được trong ngày giao, quản lý sửa bất kỳ lúc nào kèm lý do; hệ thống giữ cả số GPS gốc.
+- Mất mạng vẫn chạy đơn được: thao tác nằm trong hàng chờ trên máy, có mạng thì tự gửi, không trùng.
+- Cảnh báo trễ: còn N phút (mục Cài đặt, mặc định 30) tới giờ hẹn mà chưa tới thì máy nhân viên nhắc, kể cả khi app tắt; trang quản lý hiện Sắp trễ, Trễ, Tới trễ N phút và có bộ lọc Chạy đơn.
+- Trang quản lý xem giờ xuất phát, giờ tới, km, ảnh tới nơi và vị trí chụp trong tuyến của từng nhân viên.
+- Điểm vị trí chi tiết giữ 30 ngày, ảnh giữ 12 tháng rồi tự xóa. Ảnh nằm trong Docker volume `uploads` (`UPLOAD_DIR`), không vào git.
+- Thử trên máy ảo: `scripts/emulator-route.sh 2000` giả lập đi 2 km. Chi tiết kiểm chứng ở `specs/008-delivery-run/verification.md`.

@@ -186,4 +186,32 @@ void main() {
     expect(find.textContaining('Lê Thị Lan từ chối đơn'), findsOneWidget);
     expect(find.text('Trùng giờ đơn chị Lan'), findsOneWidget);
   });
+
+  testWidgets('lịch sử ghi xuất phát, hủy xuất phát, tới nơi và sửa km', (tester) async {
+    const courier = OrderPerson(id: 'c1', fullName: 'Lê Thị Lan');
+    final order = sampleOrder(
+      status: 'ARRIVED',
+      assignee: courier,
+      events: [
+        OrderEvent(
+          id: 'e4',
+          type: 'KM_EDITED',
+          actor: const OrderPerson(id: 'a1', fullName: 'Quản Lý Mẫu'),
+          note: 'Theo sổ km xe',
+          recordedAt: DateTime.utc(2026, 11, 9, 5),
+        ),
+        OrderEvent(id: 'e3', type: 'ARRIVED', actor: courier, recordedAt: DateTime.utc(2026, 11, 9, 4)),
+        OrderEvent(id: 'e2', type: 'RUN_CANCELLED', actor: courier, recordedAt: DateTime.utc(2026, 11, 9, 3)),
+        OrderEvent(id: 'e1', type: 'RUN_STARTED', actor: courier, recordedAt: DateTime.utc(2026, 11, 9, 2)),
+      ],
+    );
+    orders.orders = [order];
+    await show(tester, order: order);
+    await tester.scrollUntilVisible(find.text('Lịch sử'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Lê Thị Lan xuất phát'), findsOneWidget);
+    expect(find.textContaining('Lê Thị Lan hủy xuất phát'), findsOneWidget);
+    expect(find.textContaining('Lê Thị Lan tới nơi'), findsOneWidget);
+    expect(find.textContaining('Quản Lý Mẫu sửa km'), findsOneWidget);
+    expect(find.text('Theo sổ km xe'), findsOneWidget);
+  });
 }

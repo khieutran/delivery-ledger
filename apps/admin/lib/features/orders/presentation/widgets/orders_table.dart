@@ -197,9 +197,16 @@ class _WideRow extends StatelessWidget {
         Expanded(flex: 3, child: _Assignee(order: order, end: true)),
         Expanded(
           flex: 2,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: OrderStatusChip(status: order.status),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              OrderStatusChip(status: order.status),
+              if (lateLabel(late: order.late, arrivedLateMinutes: order.arrivedLateMinutes) case final text?) ...[
+                const SizedBox(height: 4),
+                LateTag(text: text),
+              ],
+            ],
           ),
         ),
         const SizedBox(width: 12),
@@ -227,6 +234,8 @@ class _NarrowRow extends StatelessWidget {
             children: [
               Text(order.customerName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               OrderStatusChip(status: order.status),
+              if (lateLabel(late: order.late, arrivedLateMinutes: order.arrivedLateMinutes) case final text?)
+                LateTag(text: text),
             ],
           ),
           Text('${order.code} · ${order.district}', style: const TextStyle(color: AdminColors.muted)),

@@ -1,4 +1,5 @@
 import { accessSync, constants } from 'node:fs';
+import { resolve } from 'node:path';
 
 /** Cách gửi thông báo đẩy: FCM thật khi có khóa, bản giả chỉ ghi lại khi không có. */
 export type PushConfig = { driver: 'fcm'; credentialsFile: string } | { driver: 'fake' };
@@ -9,6 +10,8 @@ export interface AppConfig {
   appEnv: string;
   corsOrigins: string[];
   push: PushConfig;
+  /** Thư mục lưu ảnh tới nơi; ngoài git, trong Docker là volume `uploads`. */
+  uploadDir: string;
 }
 
 export const APP_CONFIG = 'APP_CONFIG';
@@ -56,5 +59,6 @@ export function validateEnv(source: Record<string, string | undefined>): AppConf
     appEnv: source.APP_ENV!,
     corsOrigins: source.CORS_ORIGINS!.split(',').map((origin) => origin.trim()),
     push: pushConfig(source),
+    uploadDir: resolve(source.UPLOAD_DIR?.trim() || 'uploads'),
   };
 }

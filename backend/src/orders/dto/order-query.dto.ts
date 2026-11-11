@@ -13,6 +13,8 @@ export interface OrderQuery {
   assignee?: string;
   /** Chỉ đơn bị nhân viên trả về chưa chia lại. */
   returned?: boolean;
+  /** Chỉ đơn Sắp trễ hoặc Trễ (Phase 5). */
+  late?: boolean;
   q?: string;
   sort: 'date' | 'district' | 'price';
   order: 'asc' | 'desc';
@@ -35,12 +37,14 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
   const districts = list(query.district);
   if (!districts.every(isDistrict)) throw invalidInput('Quận/huyện không hợp lệ');
   const status = query.status;
-  if (status !== undefined && !['NEW', 'ASSIGNED', 'CONTACTED', 'CANCELLED'].includes(status as string)) {
+  if (status !== undefined && !['NEW', 'ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED', 'CANCELLED'].includes(status as string)) {
     throw invalidInput('Trạng thái không hợp lệ');
   }
   const returned = query.returned;
   if (returned !== undefined && returned !== 'true' && returned !== 'false')
     throw invalidInput('Bộ lọc trả về không hợp lệ');
+  const late = query.late;
+  if (late !== undefined && late !== '1' && late !== 'true') throw invalidInput('Bộ lọc trễ không hợp lệ');
   const assignee = query.assignee;
   if (assignee !== undefined && (typeof assignee !== 'string' || (assignee !== 'none' && !UUID.test(assignee)))) {
     throw invalidInput('Nhân viên không hợp lệ');
@@ -57,6 +61,7 @@ export function parseOrderQuery(query: Record<string, unknown>): OrderQuery {
     status: status as order_status | undefined,
     assignee: assignee as string | undefined,
     returned: returned === undefined ? undefined : returned === 'true',
+    late: late === undefined ? undefined : true,
     q,
     sort,
     order,

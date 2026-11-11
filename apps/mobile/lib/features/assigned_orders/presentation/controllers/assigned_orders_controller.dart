@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/courier_orders_repository.dart';
+import '../../data/late_reminders.dart';
 import '../../data/route_origins.dart';
 import '../../data/route_repository.dart';
 
@@ -44,7 +45,25 @@ class AssignedOrdersController extends ChangeNotifier {
   /// Số vừa gọi cho từng đơn, dùng khi bấm Đã liên hệ.
   final Map<String, String> _lastDialed = {};
 
+  /// Nhắc trễ trên máy (Phase 5); null thì không đặt nhắc.
+  LateReminders? reminders;
+
+  /// Trạng thái đơn tính cả thao tác chạy đơn chưa đồng bộ.
+  String Function(String orderId, String serverStatus)? statusOf;
+
   bool isAgreed(String id) => _agreed.contains(id);
+
+  /// Đặt lại nhắc trễ theo đơn đang giữ và ngưỡng của công ty.
+  Future<void> syncReminders() async {
+    final scheduler = reminders;
+    if (scheduler == null) return;
+    final lateMinutes = _routes.values.isEmpty ? 30 : _routes.values.first.lateMinutes;
+    try {
+      await scheduler.sync(orders, lateMinutes: lateMinutes, statusOf: statusOf);
+    } catch (_) {
+      // Máy không cho đặt thông báo: bỏ qua, phía quản lý vẫn thấy cảnh báo trễ.
+    }
+  }
 
   void noteDialed(String id, String phone) => _lastDialed[id] = phone;
 
@@ -145,6 +164,7 @@ class AssignedOrdersController extends ChangeNotifier {
         }
       }
       await _loadRoutes();
+      await syncReminders();
     } catch (exception) {
       error = exception;
     } finally {

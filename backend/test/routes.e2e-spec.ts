@@ -93,6 +93,27 @@ describe('daily route', () => {
     expect(response.body.stops[0]).not.toHaveProperty('priceVnd');
   });
 
+  it('keeps orders that are on the way or arrived on the route and lets the courier confirm them', async () => {
+    const [arrived, onTheWay, agreed] = await insertOrders(adminId, [
+      { name: 'đã tới', date: DAY, time: '08:00' },
+      { name: 'đang tới', date: DAY, time: '09:00' },
+      { name: 'đã liên hệ', date: DAY, time: '10:00' },
+    ]);
+    await assign([arrived, onTheWay, agreed]);
+    for (const [index, id] of [arrived, onTheWay, agreed].entries()) await agree(id, index);
+    await pool.query("UPDATE orders SET status = 'ARRIVED' WHERE id = $1", [arrived]);
+    await pool.query("UPDATE orders SET status = 'ON_THE_WAY' WHERE id = $1", [onTheWay]);
+
+    expect(names((await a()('GET', `/me/route?day=${DAY}`)).body)).toEqual(['đã tới', 'đang tới', 'đã liên hệ']);
+    const confirmed = await a()('POST', '/me/route/confirm', { day: DAY, orderIds: [arrived, onTheWay, agreed] });
+    expect(confirmed.status).toBe(200);
+    expect(names((await admin()('GET', `/routes?courierId=${courierA}&day=${DAY}`)).body)).toEqual([
+      'đã tới',
+      'đang tới',
+      'đã liên hệ',
+    ]);
+  });
+
   it('confirms an order and keeps it, refuses a stale set', async () => {
     const [first, second, third, waiting] = await insertOrders(adminId, [
       { name: 'một', date: DAY, time: '09:00' },

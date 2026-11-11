@@ -22,6 +22,10 @@ class OrderHistory extends StatelessWidget {
       'DETAILS_CHANGED' => '$actor đổi ngày giờ hoặc địa chỉ',
       'CONTACT_SUCCEEDED' => '$actor đã gọi được $phone',
       'CONTACT_FAILED' => '$actor chưa gọi được $phone',
+      'RUN_STARTED' => '$actor xuất phát',
+      'RUN_CANCELLED' => '$actor hủy xuất phát',
+      'ARRIVED' => '$actor tới nơi',
+      'KM_EDITED' => '$actor sửa km',
       _ => actor,
     };
   }
@@ -35,7 +39,7 @@ class OrderHistory extends StatelessWidget {
   }
 
   static Color _color(String type) => switch (type) {
-    'CONTACT_SUCCEEDED' => const Color(0xFF1F6B4F),
+    'CONTACT_SUCCEEDED' || 'ARRIVED' => const Color(0xFF1F6B4F),
     'CONTACT_FAILED' || 'CANCELLED' || 'REJECTED' => AdminColors.son,
     _ => AdminColors.lam,
   };

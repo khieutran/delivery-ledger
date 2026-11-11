@@ -22,9 +22,12 @@ services:
         required: false
     environment:
       FIREBASE_CREDENTIALS_FILE: /run/secrets/firebase-service-account.json
+      UPLOAD_DIR: /app/uploads
     volumes:
       # Khóa Firebase chỉ nằm trên máy, gắn vào lúc chạy, không đóng vào image.
       - ./secrets:/run/secrets:ro
+      # Ảnh tới nơi của nhân viên, giữ qua các lần dựng lại container.
+      - uploads:/app/uploads
     ports:
       - "${HOST_PORT:-3000}:${PORT:-3000}"
     depends_on:
@@ -55,4 +58,5 @@ services:
 
 volumes:
   pgdata:
+  uploads:
   pgtestdata:

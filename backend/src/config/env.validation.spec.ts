@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { validateEnv } from './env.validation';
 
 const valid = {
@@ -24,7 +24,13 @@ describe('validateEnv', () => {
       appEnv: 'development',
       corsOrigins: ['http://localhost:8080'],
       push: { driver: 'fake' },
+      uploadDir: resolve('uploads'),
     });
+  });
+
+  it('resolves UPLOAD_DIR to an absolute folder for arrival photos', () => {
+    expect(validateEnv({ ...valid, UPLOAD_DIR: '/data/uploads' }).uploadDir).toBe('/data/uploads');
+    expect(validateEnv({ ...valid, UPLOAD_DIR: 'tmp/photos' }).uploadDir).toBe(resolve('tmp/photos'));
   });
 
   for (const name of Object.keys(valid)) {

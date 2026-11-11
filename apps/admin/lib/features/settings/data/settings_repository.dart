@@ -6,6 +6,7 @@ class CompanySettings {
     required this.name,
     required this.address,
     required this.nearMinutes,
+    this.lateMinutes = 30,
     this.updatedAt,
     this.updatedBy,
   });
@@ -14,6 +15,7 @@ class CompanySettings {
     name: json['name'] as String? ?? '',
     address: json['address'] as String? ?? '',
     nearMinutes: json['nearMinutes'] as int,
+    lateMinutes: json['lateMinutes'] as int? ?? 30,
     updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
     updatedBy: (json['updatedBy'] as Map<String, dynamic>?)?['fullName'] as String?,
   );
@@ -21,6 +23,9 @@ class CompanySettings {
   final String name;
   final String address;
   final int nearMinutes;
+
+  /// Cảnh báo trễ trước giờ hẹn bao nhiêu phút (Phase 5).
+  final int lateMinutes;
   final DateTime? updatedAt;
   final String? updatedBy;
 }
@@ -35,13 +40,18 @@ class SettingsRepository {
   Future<CompanySettings> get() async =>
       CompanySettings.fromJson(await _api.request('GET', '/settings', token: _token()) as Map<String, dynamic>);
 
-  Future<CompanySettings> save({required String name, required String address, required int nearMinutes}) async =>
+  Future<CompanySettings> save({
+    required String name,
+    required String address,
+    required int nearMinutes,
+    required int lateMinutes,
+  }) async =>
       CompanySettings.fromJson(
         await _api.request(
               'PUT',
               '/settings',
               token: _token(),
-              body: {'name': name, 'address': address, 'nearMinutes': nearMinutes},
+              body: {'name': name, 'address': address, 'nearMinutes': nearMinutes, 'lateMinutes': lateMinutes},
             )
             as Map<String, dynamic>,
       );

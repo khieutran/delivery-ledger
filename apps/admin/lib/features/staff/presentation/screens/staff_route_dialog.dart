@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/admin_theme.dart';
 import '../../data/staff_repository.dart';
 import '../../data/staff_route_repository.dart';
+import 'run_details.dart';
 
 const _warnings = {
   LegWarning.near: 'Sát giờ',
@@ -17,17 +19,30 @@ Future<void> showStaffRoute(
   required StaffRouteRepository repository,
   required StaffMember member,
   required DateTime day,
+  UrlOpener? openUrl,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => StaffRouteDialog(repository: repository, member: member, initialDay: day),
+  builder: (_) => StaffRouteDialog(repository: repository, member: member, initialDay: day, openUrl: openUrl),
 );
 
+/// Mở một đường link (vị trí chụp trên Google Maps); test thay bằng bản giả.
+typedef UrlOpener = Future<bool> Function(Uri uri);
+
+Future<bool> _openInNewTab(Uri uri) => launchUrl(uri, webOnlyWindowName: '_blank');
+
 class StaffRouteDialog extends StatefulWidget {
-  const StaffRouteDialog({super.key, required this.repository, required this.member, required this.initialDay});
+  const StaffRouteDialog({
+    super.key,
+    required this.repository,
+    required this.member,
+    required this.initialDay,
+    this.openUrl,
+  });
 
   final StaffRouteRepository repository;
   final StaffMember member;
   final DateTime initialDay;
+  final UrlOpener? openUrl;
 
   @override
   State<StaffRouteDialog> createState() => _StaffRouteDialogState();
@@ -164,7 +179,18 @@ class _StaffRouteDialogState extends State<StaffRouteDialog> {
             ),
           ),
         for (var index = 0; index < route.stops.length; index++)
-          _StopRow(index: index, stop: route.stops[index], leg: legs[index], companyName: route.companyName),
+          _StopRow(
+            index: index,
+            stop: route.stops[index],
+            leg: legs[index],
+            companyName: route.companyName,
+            details: RunDetails(
+              stop: route.stops[index],
+              repository: widget.repository,
+              openUrl: widget.openUrl ?? _openInNewTab,
+              onChanged: _load,
+            ),
+          ),
       ],
     );
   }
@@ -207,12 +233,21 @@ class _Status extends StatelessWidget {
 }
 
 class _StopRow extends StatelessWidget {
-  const _StopRow({required this.index, required this.stop, required this.leg, required this.companyName});
+  const _StopRow({
+    required this.index,
+    required this.stop,
+    required this.leg,
+    required this.companyName,
+    required this.details,
+  });
 
   final int index;
   final StaffRouteStop stop;
   final RouteLeg leg;
   final String companyName;
+
+  /// Giờ chạy, km, nhãn trễ, ảnh (Phase 5).
+  final Widget details;
 
   @override
   Widget build(BuildContext context) {
@@ -261,6 +296,7 @@ class _StopRow extends StatelessWidget {
                       ),
                   ],
                 ),
+                details,
               ],
             ),
           ),

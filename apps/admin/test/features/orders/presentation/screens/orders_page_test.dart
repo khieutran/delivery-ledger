@@ -340,4 +340,69 @@ void main() {
       expect(orders.filters.last.toQueryString(), contains('returned=true'));
     });
   });
+
+  testWidgets('lọc Đang tới, Đã tới và Trễ', (tester) async {
+    await show(tester);
+    for (final (label, status) in [('Đang tới', 'ON_THE_WAY'), ('Đã tới', 'ARRIVED'), ('Sắp trễ, trễ', 'LATE')]) {
+      await tester.tap(find.byKey(const Key('run-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+      expect(orders.filters.last.status, status);
+    }
+    expect(orders.filters.last.toQueryString(), '?late=1');
+    expect(const OrderFilter(status: 'ARRIVED').toQueryString(), '?status=ARRIVED');
+  });
+
+  testWidgets('dấu Đang tới, Đã tới và nhãn Sắp trễ, Trễ, Tới trễ N phút trên dòng đơn', (tester) async {
+    const courier = OrderPerson(id: 'c1', fullName: 'Lê Thị Lan');
+    orders.orders = [
+      sampleOrder(id: 'w1', name: 'đang tới', status: 'ON_THE_WAY', assignee: courier, late: 'SOON'),
+      sampleOrder(id: 'w2', code: 'DH000002', name: 'trễ', status: 'CONTACTED', assignee: courier, late: 'LATE'),
+      sampleOrder(id: 'w3', code: 'DH000003', name: 'tới trễ', status: 'ARRIVED', assignee: courier, arrivedLateMinutes: 12),
+    ];
+    await show(tester);
+    expect(find.widgetWithText(OrderStatusChip, 'Đi'), findsOneWidget);
+    expect(find.widgetWithText(OrderStatusChip, 'Tới'), findsOneWidget);
+    expect(find.widgetWithText(LateTag, 'Sắp trễ'), findsOneWidget);
+    expect(find.widgetWithText(LateTag, 'Trễ'), findsOneWidget);
+    expect(find.widgetWithText(LateTag, 'Tới trễ 12 phút'), findsOneWidget);
+  });
+
+  test('đọc trạng thái trễ và lượt chạy từ máy chủ', () {
+    final order = OrderSummary.fromJson({
+      'id': 'o1',
+      'code': 'DH000001',
+      'customerName': 'chị Lan',
+      'phones': ['0900000101'],
+      'district': 'Quận 1',
+      'address': '12 Đường Mẫu',
+      'ceremonyDate': '2026-11-12',
+      'ceremonyTime': '09:00',
+      'packageName': 'Gói 2',
+      'priceVnd': 1990000,
+      'depositVnd': 0,
+      'status': 'ARRIVED',
+      'late': null,
+      'arrivedLateMinutes': 12,
+      'run': {
+        'id': 'r1',
+        'startedAt': '2026-11-12T01:30:00.000Z',
+        'arrivedAt': '2026-11-12T02:12:00.000Z',
+        'gpsMeters': 3400,
+        'editedMeters': 3600,
+        'editReason': '',
+        'gpsState': 'OK',
+        'hasPhoto': true,
+        'photoTakenAt': '2026-11-12T02:12:00.000Z',
+        'photoLat': 10.77,
+        'photoLng': 106.7,
+      },
+    });
+    expect(order.arrivedLateMinutes, 12);
+    expect(order.run!.meters, 3600);
+    expect(order.run!.gpsMeters, 3400);
+    expect(order.run!.hasPhoto, isTrue);
+    expect(order.run!.photoLat, 10.77);
+  });
 }

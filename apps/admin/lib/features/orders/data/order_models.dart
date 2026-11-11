@@ -70,6 +70,51 @@ class OrderEvent {
   final DateTime recordedAt;
 }
 
+/// Lượt chạy đơn gần nhất (Phase 5): giờ xuất phát, giờ tới, km, ảnh.
+class OrderRun {
+  const OrderRun({
+    required this.id,
+    required this.startedAt,
+    this.arrivedAt,
+    this.gpsMeters,
+    this.editedMeters,
+    this.editReason = '',
+    this.gpsState = 'OK',
+    this.hasPhoto = false,
+    this.photoTakenAt,
+    this.photoLat,
+    this.photoLng,
+  });
+
+  factory OrderRun.fromJson(Map<String, dynamic> json) => OrderRun(
+    id: json['id'] as String,
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    arrivedAt: json['arrivedAt'] == null ? null : DateTime.parse(json['arrivedAt'] as String),
+    gpsMeters: (json['gpsMeters'] as num?)?.toInt(),
+    editedMeters: (json['editedMeters'] as num?)?.toInt(),
+    editReason: json['editReason'] as String? ?? '',
+    gpsState: json['gpsState'] as String? ?? 'OK',
+    hasPhoto: json['hasPhoto'] as bool? ?? false,
+    photoTakenAt: json['photoTakenAt'] == null ? null : DateTime.parse(json['photoTakenAt'] as String),
+    photoLat: (json['photoLat'] as num?)?.toDouble(),
+    photoLng: (json['photoLng'] as num?)?.toDouble(),
+  );
+
+  static OrderRun? maybe(Object? json) => json == null ? null : OrderRun.fromJson(json as Map<String, dynamic>);
+
+  final String id;
+  final DateTime startedAt;
+  final DateTime? arrivedAt;
+  final int? gpsMeters, editedMeters;
+  final String editReason, gpsState;
+  final bool hasPhoto;
+  final DateTime? photoTakenAt;
+  final double? photoLat, photoLng;
+
+  /// Km dùng về sau: số đã sửa nếu có, không thì số GPS.
+  int? get meters => editedMeters ?? gpsMeters;
+}
+
 /// Dấu "Bị trả về": nhân viên đã từ chối đơn, chờ quản lý chia lại.
 class OrderReturn {
   const OrderReturn({required this.by, required this.at, required this.reason});
@@ -115,6 +160,9 @@ class OrderSummary {
     this.failedContactCount = 0,
     this.events = const [],
     this.returned,
+    this.late,
+    this.arrivedLateMinutes,
+    this.run,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -143,6 +191,9 @@ class OrderSummary {
     assignee: OrderPerson.maybe(json['assignee']),
     failedContactCount: json['failedContactCount'] as int? ?? 0,
     returned: OrderReturn.maybe(json['returned']),
+    late: json['late'] as String?,
+    arrivedLateMinutes: (json['arrivedLateMinutes'] as num?)?.toInt(),
+    run: OrderRun.maybe(json['run']),
     events: ((json['events'] as List<dynamic>?) ?? const [])
         .map((event) => OrderEvent.fromJson(event as Map<String, dynamic>))
         .toList(),
@@ -179,10 +230,19 @@ class OrderSummary {
   /// Có khi nhân viên vừa trả đơn về, mất khi chia lại hoặc hủy.
   final OrderReturn? returned;
 
+  /// `SOON` (Sắp trễ), `LATE` (Trễ) hoặc null; máy chủ tính theo giờ hẹn và ngưỡng trễ.
+  final String? late;
+
+  /// Đơn đã tới sau giờ hẹn bao nhiêu phút; null khi đúng giờ hoặc chưa tới.
+  final int? arrivedLateMinutes;
+
+  /// Lượt chạy gần nhất (Phase 5).
+  final OrderRun? run;
+
   bool get isCancelled => status == 'CANCELLED';
 
   /// Đơn đang trong tay một nhân viên.
-  bool get isHeld => status == 'ASSIGNED' || status == 'CONTACTED';
+  bool get isHeld => status == 'ASSIGNED' || status == 'CONTACTED' || status == 'ON_THE_WAY';
 }
 
 class OrderPage {
@@ -257,7 +317,8 @@ class OrderFilter {
       for (final district in districts) 'district=${Uri.encodeQueryComponent(district)}',
       if (from != null) 'from=${_day(from!)}',
       if (to != null) 'to=${_day(to!)}',
-      if (status != null) 'status=$status',
+      // Trễ là bộ lọc riêng của máy chủ, đặt chung hàng với trạng thái cho gọn.
+      if (status == 'LATE') 'late=1' else if (status != null) 'status=$status',
       if (assignee != null) 'assignee=${Uri.encodeQueryComponent(assignee!)}',
       if (returned) 'returned=true',
       if (query.trim().isNotEmpty) 'q=${Uri.encodeQueryComponent(query.trim())}',

@@ -8,7 +8,13 @@ import 'app/app_theme.dart';
 import 'app/home_shell.dart';
 import 'features/assigned_orders/data/contact_queue.dart';
 import 'features/assigned_orders/data/courier_orders_repository.dart';
+import 'features/assigned_orders/data/late_reminders.dart';
+import 'features/assigned_orders/data/location_tracker.dart';
+import 'features/assigned_orders/data/photo_taker.dart';
+import 'features/assigned_orders/data/run_queue.dart';
+import 'features/assigned_orders/data/run_repository.dart';
 import 'features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
+import 'features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'features/auth/presentation/widgets/auth_gate.dart';
 import 'features/push/push_service.dart';
 
@@ -19,11 +25,22 @@ Future<void> main() async {
   final ordersBox = await Hive.openBox<dynamic>('assigned_orders');
   final contactsBox = await Hive.openBox<dynamic>('pending_contacts');
   final pushPrefs = await Hive.openBox<dynamic>('push_preferences');
+  final runsBox = await Hive.openBox<dynamic>('delivery_runs');
   final api = HttpApiClient(baseUrl: ApiConfig.resolve());
   final session = SessionController(api: api, store: SecureSessionStore(), app: 'COURIER_APP');
   final repository = CourierOrdersRepository(api: api, box: ordersBox, token: () => session.token);
   final queue = ContactQueue(api: api, box: contactsBox, token: () => session.token);
   final orders = AssignedOrdersController(repository, queue: queue);
+  final tracker = GeolocatorTracker();
+  final runs = RunController(
+    repository: RunRepository(runsBox),
+    queue: RunQueue(api: api, box: runsBox, token: () => session.token),
+    tracker: tracker,
+    camera: SystemCamera(tracker),
+  );
+  orders
+    ..reminders = LateReminders(LocalNotificationScheduler())
+    ..statusOf = runs.statusOf;
   final push = PushService(
     gateway: FirebaseMessagingGateway(),
     api: api,
@@ -34,8 +51,10 @@ Future<void> main() async {
     onBanner: (_) {},
     onReload: () {},
   );
-  runApp(SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push));
+  runApp(SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push, runs: runs));
   await session.start();
+  // Còn lượt đang mở từ lần trước (app bị tắt, máy khởi động lại): ghi tiếp quãng đường.
+  await runs.resume();
 }
 
 class SoGiaoHangApp extends StatefulWidget {
@@ -45,11 +64,13 @@ class SoGiaoHangApp extends StatefulWidget {
     required this.orders,
     required this.contacts,
     required this.push,
+    required this.runs,
   });
   final SessionController session;
   final AssignedOrdersController orders;
   final ContactQueue contacts;
   final PushService push;
+  final RunController runs;
   @override
   State<SoGiaoHangApp> createState() => _SoGiaoHangAppState();
 }
@@ -59,6 +80,21 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSession);
+    widget.orders.addListener(_onOrders);
+    widget.runs.queue.onRejected = (rejected) {
+      for (final item in rejected) {
+        widget.runs.runRejected(item.runId);
+      }
+    };
+    widget.runs.queue.onSynced = () => widget.orders.refresh();
+    // Xuất phát, Tới nơi, Hủy xuất phát đổi nội dung hoặc bỏ nhắc trễ.
+    widget.runs.addListener(widget.orders.syncReminders);
+  }
+
+  /// Mỗi lần tải xong đơn: đơn đang chạy bị lấy lại thì dừng ghi vị trí.
+  void _onOrders() {
+    if (widget.orders.loading) return;
+    widget.runs.reconcile(widget.orders.orders);
   }
 
   void _onSession() {
@@ -66,12 +102,17 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       widget.push.beforeLogout();
       widget.orders.clear();
       widget.contacts.clear();
+      widget.runs.stopForLogout();
+      widget.orders.reminders?.scheduler.cancelAll();
     }
   }
 
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    widget.orders.removeListener(_onOrders);
+    widget.runs.removeListener(widget.orders.syncReminders);
+    widget.runs.dispose();
     widget.push.dispose();
     widget.contacts.dispose();
     widget.orders.dispose();
@@ -85,7 +126,13 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
     debugShowCheckedModeBanner: false,
     home: AuthGate(
       controller: widget.session,
-      child: HomeShell(session: widget.session, orders: widget.orders, contacts: widget.contacts, push: widget.push),
+      child: HomeShell(
+        session: widget.session,
+        orders: widget.orders,
+        contacts: widget.contacts,
+        push: widget.push,
+        runs: widget.runs,
+      ),
     ),
   );
 }

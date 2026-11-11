@@ -32,6 +32,9 @@ class OrdersFilterBar extends StatefulWidget {
   State<OrdersFilterBar> createState() => _OrdersFilterBarState();
 }
 
+/// Trạng thái chọn ở ô Chạy đơn; `LATE` là bộ lọc Trễ của máy chủ.
+const _runStatuses = {'ON_THE_WAY', 'ARRIVED', 'LATE'};
+
 class _OrdersFilterBarState extends State<OrdersFilterBar> {
   late final _search = TextEditingController(text: widget.controller.filter.query);
 
@@ -184,6 +187,29 @@ class _OrdersFilterBarState extends State<OrdersFilterBar> {
               if (value == null) return;
               final parts = value.split('-');
               _controller.setSort(OrderSort.values.byName(parts[0]), descending: parts[1] == 'true');
+            },
+          ),
+        ),
+        // Chạy đơn (Phase 5) là ô chọn riêng để cụm trạng thái giữ nguyên năm ô đã duyệt.
+        _fit(
+          width,
+          DropdownButton<String>(
+            key: const Key('run-filter'),
+            value: _runStatuses.contains(filter.status) ? filter.status : 'ALL',
+            underline: const SizedBox.shrink(),
+            items: const [
+              DropdownMenuItem(value: 'ALL', child: Text('Chạy đơn')),
+              DropdownMenuItem(value: 'ON_THE_WAY', child: Text('Đang tới')),
+              DropdownMenuItem(value: 'ARRIVED', child: Text('Đã tới')),
+              DropdownMenuItem(value: 'LATE', child: Text('Sắp trễ, trễ')),
+            ],
+            onChanged: (value) {
+              if (value == null) return;
+              if (value != 'ALL') {
+                _controller.setStatus(value);
+              } else if (_runStatuses.contains(filter.status)) {
+                _controller.setStatus(null);
+              }
             },
           ),
         ),

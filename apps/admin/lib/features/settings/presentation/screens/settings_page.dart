@@ -22,6 +22,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _near = TextEditingController();
+  final _late = TextEditingController();
   CompanySettings? _current;
   String? _loadError;
   bool _loading = true;
@@ -38,6 +39,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _name.dispose();
     _address.dispose();
     _near.dispose();
+    _late.dispose();
     super.dispose();
   }
 
@@ -63,6 +65,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _name.text = value.name;
     _address.text = value.address;
     _near.text = '${value.nearMinutes}';
+    _late.text = '${value.lateMinutes}';
   }
 
   Future<void> _save() async {
@@ -74,6 +77,7 @@ class _SettingsPageState extends State<SettingsPage> {
         name: _name.text.trim(),
         address: _address.text.trim(),
         nearMinutes: int.parse(_near.text.trim()),
+        lateMinutes: int.parse(_late.text.trim()),
       );
       if (!mounted) return;
       setState(() => _show(saved));
@@ -160,6 +164,21 @@ class _SettingsPageState extends State<SettingsPage> {
             validator: (value) {
               final minutes = int.tryParse((value ?? '').trim());
               return minutes == null || minutes < 15 || minutes > 240 ? 'Từ 15 tới 240 phút' : null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('settings-late'),
+            controller: _late,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Cảnh báo trễ trước giờ hẹn (phút)',
+              helperText: 'Chưa tới nơi khi còn chừng này phút thì nhắc nhân viên và đánh dấu Sắp trễ',
+            ),
+            validator: (value) {
+              final minutes = int.tryParse((value ?? '').trim());
+              return minutes == null || minutes < 10 || minutes > 120 ? 'Từ 10 tới 120 phút' : null;
             },
           ),
           const SizedBox(height: 18),
