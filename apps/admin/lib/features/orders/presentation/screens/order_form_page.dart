@@ -469,6 +469,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           dueVnd: _detail!.dueVnd ?? 0,
                           wage: _detail!.wage,
                           loadPhoto: widget.orders.completionPhoto,
+                          shiftClosedAt: _detail!.shiftClosedAt,
+                          reconciliationNumber: _detail!.reconciliationNumber,
                         ),
                       ),
                     ],

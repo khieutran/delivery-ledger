@@ -12,6 +12,8 @@ import '../features/orders/presentation/screens/order_form_page.dart';
 import '../features/orders/data/order_models.dart';
 import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/profile/presentation/screens/profile_page.dart';
+import '../features/reconciliation/data/reconciliation_repository.dart';
+import '../features/reconciliation/presentation/screens/reconciliation_page.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/settings/presentation/screens/settings_page.dart';
 import '../features/staff/data/staff_repository.dart';
@@ -38,6 +40,7 @@ class _AdminAppState extends State<AdminApp> {
   late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _settings = SettingsRepository(api: widget.api, token: _token);
   late final _routes = StaffRouteRepository(api: widget.api, token: _token);
+  late final _reconciliation = ReconciliationRepository(api: widget.api, token: _token);
   late final _ordersController = OrdersController(_orders);
 
   @override
@@ -109,6 +112,11 @@ class _AdminAppState extends State<AdminApp> {
           label: 'Nhân viên',
           icon: Icons.badge_outlined,
           builder: (_) => StaffPage(repository: _staff, routes: _routes),
+        ),
+        AdminSection(
+          label: 'Đối soát',
+          icon: Icons.fact_check_outlined,
+          builder: (_) => ReconciliationPage(repository: _reconciliation),
         ),
         AdminSection(
           label: 'Cài đặt',

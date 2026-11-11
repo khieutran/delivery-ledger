@@ -26,11 +26,17 @@ const orderCompleted = () =>
 
 /** Đọc đơn kèm người giữ. */
 const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON, runs: LIVE_RUN } satisfies Prisma.OrderInclude;
+/** Dòng danh sách của quản lý: thêm thanh toán, công, ca và số phiếu để đối soát (Phase 6). */
+const LIST_ROW = {
+  ...WITH_ASSIGNEE,
+  completion: { include: { reconciliation: { select: { number: true } } } },
+  wage: { select: { totalVnd: true, shiftId: true } },
+} satisfies Prisma.OrderInclude;
 /** Đọc đủ một đơn: hàng hóa, người giữ, lịch sử mới nhất trước. */
 const DETAIL = {
   items: true,
-  completion: { include: { photos: true } },
-  wage: { include: { rate: true } },
+  completion: { include: { photos: true, reconciliation: { select: { id: true, number: true } } } },
+  wage: { include: { rate: true, shift: { select: { id: true, closedAt: true } } } },
   assignee: PERSON,
   returnedBy: PERSON,
   runs: LIVE_RUN,
@@ -74,6 +80,9 @@ export class OrdersService {
     if (query.status) where.status = query.status;
     if (query.assignee) where.assigneeId = query.assignee === 'none' ? null : query.assignee;
     if (query.returned !== undefined) where.returnedById = query.returned ? { not: null } : null;
+    if (query.reconciled !== undefined) {
+      where.completion = { is: { reconciliationId: query.reconciled ? { not: null } : null } };
+    }
     if (query.q) {
       const number = numberFromCode(query.q);
       where.OR = [
@@ -112,7 +121,7 @@ export class OrdersService {
     const where = query.districts.length ? { ...base, district: { in: query.districts } } : base;
     const now = new Date();
     const [orders, counts] = await Promise.all([
-      this.prisma.order.findMany({ where, orderBy: this.orderBy(query), include: WITH_ASSIGNEE }),
+      this.prisma.order.findMany({ where, orderBy: this.orderBy(query), include: LIST_ROW }),
       this.prisma.order.groupBy({
         by: ['district'],
         where: base,
@@ -120,7 +129,16 @@ export class OrdersService {
       }),
     ]);
     return {
-      items: orders.map((order) => ({ ...toOrderSummary(order), ...tracking(order, lateMinutes, now) })),
+      items: orders.map((order) => ({
+        ...toOrderSummary(order),
+        ...tracking(order, lateMinutes, now),
+        completion: order.completion
+          ? { method: order.completion.method, cashVnd: order.completion.cashVnd, transferVnd: order.completion.transferVnd }
+          : null,
+        wageVnd: order.wage?.totalVnd ?? null,
+        shiftId: order.wage?.shiftId ?? null,
+        reconciliationNumber: order.completion?.reconciliation?.number ?? null,
+      })),
       total: orders.length,
       districtCounts: Object.fromEntries(counts.map((row) => [row.district, row._count._all])),
     };
@@ -136,6 +154,8 @@ export class OrdersService {
       dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),
       completion: order.completion ? toCompletion(order.completion) : null,
       wage: order.wage ? toManagerWage(order.wage) : null,
+      shift: order.wage?.shift ? { id: order.wage.shift.id, closedAt: order.wage.shift.closedAt.toISOString() } : null,
+      reconciliation: order.completion?.reconciliation ?? null,
     };
   }
 

@@ -166,6 +166,8 @@ class OrderSummary {
     this.dueVnd,
     this.completion,
     this.wage,
+    this.shiftClosedAt,
+    this.reconciliationNumber,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -202,6 +204,14 @@ class OrderSummary {
         ? null
         : OrderCompletionView.fromJson(json['completion'] as Map<String, dynamic>),
     wage: json['wage'] == null ? null : OrderWageView.fromJson(json['wage'] as Map<String, dynamic>),
+    shiftClosedAt: switch (json['shift']) {
+      {'closedAt': final String at} => DateTime.parse(at),
+      _ => null,
+    },
+    reconciliationNumber: switch (json['reconciliation']) {
+      {'number': final int number} => number,
+      _ => (json['reconciliationNumber'] as num?)?.toInt(),
+    },
     events: ((json['events'] as List<dynamic>?) ?? const [])
         .map((event) => OrderEvent.fromJson(event as Map<String, dynamic>))
         .toList(),
@@ -251,6 +261,12 @@ class OrderSummary {
   final int? dueVnd;
   final OrderCompletionView? completion;
   final OrderWageView? wage;
+
+  /// Giờ nhân viên chốt ca chứa đơn; null khi chưa chốt.
+  final DateTime? shiftClosedAt;
+
+  /// Số phiếu đối soát chứa đơn; null khi chưa đối soát.
+  final int? reconciliationNumber;
 
   bool get isCancelled => status == 'CANCELLED';
 

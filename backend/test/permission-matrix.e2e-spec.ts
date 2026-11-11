@@ -331,6 +331,33 @@ const MATRIX: Case[] = [
     body: { id: '6c0ffee0-0000-4000-8000-000000000004' },
     expected: { anonymous: 401, courier: 409, admin: 403 },
   },
+  {
+    method: 'GET',
+    path: '/shifts',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/reconciliations/preview',
+    body: { orderIds: [':order'] },
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
+  {
+    method: 'POST',
+    path: '/reconciliations',
+    body: { id: '6c0ffee0-0000-4000-8000-000000000005', orderIds: [':order'], receivedVnd: 0, transfersChecked: true },
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
+  {
+    method: 'GET',
+    path: '/reconciliations',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/reconciliations/6c0ffee0-0000-4000-8000-000000000006',
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
 ];
 
 describe('permission matrix', () => {

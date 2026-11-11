@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
 import type { Prisma, Shift } from '../generated/prisma/client';
-import { orderCode } from '../orders/dto/order-response.dto';
+import { orderCode, PERSON } from '../orders/dto/order-response.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
 const OPEN = ['CONTACTED', 'ON_THE_WAY', 'ARRIVED'] as const;
@@ -100,6 +100,22 @@ export class ShiftsService {
       return created;
     });
     return { created: true, shift: await this.toShift(shift) };
+  }
+
+  /** Ca đã chốt cho quản lý, lọc theo nhân viên và ngày chốt (giờ Việt Nam), mới nhất trước. */
+  async forManager(query: { courierId?: string; from?: string; to?: string }) {
+    const closedAt: Prisma.DateTimeFilter = {};
+    if (query.from) closedAt.gte = new Date(`${query.from}T00:00:00.000+07:00`);
+    if (query.to) closedAt.lt = new Date(new Date(`${query.to}T00:00:00.000+07:00`).getTime() + 86_400_000);
+    const shifts = await this.prisma.shift.findMany({
+      where: { ...(query.courierId ? { courierId: query.courierId } : {}), closedAt },
+      include: { courier: PERSON },
+      orderBy: { closedAt: 'desc' },
+      take: 200,
+    });
+    return {
+      items: await Promise.all(shifts.map(async (shift) => ({ ...(await this.toShift(shift)), courier: shift.courier }))),
+    };
   }
 
   async history(courierId: string) {

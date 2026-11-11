@@ -32,7 +32,14 @@ void main() {
     return Uint8List.fromList(_png);
   }
 
-  Future<void> show(WidgetTester tester, OrderCompletionView view, {int due = 1000000, OrderWageView? wage}) async {
+  Future<void> show(
+    WidgetTester tester,
+    OrderCompletionView view, {
+    int due = 1000000,
+    OrderWageView? wage,
+    DateTime? shiftClosedAt,
+    int? reconciliationNumber,
+  }) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -40,7 +47,14 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: CompletionSection(completion: view, dueVnd: due, wage: wage, loadPhoto: load),
+            child: CompletionSection(
+              completion: view,
+              dueVnd: due,
+              wage: wage,
+              loadPhoto: load,
+              shiftClosedAt: shiftClosedAt,
+              reconciliationNumber: reconciliationNumber,
+            ),
           ),
         ),
       ),
@@ -110,5 +124,15 @@ void main() {
     await show(tester, OrderCompletionView.fromJson(completion()), wage: missing);
     expect(find.text('Thiếu km'), findsOneWidget);
     expect(find.text('Km hoặc đơn đầu đổi sau khi ca đã chốt; công giữ nguyên'), findsOneWidget);
+  });
+
+  testWidgets('ca và phiếu đối soát: chưa chốt ca, chờ đối soát; đã chốt và đã đối soát', (tester) async {
+    final view = OrderCompletionView.fromJson(completion());
+    await show(tester, view);
+    expect(find.text('Nhân viên chưa chốt ca'), findsOneWidget);
+    expect(find.text('Chờ đối soát'), findsOneWidget);
+    await show(tester, view, shiftClosedAt: DateTime.utc(2026, 11, 11, 11, 5), reconciliationNumber: 12);
+    expect(find.text('Đã chốt lúc 18:05 11/11/2026'), findsOneWidget);
+    expect(find.text('Đã đối soát · phiếu số 12'), findsOneWidget);
   });
 }

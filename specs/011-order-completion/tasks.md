@@ -125,13 +125,13 @@
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T042 [P] [US4] Test `backend/test/reconciliations.e2e-spec.ts`: preview trả tổng đúng (tiền mặt, chuyển khoản, công, phải nộp, đơn chưa vào ca); tạo phiếu → số tăng dần, đơn có `reconciliationId` và sự kiện `RECONCILED`, ca `reconciled` khi đủ; đơn đã có phiếu → 409 cả phiếu; đơn chưa hoàn thành → 400; lệch không ghi chú → 400; `transfersChecked` khác true → 400; gửi lặp cùng id → một phiếu; phải nộp âm; COURIER bị 403; `GET /orders?reconciled=false`; `GET /shifts`
-- [ ] T043 [P] [US4] Test web `apps/admin/test/features/reconciliation/presentation/screens/reconciliation_page_test.dart`: lọc, tick, tick tất cả, thanh tổng lấy từ preview, nhãn "Nhân viên chưa chốt ca", hộp thoại tạo phiếu (điền sẵn, bắt ghi chú khi lệch, bắt tick đã đối chiếu), sau khi tạo các đơn biến khỏi danh sách; danh sách phiếu, chi tiết phiếu; danh sách ca
+- [X] T042 [P] [US4] Test `backend/test/reconciliations.e2e-spec.ts`: preview trả tổng đúng (tiền mặt, chuyển khoản, công, phải nộp, đơn chưa vào ca); tạo phiếu → số tăng dần, đơn có `reconciliationId` và sự kiện `RECONCILED`, ca `reconciled` khi đủ; đơn đã có phiếu → 409 cả phiếu; đơn chưa hoàn thành → 400; lệch không ghi chú → 400; `transfersChecked` khác true → 400; gửi lặp cùng id → một phiếu; phải nộp âm; COURIER bị 403; `GET /orders?reconciled=false`; `GET /shifts`
+- [X] T043 [P] [US4] Test web `apps/admin/test/features/reconciliation/presentation/screens/reconciliation_page_test.dart`: lọc, tick, tick tất cả, thanh tổng lấy từ preview, nhãn "Nhân viên chưa chốt ca", hộp thoại tạo phiếu (điền sẵn, bắt ghi chú khi lệch, bắt tick đã đối chiếu), sau khi tạo các đơn biến khỏi danh sách; danh sách phiếu, chi tiết phiếu; danh sách ca
 
 ### Implementation for User Story 4
 
-- [ ] T044 [US4] `backend/src/earnings/reconciliations.service.ts`, `reconciliations.controller.ts`, `shifts-admin.controller.ts`, DTO; lọc `reconciled` trong `backend/src/orders/dto/order-query.dto.ts` và service; permission matrix
-- [ ] T045 [US4] `apps/admin/lib/features/reconciliation/` (data, controllers, trang Đối soát, phiếu, ca) và mục menu trong khung trang quản lý
+- [X] T044 [US4] `backend/src/earnings/reconciliations.service.ts`, `reconciliations.controller.ts`, `shifts-admin.controller.ts`, DTO; lọc `reconciled` trong `backend/src/orders/dto/order-query.dto.ts` và service; permission matrix
+- [X] T045 [US4] `apps/admin/lib/features/reconciliation/` (data, controllers, trang Đối soát, phiếu, ca) và mục menu trong khung trang quản lý
 - [ ] T046 [US4] Chạy test US4, thử trang quản lý (playwright) quickstart mục 4, cập nhật `verification.md`
 
 ---

@@ -25,6 +25,8 @@ class CompletionSection extends StatelessWidget {
     required this.dueVnd,
     required this.loadPhoto,
     this.wage,
+    this.shiftClosedAt,
+    this.reconciliationNumber,
   });
 
   final OrderCompletionView completion;
@@ -33,6 +35,10 @@ class CompletionSection extends StatelessWidget {
   final OrderWageView? wage;
   final int dueVnd;
   final Future<Uint8List> Function(String photoId) loadPhoto;
+
+  /// Giờ chốt ca chứa đơn (US3) và số phiếu đối soát (US4); null khi chưa có.
+  final DateTime? shiftClosedAt;
+  final int? reconciliationNumber;
 
   static String _when(DateTime time) {
     final vn = time.toUtc().add(const Duration(hours: 7));
@@ -81,6 +87,9 @@ class CompletionSection extends StatelessWidget {
             ),
           if (wage.note.isNotEmpty) row('Ghi chú', wage.note),
         ],
+        const Divider(height: 24),
+        row('Ca', shiftClosedAt == null ? 'Nhân viên chưa chốt ca' : 'Đã chốt lúc ${_when(shiftClosedAt!)}'),
+        row('Đối soát', reconciliationNumber == null ? 'Chờ đối soát' : 'Đã đối soát · phiếu số $reconciliationNumber'),
         const SizedBox(height: 12),
         Wrap(
           spacing: 12,
