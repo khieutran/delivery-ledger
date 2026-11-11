@@ -14,6 +14,7 @@ import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/a
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/assigned_order_card.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/orders_header.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -473,5 +474,31 @@ void main() {
     await show(tester, pending: false);
     expect(api.loads, greaterThan(0));
     expect(find.byKey(const Key('delivery-card-1')), findsOneWidget);
+  });
+
+  group('vuốt mượt (specs/010 US2)', () {
+    testWidgets('tab Chờ liên hệ chỉ dựng các thẻ gần màn hình', (tester) async {
+      api.items = [for (var i = 1; i <= 30; i++) order('$i', '2026-11-12', time: '${(i % 12 + 8).toString().padLeft(2, '0')}:00')];
+      await show(tester);
+      expect(find.text('Chờ liên hệ (30)'), findsOneWidget);
+      expect(find.byType(AssignedOrderCard, skipOffstage: false).evaluate().length, lessThan(30));
+    });
+
+    testWidgets('đang vuốt thì hoãn tự tải lại, ngừng vuốt thì tải ngay', (tester) async {
+      api.items = [for (var i = 1; i <= 30; i++) order('$i', '2026-11-12')];
+      await show(tester);
+      final before = api.loads;
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(Scrollable).first));
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(milliseconds: 16));
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(minutes: 2, seconds: 5));
+      expect(api.loads, before, reason: 'đang giữ tay vuốt thì không tải');
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(api.loads, greaterThan(before));
+    });
   });
 }

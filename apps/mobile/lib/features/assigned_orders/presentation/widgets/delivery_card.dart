@@ -34,7 +34,7 @@ class DeliveryCard extends StatelessWidget {
     this.onDirections,
     this.onPrimary,
     this.late = LateLevel.none,
-    this.flashColor,
+    this.flashing = false,
   });
 
   final CourierOrder order;
@@ -56,8 +56,8 @@ class DeliveryCard extends StatelessWidget {
   /// Gần trễ hoặc trễ: dải trên đầu thẻ, nền vàng hoặc đỏ, chữ màu mực.
   final LateLevel late;
 
-  /// Màu nền lúc này của nhịp chớp (từ [FlashingCard]); null thì dùng màu đứng yên.
-  final Color? flashColor;
+  /// Thẻ nằm trên nền chớp của `FlashingCard`: nền thẻ trong suốt để thấy nền chớp phía sau.
+  final bool flashing;
 
   bool get _warning => late.kind != LateKind.none;
   WarningColors get _warn => late.kind == LateKind.late ? WarningColors.late : WarningColors.soon;
@@ -77,7 +77,7 @@ class DeliveryCard extends StatelessWidget {
     final fg = _warning ? AppPalette.ink : style.foreground;
     return Material(
       key: Key('delivery-card-${order.id}'),
-      color: _warning ? flashColor ?? _warn.still : style.background,
+      color: _warning ? (flashing ? Colors.transparent : _warn.still) : style.background,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

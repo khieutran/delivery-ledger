@@ -13,6 +13,7 @@ import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/appear_once.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/lifted_card.dart';
 
 import '../../../../support/run_fakes.dart';
@@ -312,5 +313,39 @@ void main() {
     expect(uri.queryParameters['waypoints'], contains('3 Lê Lợi'));
     expect(uri.queryParameters['destination'], contains('2 Lê Lợi'));
     expect(uri.toString(), isNot(contains('1%20L%C3%AA')));
+  });
+
+  group('vuốt mượt (specs/010 US2)', () {
+    AppearOnce appear(WidgetTester tester, String id) => tester.widget<AppearOnce>(
+      find.ancestor(of: find.byKey(Key('delivery-card-$id')), matching: find.byType(AppearOnce)),
+    );
+
+    testWidgets('tải lại có đơn mới: chỉ thẻ mới có hiệu ứng xuất hiện, thẻ cũ thì không', (tester) async {
+      api.items = [order('1', '2026-11-11', time: '09:00'), order('2', '2026-11-11', time: '10:00')];
+      await show(tester);
+      expect(appear(tester, '1').animate, isFalse);
+      expect(appear(tester, '2').animate, isFalse);
+      api.items = [...api.items, order('3', '2026-11-11', time: '11:00')];
+      await tester.runAsync(controller.refresh);
+      await settle(tester);
+      expect(appear(tester, '3').animate, isTrue);
+      expect(appear(tester, '1').animate, isFalse);
+    });
+
+    testWidgets('tải lại giữ nguyên vị trí đang xem', (tester) async {
+      api.items = [for (var i = 1; i <= 12; i++) order('$i', '2026-11-11', time: '${(8 + i).toString().padLeft(2, '0')}:00')];
+      await show(tester);
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.pump();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await settle(tester);
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      final before = position.pixels;
+      expect(before, greaterThan(0));
+      api.items = [...api.items, order('13', '2026-11-11', time: '22:00')];
+      await tester.runAsync(controller.refresh);
+      await settle(tester);
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, before);
+    });
   });
 }

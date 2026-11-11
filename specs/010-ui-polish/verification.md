@@ -47,3 +47,15 @@ Máy ảo Pixel_6 (`-gpu host`), bản đo (`make perf`), tài khoản thử gi�
 | Chờ liên hệ | 563 | 7 / 275 | 2,0 / 2,5 / 16,1 / 24,1 | 16,2 / 24,1 / 30,3 / 38,3 |
 
 Nhận xét: tab Đang giao tốn thời gian dựng gấp 3 lần tab Chờ liên hệ, khớp với chẩn đoán thẻ chớp dựng lại cả thẻ mỗi khung (research R3).
+
+## US2 - Đo vuốt sau khi sửa (2026-11-11, cùng máy ảo, cùng kịch bản)
+
+| Tab | Khung | Trễ dựng / vẽ | Dựng TB / 90% / 99% / tệ nhất (ms) | Vẽ TB / 90% / 99% / tệ nhất (ms) |
+|---|---|---|---|---|
+| Đang giao | 512 (trước 392) | 6 / 242 (trước 28 / 116) | 2,4 / 4,8 / 17,8 / 36,6 (trước 6,7 / 14,6 / 22,5 / 95,5) | 16,5 / 25,1 / 32,1 / 42,1 |
+| Chờ liên hệ | 560 | 5 / 272 (trước 7 / 275) | 2,0 / 2,7 / 14,6 / 26,9 | 16,5 / 24,6 / 30,4 / 34,0 |
+
+- Thời gian dựng tab Đang giao giảm khoảng 3 lần (TB 6,7 → 2,4 ms, 90% 14,6 → 4,8 ms), khung trễ do dựng 28 → 6: thẻ chớp không còn dựng lại nội dung.
+- Thời gian vẽ trên máy ảo khoảng 16 ms ở cả hai tab, kể cả tab không có thẻ chớp: giới hạn card đồ họa giả lập. Số khung tab Đang giao tăng 392 → 512 vì mỗi khung dựng nhanh hơn nên máy ảo kịp vẽ nhiều khung hơn, kéo theo số khung vẽ trễ tăng. **Kết luận SC-002 cần số đo máy thật (T035).**
+- Tab Chờ liên hệ: `ListView(children:)` cũ vốn đã chỉ gắn các thẻ đang thấy lên màn (test "chỉ dựng các thẻ gần màn hình" đạt ngay cả trước khi sửa); chuyển sang `ListView.builder` chỉ bớt việc tạo sẵn mô tả thẻ, số đo dựng gần như không đổi.
+- Test widget mới: nội dung thẻ chớp dựng 1 lần trong 120 khung, nằm trong lớp vẽ riêng; đang giữ tay vuốt qua mốc 2 phút thì không tải, thả tay thì tải; thẻ mới có hiệu ứng, thẻ cũ không; vị trí cuộn giữ nguyên sau khi tải lại.
