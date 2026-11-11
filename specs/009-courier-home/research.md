@@ -46,7 +46,7 @@ Chỉ sửa app nhân viên (`apps/mobile`, tính năng `assigned_orders`). Khô
 
 ## R8. Đơn đang chạy từ hôm trước
 
-- **Decision**: Tab Đang giao ghép thêm đơn Đang tới (trên máy chủ hoặc lượt đang mở trên máy) có ngày hẹn trước hôm nay, đặt trên cùng, ghi ngày hẹn bên cạnh giờ. Không đưa vào lệnh đổi thứ tự của hôm nay.
+- **Decision**: `GET /me/orders` chỉ trả đơn từ hôm nay, nên khi lượt đang mở trên máy thuộc một đơn không có trong danh sách, app tải riêng đơn đó (`GET /me/orders/:id` có sẵn). Đơn đó có ngày hẹn trước hôm nay thì tab Đang giao đặt trên cùng, không số, ghi ngày hẹn. Không đưa vào lệnh đổi thứ tự của hôm nay. (Điều chỉnh khi làm T010: bản đầu định ghép từ danh sách đơn, nhưng danh sách không có ngày đã qua.)
 - **Rationale**: Không để lượt chạy bị "mất" khi qua ngày; nhân viên vẫn Tới nơi hoặc Hủy xuất phát được.
 
 ## R9. Màn Xem tuyến

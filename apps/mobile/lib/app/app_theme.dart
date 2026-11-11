@@ -14,6 +14,27 @@ class CourierColors {
   static const note = Color(0xFFC62828);
   static const noteSurface = Color(0xFFFDECEA);
   static const line = Color(0xFFD5E3EE);
+
+  /// Nhãn "Đã giao" trên thẻ xanh đậm.
+  static const doneTag = Color(0xFFE3F6E5);
+  static const doneTagText = Color(0xFF1B5E20);
+}
+
+/// Nền chớp của thẻ gần trễ (vàng) và trễ (đỏ), chữ trên thẻ dùng màu mực (research R2).
+enum WarningColors {
+  soon(Color(0xFFFFF6D6), Color(0xFFFFD54F), Color(0xFFFFE58A), Color(0xFF3D2600), Color(0xFFFFD54F)),
+  late(Color(0xFFFFE3E0), Color(0xFFF28B82), Color(0xFFF7B4AE), Color(0xFFB71C1C), Colors.white);
+
+  const WarningColors(this.from, this.to, this.still, this.banner, this.bannerText);
+
+  /// Hai đầu nhịp chớp.
+  final Color from, to;
+
+  /// Màu đứng yên khi máy bật giảm chuyển động.
+  final Color still;
+
+  /// Dải trên đầu thẻ.
+  final Color banner, bannerText;
 }
 
 /// Màu thẻ theo trạng thái đơn. Luôn đi kèm nhãn chữ.

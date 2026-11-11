@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../shared/formatters.dart';
@@ -9,15 +8,13 @@ import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
 import '../../data/route_repository.dart';
+import '../widgets/route_maps.dart';
 import '../widgets/assigned_order_card.dart';
 import '../controllers/run_controller.dart';
 import '../widgets/route_leg_row.dart';
 import '../widgets/run_actions.dart';
 
-typedef MapsLauncher = Future<bool> Function(Uri uri);
 
-/// Mở Google Maps (app nếu có, không thì trình duyệt).
-Future<bool> openMaps(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
 /// Mục Theo ngày: tuyến trong ngày xếp theo giờ cúng, kéo hoặc bấm Lên, Xuống để đổi thứ tự rồi Chốt tuyến.
 /// Mỗi đơn có một dòng chặng ghi điểm đi và nút Chỉ đường.
@@ -137,14 +134,7 @@ class _RouteViewState extends State<RouteView> {
     }
   }
 
-  Future<void> _launch(Uri uri) async {
-    try {
-      if (await (widget.launch ?? openMaps)(uri)) return;
-    } on Exception {
-      // Rơi xuống báo lỗi bên dưới.
-    }
-    if (mounted) _say('Không mở được bản đồ.');
-  }
+  Future<void> _launch(Uri uri) => launchMaps(context, uri, launch: widget.launch);
 
   String _address(CourierOrder order) => mapsAddress(order.address, order.district);
 
@@ -175,47 +165,12 @@ class _RouteViewState extends State<RouteView> {
       ),
   ], nearMinutes: _route!.nearMinutes);
 
-  Future<void> _wholeRoute() async {
-    final company = _route!.companyAddress.trim();
-    final points = [if (company.isNotEmpty) company, for (final stop in _all) _address(stop)];
-    final parts = wholeRouteUris(points);
-    if (parts == null) return _launch(legUri(destination: points.single));
-    if (parts.length == 1) return _launch(parts.single);
-    final chosen = await showModalBottomSheet<Uri>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: const Text('Xem cả tuyến'),
-              subtitle: Text('Google Maps nhận tối đa $defaultMaxWaypoints điểm dừng mỗi lần, tuyến chia ${parts.length} phần.'),
-            ),
-            for (var index = 0; index < parts.length; index++)
-              ListTile(
-                key: Key('route-part-$index'),
-                leading: const Icon(Icons.map_outlined),
-                title: Text('Phần ${index + 1}'),
-                subtitle: Text(_partLabel(index, company.isNotEmpty)),
-                onTap: () => Navigator.pop(context, parts[index]),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (chosen != null) await _launch(chosen);
-  }
-
-  /// Phần thứ [index] đi từ đâu tới đơn nào, đánh số theo tuyến.
-  String _partLabel(int index, bool fromCompany) {
-    final step = defaultMaxWaypoints + 1;
-    final lastPoint = _all.length - (fromCompany ? 0 : 1);
-    final start = index * step;
-    final end = (start + step).clamp(0, lastPoint);
-    int stopNumber(int point) => fromCompany ? point : point + 1;
-    final from = start == 0 && fromCompany ? 'công ty' : 'đơn ${stopNumber(start)}';
-    return 'Từ $from tới đơn ${stopNumber(end)}';
-  }
+  Future<void> _wholeRoute() => openWholeRoute(
+    context,
+    companyAddress: _route!.companyAddress,
+    stops: [for (final stop in _all) _address(stop)],
+    launch: widget.launch,
+  );
 
   @override
   Widget build(BuildContext context) {

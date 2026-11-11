@@ -55,7 +55,7 @@ class RunActions extends StatelessWidget {
           children: [
             FilledButton.icon(
               key: Key('run-arrive-${order.id}'),
-              onPressed: () => _arrive(context),
+              onPressed: () => _flows.arrive(context),
               style: FilledButton.styleFrom(
                 backgroundColor: AppPalette.surface,
                 foregroundColor: AppPalette.primary,
@@ -66,7 +66,7 @@ class RunActions extends StatelessWidget {
             ),
             TextButton(
               key: Key('run-cancel-${order.id}'),
-              onPressed: () => _cancel(context),
+              onPressed: () => _flows.cancel(context, order),
               style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(44, 48)),
               child: const Text('Hủy xuất phát'),
             ),
@@ -81,7 +81,7 @@ class RunActions extends StatelessWidget {
             if (controller.canEditKm(order.id))
               TextButton.icon(
                 key: Key('run-edit-km-${order.id}'),
-                onPressed: () => _editKm(context, local!),
+                onPressed: () => _flows.editKm(context, order, local!),
                 style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(44, 44)),
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text('Sửa km'),
@@ -89,7 +89,7 @@ class RunActions extends StatelessWidget {
             if (local?.photoBase64 != null)
               TextButton.icon(
                 key: Key('run-photo-${order.id}'),
-                onPressed: () => _showPhoto(context, local!.photoBase64!),
+                onPressed: () => _flows.showPhoto(context, local!.photoBase64!),
                 style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(44, 44)),
                 icon: const Icon(Icons.image_outlined),
                 label: const Text('Xem ảnh'),
@@ -100,7 +100,7 @@ class RunActions extends StatelessWidget {
         primary
             ? FilledButton.icon(
                 key: Key('run-start-${order.id}'),
-                onPressed: () => _start(context),
+                onPressed: () => _flows.start(context, order),
                 style: FilledButton.styleFrom(
                   backgroundColor: CourierColors.start,
                   foregroundColor: Colors.white,
@@ -111,7 +111,7 @@ class RunActions extends StatelessWidget {
               )
             : OutlinedButton.icon(
                 key: Key('run-start-${order.id}'),
-                onPressed: () => _start(context),
+                onPressed: () => _flows.start(context, order),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
                   side: const BorderSide(color: Colors.white),
@@ -144,7 +144,20 @@ class RunActions extends StatelessWidget {
     return 'Đã tới ${_vnTime(arrivedAt)} · ${formatKm(meters)}';
   }
 
-  Future<void> _start(BuildContext context) async {
+  RunFlows get _flows => RunFlows(controller: controller, onDirections: onDirections);
+}
+
+/// Các luồng chạy đơn dùng chung cho thẻ giao, chi tiết đơn và nút cũ.
+class RunFlows {
+  const RunFlows({required this.controller, required this.onDirections});
+
+  final RunController controller;
+
+  /// Mở Chỉ đường tới một đơn.
+  final Future<void> Function(CourierOrder order) onDirections;
+
+  /// Xuất phát: chặn khi đang chạy đơn khác, giải thích quyền vị trí lần đầu, rồi hỏi mở Chỉ đường.
+  Future<void> start(BuildContext context, CourierOrder order) async {
     final running = controller.active;
     if (running != null) {
       _say(context, 'Đang chạy đơn ${running.orderCode}. Tới nơi hoặc Hủy xuất phát đơn đó trước.');
@@ -177,7 +190,8 @@ class RunActions extends StatelessWidget {
     if (open == true) await onDirections(order);
   }
 
-  Future<void> _arrive(BuildContext context) async {
+  /// Tới nơi: chụp ảnh, xác nhận km, lưu.
+  Future<void> arrive(BuildContext context) async {
     final ArriveDraft? draft;
     try {
       draft = await controller.takeArrivalPhoto();
@@ -205,7 +219,8 @@ class RunActions extends StatelessWidget {
     await controller.confirmArrive(draft, editedMeters: result.editedMeters);
   }
 
-  Future<void> _cancel(BuildContext context) async {
+  /// Hủy xuất phát sau khi hỏi lại.
+  Future<void> cancel(BuildContext context, CourierOrder order) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -224,12 +239,12 @@ class RunActions extends StatelessWidget {
     if (ok == true) await controller.cancelRun();
   }
 
-  Future<void> _editKm(BuildContext context, LocalRun run) async {
+  Future<void> editKm(BuildContext context, CourierOrder order, LocalRun run) async {
     final meters = await showDialog<int>(context: context, builder: (_) => _EditKmDialog(run: run));
     if (meters != null) await controller.editKm(order.id, meters);
   }
 
-  Future<void> _showPhoto(BuildContext context, String base64) => showDialog<void>(
+  Future<void> showPhoto(BuildContext context, String base64) => showDialog<void>(
     context: context,
     builder: (context) => Dialog(
       child: Column(

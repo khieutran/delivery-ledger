@@ -3,13 +3,28 @@ import 'package:flutter/foundation.dart';
 import '../../data/contact_queue.dart';
 import '../../data/courier_order.dart';
 import '../../data/courier_orders_repository.dart';
+import '../../data/late_level.dart';
 import '../../data/late_reminders.dart';
 import '../../data/route_origins.dart';
 import '../../data/route_repository.dart';
 
+/// Đơn của tab Đang giao: tuyến hôm nay và đơn đang chạy quá hạn từ hôm trước.
+class TodayList {
+  const TodayList(this.stops, this.carryOver);
+  final List<CourierOrder> stops;
+  final List<CourierOrder> carryOver;
+}
+
+/// Ba số trên đầu tab Đang giao.
+typedef DeliveryCounts = ({int waiting, int done, int late});
+
+/// Ba số trên đầu tab Chờ liên hệ.
+typedef ContactCounts = ({int waiting, int contacted, int notReached});
+
 class AssignedOrdersController extends ChangeNotifier {
-  AssignedOrdersController(this.repository, {this.queue})
-    : routes = RouteRepository(api: repository.api, box: repository.box, token: repository.token) {
+  AssignedOrdersController(this.repository, {this.queue, DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      routes = RouteRepository(api: repository.api, box: repository.box, token: repository.token) {
     final snapshot = repository.cached;
     if (snapshot != null) _apply(snapshot);
     if (queue != null) {
@@ -24,6 +39,7 @@ class AssignedOrdersController extends ChangeNotifier {
   }
 
   final CourierOrdersRepository repository;
+  final DateTime Function() _now;
 
   /// Tuyến trong ngày; chung hộp dữ liệu với đơn nên đăng xuất là xóa luôn bản sao tuyến.
   final RouteRepository routes;
@@ -51,7 +67,93 @@ class AssignedOrdersController extends ChangeNotifier {
   /// Trạng thái đơn tính cả thao tác chạy đơn chưa đồng bộ.
   String Function(String orderId, String serverStatus)? statusOf;
 
+  /// Đơn của lượt đang chạy trên máy (Phase 5); null khi không chạy.
+  String? Function()? activeOrderId;
+
+  /// Giờ tới của lượt đã tới trên máy mà chưa gửi.
+  DateTime? Function(String orderId)? arrivedAtOf;
+
+  /// Đơn đang chạy có ngày hẹn trước hôm nay, tải riêng vì danh sách đơn chỉ từ hôm nay.
+  List<CourierOrder> _carryOver = [];
+
   bool isAgreed(String id) => _agreed.contains(id);
+
+  DateTime get now => _now();
+
+  /// Đầu mỗi phút: dựng lại để số phút gần trễ, trễ và số Trễ trên đầu đổi theo giờ.
+  void tick() => notifyListeners();
+
+  /// Hôm nay theo giờ Việt Nam.
+  DateTime get todayDay {
+    final vn = _now().toUtc().add(const Duration(hours: 7));
+    return DateTime(vn.year, vn.month, vn.day);
+  }
+
+  String _status(CourierOrder order) => statusOf?.call(order.id, order.status) ?? order.status;
+
+  /// Tuyến hôm nay: đơn đã tới lên đầu theo giờ tới, đơn chưa tới giữ thứ tự tuyến.
+  TodayList today() {
+    final stops = routeStopsFor(todayDay);
+    DateTime? arrivedAt(CourierOrder order) => arrivedAtOf?.call(order.id) ?? order.run?.arrivedAt;
+    final done = stops.where((order) => _status(order) == 'ARRIVED').toList()
+      ..sort((a, b) => (arrivedAt(a) ?? DateTime(0)).compareTo(arrivedAt(b) ?? DateTime(0)));
+    final open = stops.where((order) => _status(order) != 'ARRIVED');
+    final carry = _carryOver.where((order) => _status(order) == 'ON_THE_WAY').toList();
+    return TodayList([...done, ...open], carry);
+  }
+
+  /// Ngưỡng cảnh báo trễ của công ty, lấy từ tuyến đã tải.
+  int get lateMinutes => _routes[_dayKey(todayDay)]?.lateMinutes ?? (_routes.values.isEmpty ? 30 : _routes.values.first.lateMinutes);
+
+  LateLevel lateOf(CourierOrder order) =>
+      lateLevel(order, status: _status(order), now: _now(), lateMinutes: lateMinutes);
+
+  DeliveryCounts deliveryCounts() {
+    final stops = today().stops;
+    final done = stops.where((order) => _status(order) == 'ARRIVED').length;
+    final late = stops.where((order) => lateOf(order).kind == LateKind.late).length;
+    return (waiting: stops.length - done, done: done, late: late);
+  }
+
+  /// Đơn vừa bấm Đã liên hệ hoặc có kết quả "Đã gọi được" đang chờ gửi thì coi như đã liên hệ.
+  String contactStatusOf(CourierOrder order) {
+    final reached = queue?.pending.any((item) => item.orderId == order.id && item.result == 'REACHED') ?? false;
+    return reached || isAgreed(order.id) ? 'CONTACTED' : _status(order);
+  }
+
+  /// Đơn còn phải gọi khách, ngày gần trước, cùng ngày thì giờ sớm trước.
+  List<CourierOrder> pendingOrders() {
+    String time(CourierOrder order) => order.ceremonyTime.isEmpty ? '99:99' : order.ceremonyTime;
+    return orders.where((order) => contactStatusOf(order) == 'ASSIGNED').toList()..sort((a, b) {
+      final day = a.ceremonyDate.compareTo(b.ceremonyDate);
+      return day != 0 ? day : time(a).compareTo(time(b));
+    });
+  }
+
+  ContactCounts contactCounts() {
+    final waiting = pendingOrders();
+    return (
+      waiting: waiting.length,
+      contacted: orders.length - waiting.length,
+      notReached: waiting.where((order) => order.failedContactCount > 0).length,
+    );
+  }
+
+  /// Tải riêng đơn của lượt đang chạy nếu không có trong danh sách (đơn của ngày đã qua).
+  Future<void> _loadCarryOver() async {
+    final id = activeOrderId?.call();
+    if (id == null || orders.any((order) => order.id == id)) {
+      _carryOver = [];
+      return;
+    }
+    if (_carryOver.any((order) => order.id == id)) return;
+    try {
+      final order = await repository.detail(id);
+      _carryOver = order.ceremonyDate.isBefore(todayDay) ? [order] : [];
+    } catch (_) {
+      // Không tải được: thử lại ở lần tải sau.
+    }
+  }
 
   /// Đặt lại nhắc trễ theo đơn đang giữ và ngưỡng của công ty.
   Future<void> syncReminders() async {
@@ -66,6 +168,9 @@ class AssignedOrdersController extends ChangeNotifier {
   }
 
   void noteDialed(String id, String phone) => _lastDialed[id] = phone;
+
+  /// Tuyến đã tải của [day] (bản máy chủ hoặc bản lưu); null khi chưa tải được.
+  CourierRoute? routeOn(DateTime day) => _routes[_dayKey(day)];
 
   /// Đơn đã lên tuyến của [day]: theo tuyến máy chủ, rồi tới đơn vừa đồng ý trên máy.
   List<CourierOrder> routeStopsFor(DateTime day) {
@@ -142,6 +247,7 @@ class AssignedOrdersController extends ChangeNotifier {
     rejectedOrders = [];
     _lastDate = null;
     _routes.clear();
+    _carryOver = [];
     _agreed.clear();
     _lastDialed.clear();
     notifyListeners();
@@ -164,6 +270,7 @@ class AssignedOrdersController extends ChangeNotifier {
         }
       }
       await _loadRoutes();
+      await _loadCarryOver();
       await syncReminders();
     } catch (exception) {
       error = exception;

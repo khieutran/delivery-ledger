@@ -7,18 +7,18 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Cập nhật `docs/structure-standard.md` nếu cần cho các file mới (`late_level.dart`, `minute_ticker.dart`, `auto_refresh.dart`, `today_view.dart`, `delivery_card.dart`, `flashing_card.dart`, `upcoming_routes.dart`)
+- [X] T001 Cập nhật `docs/structure-standard.md` nếu cần cho các file mới (`late_level.dart`, `minute_ticker.dart`, `auto_refresh.dart`, `today_view.dart`, `delivery_card.dart`, `flashing_card.dart`, `upcoming_routes.dart`)
 
 ## Phase 2: Foundational (chặn mọi user story)
 
-- [ ] T002 [P] Test `lateLevel()` các mốc: không giờ hẹn, đã tới, còn xa hơn ngưỡng, đúng mốc T − ngưỡng, còn 9 phút 10 giây → "Còn 10 phút", đúng giờ hẹn → Trễ 1 phút, trễ 10 phút 40 giây → Trễ 10 phút, giờ Việt Nam khi máy để múi giờ khác, trạng thái tính kèm lượt chạy trên máy, trong `apps/mobile/test/features/assigned_orders/data/late_level_test.dart`
-- [ ] T003 Viết `lateLevel()` và `LateLevel` theo data-model trong `apps/mobile/lib/features/assigned_orders/data/late_level.dart`
-- [ ] T004 [P] Test `MinuteTicker` bằng `fakeAsync`: báo lần đầu ở đầu phút kế tiếp rồi mỗi 60 giây, `dispose` thì dừng, trong `apps/mobile/test/features/assigned_orders/presentation/controllers/minute_ticker_test.dart`
-- [ ] T005 Viết `MinuteTicker` (nhận hàm `now`) trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/minute_ticker.dart`
-- [ ] T006 [P] Test màu: chữ mực đạt 4,5:1 trên cả hai đầu màu chớp vàng, đỏ và màu đứng yên; chữ dải cảnh báo đạt 4,5:1; nhãn đã giao đạt 4,5:1, trong `apps/mobile/test/app/app_theme_test.dart`
-- [ ] T007 Thêm màu cảnh báo và nhãn đã giao (`WarningColors`, research R2) trong `apps/mobile/lib/app/app_theme.dart`
-- [ ] T008 Test `DeliveryCard`: ba tầng; giờ có mặt góc phải ("Chưa hẹn giờ" khi không có); trạng thái Chờ giao, Đang giao · xuất phát HH:mm, nhãn ✓ Đã giao HH:mm · N km; màu nền theo `OrderStatusStyle`; hàng nút Gọi, Chỉ đường, Xuất phát (đặc hoặc viền theo tham số) hoặc Tới nơi với khóa trong contracts/ui.md; thẻ đã giao không có hàng nút; không có chữ "Từ", nút Lên, Xuống, tay kéo; "Chưa đồng bộ"; chế độ không nút chính cho Xem tuyến; màn 320 điểm chữ 1,5 lần không tràn và nút Chỉ đường thu còn icon có nhãn ngữ nghĩa, trong `apps/mobile/test/features/assigned_orders/presentation/widgets/delivery_card_test.dart`
-- [ ] T009 Viết `DeliveryCard`; tách nút chính và luồng Xuất phát, Tới nơi, mở Chỉ đường khỏi `RunActions` để thẻ và chi tiết dùng chung (giữ test `run_actions_test.dart` xanh hoặc chuyển sang thẻ mới), trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/delivery_card.dart` và `apps/mobile/lib/features/assigned_orders/presentation/widgets/run_actions.dart`
+- [X] T002 [P] Test `lateLevel()` các mốc: không giờ hẹn, đã tới, còn xa hơn ngưỡng, đúng mốc T − ngưỡng, còn 9 phút 10 giây → "Còn 10 phút", đúng giờ hẹn → Trễ 1 phút, trễ 10 phút 40 giây → Trễ 10 phút, giờ Việt Nam khi máy để múi giờ khác, trạng thái tính kèm lượt chạy trên máy, trong `apps/mobile/test/features/assigned_orders/data/late_level_test.dart`
+- [X] T003 Viết `lateLevel()` và `LateLevel` theo data-model trong `apps/mobile/lib/features/assigned_orders/data/late_level.dart`
+- [X] T004 [P] Test `MinuteTicker` bằng `fakeAsync`: báo lần đầu ở đầu phút kế tiếp rồi mỗi 60 giây, `dispose` thì dừng, trong `apps/mobile/test/features/assigned_orders/presentation/controllers/minute_ticker_test.dart`
+- [X] T005 Viết `MinuteTicker` (nhận hàm `now`) trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/minute_ticker.dart`
+- [X] T006 [P] Test màu: chữ mực đạt 4,5:1 trên cả hai đầu màu chớp vàng, đỏ và màu đứng yên; chữ dải cảnh báo đạt 4,5:1; nhãn đã giao đạt 4,5:1, trong `apps/mobile/test/app/app_theme_test.dart`
+- [X] T007 Thêm màu cảnh báo và nhãn đã giao (`WarningColors`, research R2) trong `apps/mobile/lib/app/app_theme.dart`
+- [X] T008 Test `DeliveryCard`: ba tầng; giờ có mặt góc phải ("Chưa hẹn giờ" khi không có); trạng thái Chờ giao, Đang giao · xuất phát HH:mm, nhãn ✓ Đã giao HH:mm · N km; màu nền theo `OrderStatusStyle`; hàng nút Gọi, Chỉ đường, Xuất phát (đặc hoặc viền theo tham số) hoặc Tới nơi với khóa trong contracts/ui.md; thẻ đã giao không có hàng nút; không có chữ "Từ", nút Lên, Xuống, tay kéo; "Chưa đồng bộ"; chế độ không nút chính cho Xem tuyến; màn 320 điểm chữ 1,5 lần không tràn và nút Chỉ đường thu còn icon có nhãn ngữ nghĩa, trong `apps/mobile/test/features/assigned_orders/presentation/widgets/delivery_card_test.dart`
+- [X] T009 Viết `DeliveryCard`; tách nút chính và luồng Xuất phát, Tới nơi, mở Chỉ đường khỏi `RunActions` để thẻ và chi tiết dùng chung (giữ test `run_actions_test.dart` xanh hoặc chuyển sang thẻ mới), trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/delivery_card.dart` và `apps/mobile/lib/features/assigned_orders/presentation/widgets/run_actions.dart`
 
 **Checkpoint**: logic trễ, đồng hồ phút, màu và thẻ có test xanh.
 
@@ -27,12 +27,12 @@
 **Goal**: Tab Đang giao hôm nay mở mặc định, thẻ mới, số trên đầu theo tab.
 **Independent Test**: spec US1 (5 đơn hôm nay, số 4 · 1 · 0, thẻ đúng màu, thẻ đã giao không có nút).
 
-- [ ] T010 [P] [US1] Test controller: `today` trả tuyến hôm nay theo giờ Việt Nam, tính lại "hôm nay" ở mỗi lần tải (app mở qua nửa đêm thì lần tải kế tiếp sang ngày mới); đơn đã tới xếp đầu theo giờ tới, đơn chưa tới giữ thứ tự tuyến (tới đơn 3 trước đơn 2 thì đơn 3 lên đầu); ghép đơn Đang tới có ngày hẹn trước hôm nay (từ máy chủ hoặc lượt đang mở trên máy) lên đầu; `headerCounts` cho Đang giao (Chờ giao gồm đang chạy, Đã giao, Trễ theo `lateLevel`) và cho Chờ liên hệ (nhãn Chờ liên hệ thay Đã chia), trong `apps/mobile/test/features/assigned_orders/presentation/controllers/assigned_orders_controller_test.dart`
-- [ ] T011 [US1] Viết `today` (đã tới đứng đầu theo giờ tới), `headerCounts`, tải tuyến hôm nay cùng lần tải đơn, trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart`
-- [ ] T012 [P] [US1] Test `TodayView`: dòng ngày dương và âm lịch kèm nút Cả tuyến; thẻ theo thứ tự tuyến có số; đơn quá hạn từ hôm trước trên cùng, không số, ghi ngày hẹn; Xuất phát đặc ở đơn chưa tới đầu tiên khi không có lượt đang chạy, các đơn khác viền; trống thì "Hôm nay chưa có đơn giao" và nút sang tab Chờ liên hệ, trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`
-- [ ] T013 [US1] Viết `TodayView` trong `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart`
-- [ ] T014 [P] [US1] Test màn Giao Hàng: mở vào tab Đang giao; thứ tự tab Đang giao (N) rồi Chờ liên hệ (N); số trên đầu đổi theo tab, ô Trễ chữ đỏ khi > 0; không có ô chọn ngày ở tab Đang giao; quay lại màn thì về Đang giao; sửa các test cũ mặc định ngày mai, trong `apps/mobile/test/features/assigned_orders/presentation/screens/assigned_orders_screen_test.dart`
-- [ ] T015 [US1] Viết hai tab mới và số theo tab trong `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` và `apps/mobile/lib/features/assigned_orders/presentation/widgets/orders_header.dart`
+- [X] T010 [P] [US1] Test controller: `today` trả tuyến hôm nay theo giờ Việt Nam, tính lại "hôm nay" ở mỗi lần tải (app mở qua nửa đêm thì lần tải kế tiếp sang ngày mới); đơn đã tới xếp đầu theo giờ tới, đơn chưa tới giữ thứ tự tuyến (tới đơn 3 trước đơn 2 thì đơn 3 lên đầu); ghép đơn Đang tới có ngày hẹn trước hôm nay (từ máy chủ hoặc lượt đang mở trên máy) lên đầu; `headerCounts` cho Đang giao (Chờ giao gồm đang chạy, Đã giao, Trễ theo `lateLevel`) và cho Chờ liên hệ (nhãn Chờ liên hệ thay Đã chia), trong `apps/mobile/test/features/assigned_orders/presentation/controllers/assigned_orders_controller_test.dart`
+- [X] T011 [US1] Viết `today` (đã tới đứng đầu theo giờ tới), `headerCounts`, tải tuyến hôm nay cùng lần tải đơn, trong `apps/mobile/lib/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart`
+- [X] T012 [P] [US1] Test `TodayView`: dòng ngày dương và âm lịch kèm nút Cả tuyến; thẻ theo thứ tự tuyến có số; đơn quá hạn từ hôm trước trên cùng, không số, ghi ngày hẹn; Xuất phát đặc ở đơn chưa tới đầu tiên khi không có lượt đang chạy, các đơn khác viền; trống thì "Hôm nay chưa có đơn giao" và nút sang tab Chờ liên hệ, trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`
+- [X] T013 [US1] Viết `TodayView` trong `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart`
+- [X] T014 [P] [US1] Test màn Giao Hàng: mở vào tab Đang giao; thứ tự tab Đang giao (N) rồi Chờ liên hệ (N); số trên đầu đổi theo tab, ô Trễ chữ đỏ khi > 0; không có ô chọn ngày ở tab Đang giao; quay lại màn thì về Đang giao; sửa các test cũ mặc định ngày mai, trong `apps/mobile/test/features/assigned_orders/presentation/screens/assigned_orders_screen_test.dart`
+- [X] T015 [US1] Viết hai tab mới và số theo tab trong `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` và `apps/mobile/lib/features/assigned_orders/presentation/widgets/orders_header.dart`
 
 **Checkpoint**: MVP, mở app thấy đơn hôm nay đúng thiết kế.
 
@@ -41,10 +41,10 @@
 **Goal**: Thẻ chớp vàng hoặc đỏ kèm số phút, tự chuyển khi qua giờ hẹn.
 **Independent Test**: spec US2.
 
-- [ ] T016 [P] [US2] Test `FlashingCard`: dải `late-banner-<id>` "Gần trễ" ··· "Còn N phút" và "Trễ giờ" ··· "Trễ N phút" ở hai đầu; nền đổi giữa hai màu sau 300 ms và 600 ms; `disableAnimations` thì nền đứng yên màu giữa; không cảnh báo thì không có dải và không có animation; chữ thẻ chuyển màu mực, trong `apps/mobile/test/features/assigned_orders/presentation/widgets/flashing_card_test.dart`
-- [ ] T017 [US2] Viết `FlashingCard` và dùng trong `DeliveryCard`, trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/flashing_card.dart`
-- [ ] T018 [P] [US2] Test tab Đang giao với đồng hồ giả: thẻ +10 phút "Còn 10 phút", qua 1 phút "Còn 9 phút"; qua giờ hẹn tự thành "Trễ 1 phút" và số Trễ trên đầu tăng 1, không cần tải lại, trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`
-- [ ] T019 [US2] Nối `MinuteTicker` vào màn Giao Hàng để dựng lại thẻ và số trên đầu mỗi phút, trong `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart`
+- [X] T016 [P] [US2] Test `FlashingCard`: dải `late-banner-<id>` "Gần trễ" ··· "Còn N phút" và "Trễ giờ" ··· "Trễ N phút" ở hai đầu; nền đổi giữa hai màu sau 300 ms và 600 ms; `disableAnimations` thì nền đứng yên màu giữa; không cảnh báo thì không có dải và không có animation; chữ thẻ chuyển màu mực, trong `apps/mobile/test/features/assigned_orders/presentation/widgets/flashing_card_test.dart`
+- [X] T017 [US2] Viết `FlashingCard` và dùng trong `DeliveryCard`, trong `apps/mobile/lib/features/assigned_orders/presentation/widgets/flashing_card.dart`
+- [X] T018 [P] [US2] Test tab Đang giao với đồng hồ giả: thẻ +10 phút "Còn 10 phút", qua 1 phút "Còn 9 phút"; qua giờ hẹn tự thành "Trễ 1 phút" và số Trễ trên đầu tăng 1, không cần tải lại, trong `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`
+- [X] T019 [US2] Nối `MinuteTicker` vào màn Giao Hàng để dựng lại thẻ và số trên đầu mỗi phút, trong `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` và `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart`
 
 ## Phase 5: User Story 3 - Chi tiết đơn, giữ lâu kéo (P2)
 

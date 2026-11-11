@@ -5,40 +5,38 @@ import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
 import '../controllers/assigned_orders_controller.dart';
+import '../controllers/minute_ticker.dart';
 import '../controllers/run_controller.dart';
+import '../widgets/route_maps.dart';
 import '../widgets/assigned_order_card.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
 import 'assigned_order_detail_screen.dart';
-import 'route_view.dart';
+import 'today_view.dart';
 
-/// Hai cách xem: đơn còn phải gọi khách, và toàn bộ đơn của một ngày.
-enum _Section { pending, day }
+/// Hai tab: Đang giao (tuyến hôm nay, mở mặc định) và Chờ liên hệ (đơn còn phải gọi khách).
+enum _Tab { delivery, pending }
 
-/// Màn Giao Hàng: quản lý chia đơn trước một ngày; ở mục Chờ liên hệ nhân viên gọi khách, xem đường
-/// từ đơn cuối đã nhận rồi bấm Đã liên hệ (đơn lên tuyến) hoặc Từ chối; mục Đơn lên tuyến là tuyến từng ngày.
+/// Màn Giao Hàng: tab Đang giao để chạy đơn hôm nay; tab Chờ liên hệ để gọi khách, bấm Đã liên hệ
+/// (đơn lên tuyến ngày đó) hoặc Từ chối.
 class AssignedOrdersScreen extends StatefulWidget {
   const AssignedOrdersScreen({
     super.key,
     required this.controller,
     this.initialDate,
-    this.today,
     this.launch,
     this.runs,
   });
 
   final AssignedOrdersController controller;
 
-  /// Mở từ thông báo của một ngày: vào thẳng mục Theo ngày của ngày đó.
+  /// Mở từ thông báo của một ngày: hôm nay thì vào Đang giao, ngày khác vào Chờ liên hệ.
   final DateTime? initialDate;
-
-  /// Chỉ truyền trong test; mặc định là hôm nay của máy.
-  final DateTime Function()? today;
 
   /// Chỉ truyền trong test; mặc định mở app Google Maps.
   final MapsLauncher? launch;
 
-  /// Chạy đơn (Phase 5); null thì mục Đơn lên tuyến chỉ có tuyến như Phase 4.
+  /// Chạy đơn (Phase 5); null thì thẻ giao không có nút chính.
   final RunController? runs;
 
   @override
@@ -46,15 +44,10 @@ class AssignedOrdersScreen extends StatefulWidget {
 }
 
 class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with WidgetsBindingObserver {
-  _Section _section = _Section.pending;
-  late DateTime _day;
+  _Tab _tab = _Tab.delivery;
+  late final MinuteTicker _ticker = MinuteTicker(onTick: () => _state.tick(), now: () => _state.now);
 
   AssignedOrdersController get _state => widget.controller;
-
-  DateTime get _today {
-    final now = (widget.today ?? DateTime.now)();
-    return DateTime(now.year, now.month, now.day);
-  }
 
   @override
   void initState() {
@@ -62,17 +55,14 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     WidgetsBinding.instance.addObserver(this);
     _openDay(widget.initialDate);
     _state.addListener(_changed);
+    _ticker.start();
     WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
   }
 
-  /// Có ngày thì vào mục Theo ngày của ngày đó; không có thì mục Theo ngày mặc định là ngày mai.
+  /// Ngày khác hôm nay (từ thông báo đơn mới) thì vào Chờ liên hệ; còn lại vào Đang giao.
   void _openDay(DateTime? date) {
-    if (date == null) {
-      _day = _today.add(const Duration(days: 1));
-      return;
-    }
-    _day = DateTime(date.year, date.month, date.day);
-    _section = _Section.day;
+    final day = date == null ? null : DateTime(date.year, date.month, date.day);
+    _tab = day == null || day == _state.todayDay ? _Tab.delivery : _Tab.pending;
   }
 
   @override
@@ -95,44 +85,15 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _state.refresh(date: _section == _Section.day ? _day : null);
+    if (state == AppLifecycleState.resumed) _state.refresh();
   }
 
   @override
   void dispose() {
+    _ticker.dispose();
     _state.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
-  }
-
-  /// Đơn vừa bấm Đã liên hệ hoặc có kết quả "Đã gọi được" đang chờ gửi thì coi như đã lên tuyến.
-  String _statusOf(CourierOrder order) {
-    final reached = _state.queue?.pending.any((item) => item.orderId == order.id && item.result == 'REACHED') ?? false;
-    return reached || _state.isAgreed(order.id) ? 'CONTACTED' : order.status;
-  }
-
-  int _byTime(CourierOrder a, CourierOrder b) {
-    final day = a.ceremonyDate.compareTo(b.ceremonyDate);
-    if (day != 0) return day;
-    final aTime = a.ceremonyTime.isEmpty ? '99:99' : a.ceremonyTime;
-    final bTime = b.ceremonyTime.isEmpty ? '99:99' : b.ceremonyTime;
-    return aTime.compareTo(bTime);
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day,
-      firstDate: _today.subtract(const Duration(days: 30)),
-      lastDate: _today.add(const Duration(days: 60)),
-      helpText: 'Xem đơn ngày',
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _day = picked;
-      _section = _Section.day;
-    });
-    _state.refresh(date: picked);
   }
 
   Future<void> _open(CourierOrder order) async {
@@ -142,7 +103,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
         builder: (_) => AssignedOrderDetailScreen(order: order, queue: _state.queue, controller: _state),
       ),
     );
-    if (mounted) _state.refresh(date: _section == _Section.day ? _day : null);
+    if (mounted) _state.refresh();
   }
 
   Future<void> _call(CourierOrder order) async {
@@ -189,99 +150,97 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
 
   Future<void> _reject(CourierOrder order) => rejectOrder(context, controller: _state, order: order);
 
-  @override
-  Widget build(BuildContext context) {
-    final orders = [..._state.orders]..sort(_byTime);
-    final waiting = orders.where((order) => _statusOf(order) == 'ASSIGNED').toList();
-    final contacted = orders.length - waiting.length;
-    final notReached = waiting.where((order) => order.failedContactCount > 0).length;
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OrdersHeader(
-            date: _day,
-            assigned: waiting.length,
-            contacted: contacted,
-            notReached: notReached,
-            onPickDate: _pickDate,
+  List<HeaderStat> _stats() {
+    if (_tab == _Tab.delivery) {
+      final counts = _state.deliveryCounts();
+      return [
+        HeaderStat('stat-waiting', 'Chờ giao', counts.waiting),
+        HeaderStat('stat-done', 'Đã giao', counts.done),
+        HeaderStat('stat-late', 'Trễ', counts.late, alert: counts.late > 0),
+      ];
+    }
+    final counts = _state.contactCounts();
+    return [
+      HeaderStat('stat-pending', 'Chờ liên hệ', counts.waiting),
+      HeaderStat('stat-contacted', 'Đã liên hệ', counts.contacted),
+      HeaderStat('stat-not-reached', 'Chưa gọi được', counts.notReached),
+    ];
+  }
+
+  Widget _tabs() {
+    final today = _state.today();
+    return SegmentedButton<_Tab>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: _Tab.delivery,
+          label: Text(
+            'Đang giao (${today.stops.length + today.carryOver.length})',
+            key: const Key('tab-delivery'),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 4, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SegmentedButton<_Section>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: _Section.pending,
-                        label: Text('Chờ liên hệ (${waiting.length})', key: const Key('segment-pending')),
-                      ),
-                      ButtonSegment(
-                        value: _Section.day,
-                        label: Text('Đơn lên tuyến (${_state.routeStopsFor(_day).length})', key: const Key('segment-day')),
-                      ),
-                    ],
-                    selected: {_section},
-                    onSelectionChanged: (value) => setState(() => _section = value.first),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Làm mới đơn',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () => _state.refresh(date: _section == _Section.day ? _day : null),
-                ),
-              ],
-            ),
-          ),
-          if (_state.isCached && _state.fetchedAt != null)
-            _Notice(icon: Icons.cloud_off_outlined, text: 'Đang xem dữ liệu lúc ${_cacheTime(_state.fetchedAt!)}'),
-          for (final id in _state.rejectedOrders)
-            _Notice(
-              icon: Icons.info_outline,
-              text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
-            ),
-          if (widget.runs != null)
-            ListenableBuilder(
-              listenable: widget.runs!,
-              builder: (context, _) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final code in widget.runs!.takenOrders)
-                    _Notice(
-                      icon: Icons.info_outline,
-                      text: 'Đơn $code đã bị quản lý lấy lại hoặc hủy; app đã dừng ghi quãng đường.',
-                    ),
-                ],
-              ),
-            ),
-          Expanded(child: _section == _Section.pending ? _body(waiting) : _route()),
-        ],
-      ),
+        ),
+        ButtonSegment(
+          value: _Tab.pending,
+          label: Text('Chờ liên hệ (${_state.pendingOrders().length})', key: const Key('tab-pending')),
+        ),
+      ],
+      selected: {_tab},
+      onSelectionChanged: (value) => setState(() => _tab = value.first),
     );
   }
 
-  /// Mục Theo ngày là tuyến của ngày đang xem; tải lại mỗi lần danh sách đơn được tải lại.
-  Widget _route() {
+  @override
+  Widget build(BuildContext context) {
     final runs = widget.runs;
-    if (runs == null) return _routeView(null);
-    return ListenableBuilder(listenable: runs, builder: (context, _) => _routeView(runs));
+    return ListenableBuilder(
+      listenable: Listenable.merge([_state, ?runs]),
+      builder: (context, _) => Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OrdersHeader(date: _state.todayDay, stats: _stats()),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 4, 4),
+              child: Row(
+                children: [
+                  Expanded(child: _tabs()),
+                  IconButton(
+                    tooltip: 'Làm mới đơn',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () => _state.refresh(),
+                  ),
+                ],
+              ),
+            ),
+            if (_state.isCached && _state.fetchedAt != null)
+              _Notice(icon: Icons.cloud_off_outlined, text: 'Đang xem dữ liệu lúc ${_cacheTime(_state.fetchedAt!)}'),
+            for (final id in _state.rejectedOrders)
+              _Notice(
+                icon: Icons.info_outline,
+                text: 'Đơn $id không còn thuộc về bạn hoặc đã hủy; kết quả chờ gửi đã được bỏ.',
+              ),
+            for (final code in runs?.takenOrders ?? const <String>[])
+              _Notice(
+                icon: Icons.info_outline,
+                text: 'Đơn $code đã bị quản lý lấy lại hoặc hủy; app đã dừng ghi quãng đường.',
+              ),
+            Expanded(
+              child: _tab == _Tab.pending
+                  ? _body(_state.pendingOrders())
+                  : TodayView(
+                      controller: _state,
+                      runs: runs,
+                      launch: widget.launch,
+                      onOpen: _open,
+                      onCall: _call,
+                      onShowPending: () => setState(() => _tab = _Tab.pending),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-
-  Widget _routeView(RunController? runs) => RouteView(
-    key: ValueKey(_day),
-    runs: runs,
-    repository: _state.routes,
-    day: _day,
-    queue: _state.queue,
-    revision: _state.fetchedAt,
-    launch: widget.launch,
-    extraStops: _state.unsyncedStopsFor(_day),
-    onCall: _call,
-    onOpen: _open,
-    onReject: (order, reason) => rejectOrder(context, controller: _state, order: order, initialReason: reason),
-  );
 
   /// Mục Chờ liên hệ: đơn còn phải gọi khách của mọi ngày.
   Widget _body(List<CourierOrder> shown) {
