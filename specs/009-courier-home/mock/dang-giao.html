@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản mẫu Đang giao</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky-top: #2E9CE8; --sky-bottom: #1B5A85; --ink: #10253F; --muted: #4F6275;
+    --bg: #F0F7FC; --line: #D5E3EE; --primary: #1565C0;
+    --wait: #D6EAF8; --going: #1F78B8; --done: #1B5A85;
+    --green: #2E7D32; --red: #C62828; --notice: #FFF3E0; --notice-text: #7A4300;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e6ebf0; font-family: Roboto, system-ui, sans-serif; color: var(--ink);
+         display: flex; gap: 32px; justify-content: center; align-items: flex-start; padding: 24px 16px; flex-wrap: wrap; }
+  .panel { max-width: 320px; font-size: 14px; line-height: 1.5; }
+  .panel h1 { font-family: 'Noto Serif Display', serif; font-weight: 500; font-size: 28px; margin: 0 0 8px; }
+  .panel ol { padding-left: 18px; margin: 8px 0 14px; }
+  .panel label { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
+  .panel button { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--muted); background: #fff; cursor: pointer; }
+  .legend { display: grid; gap: 6px; margin: 10px 0 14px; }
+  .legend span { display: flex; gap: 8px; align-items: center; }
+  .legend i { width: 28px; height: 18px; border-radius: 6px; display: inline-block; }
+  .ask { background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid var(--line); }
+  .phones { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .phone-wrap h2 { margin: 0; font: 500 18px Roboto; color: var(--muted); }
+  .phone { width: 390px; height: 844px; background: var(--bg); border-radius: 36px; overflow: hidden; position: relative;
+           box-shadow: 0 0 0 10px #1d1f22, 0 20px 50px rgba(0,0,0,.3); display: flex; flex-direction: column; }
+  header { background: linear-gradient(var(--sky-top), var(--sky-bottom)); color: #fff; padding: 22px 16px 16px; border-radius: 0 0 22px 22px; }
+  .brand { display: flex; justify-content: space-between; align-items: center; }
+  .brand b { font-family: 'Noto Serif Display', serif; font-weight: 400; font-size: 30px; letter-spacing: .5px; }
+  .brand span { font-weight: 700; font-size: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .stats div { background: rgba(255,255,255,.18); border-radius: 14px; text-align: center; padding: 6px 2px; }
+  .stats div.alert { background: rgba(255,255,255,.95); color: var(--red); }
+  .stats strong { display: block; font-family: 'Noto Serif Display', serif; font-weight: 400; font-size: 30px; line-height: 1.1; }
+  .stats small { font-size: 13px; }
+  .tabs { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; }
+  .seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--muted); border-radius: 22px; overflow: hidden; }
+  .seg button { font: 500 14px Roboto; border: 0; background: transparent; padding: 10px 4px; color: var(--ink); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--muted); }
+  .seg button.on { background: #D9E2F8; }
+  .refresh { width: 40px; height: 40px; border: 0; background: transparent; font-size: 22px; color: var(--ink); cursor: pointer; }
+  main { flex: 1; overflow-y: auto; padding: 4px 14px 16px; }
+  .notice { background: var(--notice); color: var(--notice-text); border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; font-size: 14px; }
+  .dayrow { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px; }
+  .day { font-family: 'Noto Serif Display', serif; font-size: 21px; white-space: nowrap; }
+  .chip { white-space: nowrap; flex: none; border: 1.5px solid var(--primary); color: var(--primary); background: #fff; border-radius: 18px; padding: 6px 12px; font: 500 14px Roboto; cursor: pointer; }
+  .status { border-radius: 12px; padding: 8px 8px 8px 12px; margin-bottom: 10px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .status.un { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+  .status.ok { background: #E8F5E9; color: var(--green); }
+  .status button { border: 0; background: var(--primary); color: #fff; border-radius: 10px; padding: 9px 14px; font: 500 15px Roboto; cursor: pointer; }
+  .card { border-radius: 18px; padding: 14px 14px 12px; margin-bottom: 12px; position: relative; cursor: pointer; user-select: none;
+          transition: transform .15s, box-shadow .15s; touch-action: pan-y; }
+  .card.wait { background: var(--wait); color: var(--ink); }
+  .card.going { background: var(--going); color: #fff; }
+  .card.done { background: var(--done); color: #fff; }
+  .card.lift { transform: scale(1.03); box-shadow: 0 12px 28px rgba(0,0,0,.28); z-index: 2; }
+  .top { display: flex; gap: 10px; align-items: flex-start; padding-right: 60px; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+  .wait .num { background: var(--going); color: #fff; }
+  .going .num, .done .num { background: #fff; color: var(--done); }
+  .name { font-size: 18px; font-weight: 700; line-height: 1.25; }
+  .code { font-size: 15px; font-weight: 500; margin: 2px 0 6px; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 8px; padding: 1px 8px; margin-left: 6px; background: #fff; vertical-align: 1px; }
+  .tag.late { color: var(--red); border: 1.5px solid var(--red); }
+  .tag.soon { color: var(--notice-text); border: 1.5px solid #E0A44B; }
+  .call { position: absolute; right: 12px; top: 10px; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--green); background: #fff; color: var(--green);
+          cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+  .call svg, .maps svg { width: 22px; height: 22px; fill: currentColor; }
+  .body { display: flex; align-items: flex-end; gap: 8px; }
+  .lines { flex: 1; min-width: 0; }
+  .line { display: flex; gap: 6px; font-size: 15px; margin: 4px 0; }
+  .line i { font-style: normal; width: 18px; text-align: center; }
+  .maps { flex: none; height: 38px; border-radius: 19px; border: 0; background: #fff; color: var(--primary); font: 500 15px Roboto;
+          cursor: pointer; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; min-height: 46px; }
+  .state { font-size: 15px; font-weight: 700; }
+  .btn { min-height: 46px; border-radius: 14px; font: 500 16px Roboto; cursor: pointer; padding: 0 16px; border: 0; }
+  .start { background: var(--green); color: #fff; }
+  .start.ghost { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+  .arrive { background: #fff; color: var(--primary); }
+  .reject { border: 1.5px solid var(--red); color: var(--red); background: #fff; }
+  .agree { flex: 1; background: var(--primary); color: #fff; }
+  .phone-ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1.5px solid var(--green); color: var(--green); }
+  .phone-ic svg { width: 18px; height: 18px; fill: currentColor; }
+  nav { display: grid; grid-template-columns: 1fr 1fr; background: #fff; padding: 8px 0 14px; text-align: center; font-size: 14px; }
+  nav b { color: var(--primary); }
+  .empty { text-align: center; color: var(--muted); padding: 50px 20px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); width: 360px; bottom: 40px; z-index: 20; background: #2f3237; color: #fff; padding: 12px 14px; border-radius: 10px;
+           opacity: 0; transition: opacity .2s; pointer-events: none; font-size: 15px; }
+  .toast.show { opacity: 1; }
+  .sheet-bg { position: fixed; inset: 0; z-index: 9; justify-content: center; background: rgba(0,0,0,.35); display: none; align-items: flex-end; }
+  .sheet-bg.show { display: flex; }
+  .sheet { background: #fff; width: 390px; max-height: 88vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px 18px 22px; }
+  .sheet h3 { margin: 0 0 4px; font-family: 'Noto Serif Display', serif; font-weight: 500; font-size: 24px; }
+  .sheet .sub { color: var(--muted); margin: 0 0 12px; }
+  .sheet dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 10px; margin: 0 0 14px; font-size: 15px; }
+  .sheet dt { color: var(--muted); }
+  .sheet dd { margin: 0; }
+  .sheet .row { display: flex; gap: 10px; }
+  .sheet .row .btn { flex: 1; }
+  .sheet .close { width: 100%; margin-top: 10px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .photo { height: 120px; border-radius: 12px; background: linear-gradient(135deg, #b9d7ea, #6b9bbf); display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .km { width: 100%; font: 18px Roboto; padding: 12px; border-radius: 12px; border: 2px solid var(--primary); margin: 6px 0 12px; }
+
+  /* Kiểu thẻ mới: thông tin, trạng thái, một hàng nút */
+  .c2 { padding: 14px 14px 12px; }
+  .c2 .head { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start; }
+  .c2 .who .name { font-size: 18px; }
+  .c2 .who .code { margin: 2px 0 0; }
+  .c2 .when { text-align: right; line-height: 1; }
+  .c2 .when b { display: block; font-family: 'Noto Serif Display', serif; font-weight: 500; font-size: 28px; }
+  .c2 .when small { font-size: 12px; opacity: .8; }
+  .c2 .addr { display: flex; gap: 6px; align-items: flex-start; font-size: 15px; margin: 8px 0 0 40px; }
+  .c2 .addr svg { flex: none; width: 18px; height: 18px; fill: currentColor; opacity: .8; margin-top: 1px; }
+  .c2 .tag { margin: 0; }
+  .c2 .st { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.25); font-size: 15px; font-weight: 700; }
+  .c2.wait .st { border-top-color: rgba(16,37,63,.15); }
+  .c2 .st .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .c2.going .st .dot { background: #8EF0A0; box-shadow: 0 0 0 4px rgba(142,240,160,.25); }
+  .c2 .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .c2 .ic { flex: none; width: 48px; height: 48px; border-radius: 14px; border: 1.5px solid var(--green); background: #fff; color: var(--green); display: grid; place-items: center; cursor: pointer; }
+  .c2 .ic svg { width: 22px; height: 22px; fill: currentColor; }
+  .c2 .ic.dir { border-color: var(--primary); color: var(--primary); }
+  .c2 .ic.wide { width: auto; display: flex; gap: 6px; padding: 0 12px; font: 500 15px Roboto; }
+  .c2 .main-act { flex: 1; min-height: 48px; border-radius: 14px; font: 700 16px Roboto; cursor: pointer; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .c2 .main-act.go { background: var(--green); color: #fff; }
+  .c2 .main-act.go.ghost { background: #fff; color: var(--green); border: 1.5px solid var(--green); }
+  .c2 .main-act.arr { background: #fff; color: var(--primary); }
+
+  /* Cảnh báo trễ: viền và dải màu bên trái cả thẻ */
+  /* Cảnh báo: nền cả thẻ chớp 0,6 giây, không viền. Thẻ cảnh báo dùng chữ tối để luôn đọc được */
+  .c2.soon, .c2.late { color: var(--ink); }
+  .c2.soon { animation: flashSoon .6s ease-in-out infinite alternate; }
+  .c2.late { animation: flashLate .6s ease-in-out infinite alternate; }
+  @keyframes flashSoon { from { background: #FFF6D6; } to { background: #FFD54F; } }
+  @keyframes flashLate { from { background: #FFE3E0; } to { background: #F28B82; } }
+  @media (prefers-reduced-motion: reduce) { .c2.soon { animation: none; background: #FFE58A; } .c2.late { animation: none; background: #F7B4AE; } }
+  .c2.soon .num, .c2.late .num { background: var(--ink); color: #fff; }
+  .c2.soon .st, .c2.late .st { border-top-color: rgba(16,37,63,.18); }
+  .c2.soon .main-act.arr, .c2.late .main-act.arr { border: 1.5px solid var(--primary); }
+  .warnbar b.cd { font-weight: 700; margin-left: auto; }
+  .warnbar { display: flex; align-items: center; gap: 8px; margin: -14px -14px 12px; padding: 8px 14px; border-radius: 18px 18px 0 0; font-weight: 700; font-size: 15px; }
+  .warnbar.soon { background: #3D2600; color: #FFD54F; }
+  .warnbar.late { background: #B71C1C; color: #fff; }
+  .warnbar svg { width: 18px; height: 18px; fill: currentColor; }
+  /* Đã giao: nhãn xanh lá nổi trên nền xanh đậm */
+  .donepill { display: inline-flex; align-items: center; gap: 6px; background: #E3F6E5; color: #1B5E20; border-radius: 20px; padding: 5px 12px 5px 8px; font-weight: 700; }
+  .donepill svg { width: 18px; height: 18px; fill: currentColor; }
+  .c2.done .st .dot { display: none; }
+  /* Kéo xuống để làm mới */
+  .ptr { height: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; color: var(--muted); font-size: 14px; transition: height .2s; }
+  .ptr span { padding-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+  .spin { width: 18px; height: 18px; border: 2.5px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: rot .8s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+  /* Tuyến ngày mai ở tab Chờ liên hệ */
+  .tmr { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 4px 0 12px; }
+  .tmr .t1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tmr b { font-size: 16px; }
+  .tmr .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .tmr .sub.ok { color: var(--green); font-weight: 700; }
+  .tmr button { border: 0; background: var(--primary); color: #fff; border-radius: 10px; padding: 9px 14px; font: 500 15px Roboto; cursor: pointer; white-space: nowrap; }
+  .tmr .see { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+
+  .opts { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .opts label { margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+</style>
+</head>
+<body>
+<section class="panel">
+  <h1>Bản mẫu Đang giao</h1>
+  <p>Dữ liệu giả, đồng hồ giả bắt đầu từ <b>08:59:40 ngày 11/11</b> và chạy thật theo giây. Chưa nối máy chủ.</p>
+  <ol>
+    <li>Mở app vào thẳng tab <b>Đang giao</b> của <b>hôm nay</b>. Số trên đầu: Chờ giao, Đã giao, Trễ.</li>
+    <li>Thẻ đổi màu theo trạng thái; bỏ dòng "Từ …", bỏ nút Lên/Xuống/kéo.</li>
+    <li><b>Bấm vào thẻ</b> để xem chi tiết. <b>Giữ lâu rồi kéo</b> để đổi thứ tự (thẻ đã giao không kéo được).</li>
+    <li>Bấm <b>Xuất phát</b> → thẻ thành Đang giao → <b>Tới nơi</b> → Đã giao.</li>
+    <li><b>Kéo danh sách xuống</b> để làm mới (bỏ nút ⟳). Thử bấm giữ chuột ở đầu danh sách rồi kéo xuống.</li>
+    <li><b>Chốt tuyến</b> chỉ ở tab <b>Chờ liên hệ</b>, cho tuyến ngày mai. Tab Đang giao không còn nút chốt.</li>
+    <li>Đơn <b>gần trễ</b>: nền chớp <b>vàng</b> 0,6 giây, ghi "Gần trễ · Còn 3 phút". Tới giờ hẹn thì tự chuyển <b>trễ</b>: nền chớp <b>đỏ</b>, ghi "Trễ giờ · Trễ 10 phút". Số phút cập nhật mỗi phút một lần. Không có thì không hiện.</li>
+    <li>Chuyển sang <b>Chờ liên hệ</b>: số trên đầu đổi thành Chờ liên hệ, Đã liên hệ, Chưa gọi được.</li>
+  </ol>
+  <div class="legend">
+    <span><i style="background:var(--wait);border:1px solid var(--line)"></i> Chờ giao (màu thẻ chờ của thiết kế gốc)</span>
+    <span><i style="background:var(--going)"></i> Đang giao</span>
+    <span><i style="background:var(--done)"></i> Đã giao</span>
+  </div>
+  <label><input type="checkbox" id="oldCard"> Xem lại kiểu thẻ cũ để so</label>
+  <label><input type="checkbox" id="offline"> Giả lập mất mạng</label>
+  <p><button id="reset">Làm lại từ đầu</button></p>
+  <div class="ask"><b>Em cần anh chốt thêm:</b> Phase 5 gọi bước này là "Tới nơi" (đã đến nhà khách). "Đã giao" thật (báo hoàn thành, thu tiền) để Phase 6. Bản mẫu tạm gọi thẻ đã đến là <b>Đã giao</b> cho gọn; anh thấy được không, hay giữ chữ "Đã tới"?</div>
+</section>
+
+<div class="phones" id="phones"></div>
+<div class="toast" id="toast"></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+
+<template id="phoneTpl"><div class="phone">
+  <header>
+    <div class="brand"><b>SỔ GIAO HÀNG</b><span>📅 11/11/2026</span></div>
+    <div class="stats"></div>
+  </header>
+  <div class="tabs">
+    <div class="seg"><button data-tab="route"></button><button data-tab="pending"></button></div>
+  </div>
+  <main></main>
+  <nav><b>🏍<br>Giao Hàng</b><span>•••<br>Khác</span></nav>
+</div></template>
+
+<script>
+const PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+const MAPS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.43 10.59l-9.01-9.01c-.75-.75-2.07-.76-2.83 0l-9 9c-.78.78-.78 2.04 0 2.82l9 9c.39.39.9.58 1.41.58.51 0 1.02-.19 1.41-.58l8.99-8.99c.79-.76.8-2.02.03-2.82zm-10.42 10.4l-9-9 9-9 9 9-9 9zM8 11v4h2v-3h4v2.5l3.5-3.5L14 7.5V10H9c-.55 0-1 .45-1 1z"/></svg>';
+const PTR = '<div class="ptr"><span>↓ Kéo xuống để làm mới</span></div><p class="hint">Kéo danh sách xuống để tải lại</p>';
+const NOW = 9 * 60, LATE_MIN = 30;
+const SEED_ROUTE = [
+  { id: 41, name: 'chị Hạnh Một', pkg: 'Gói 1', addr: '45 Võ Văn Tần, Quận 3', time: '08:30', phone: '0900000141', state: 'done', start: '08:02', at: '08:24', km: '3,1', note: '', gifts: 'Bánh kem nhỏ', deposit: '200.000đ' },
+  { id: 42, name: 'anh Bảo Hai', pkg: 'Gói Xe', addr: '200 Ba Tháng Hai, Quận 10', time: '09:10', phone: '0900000142', state: 'going', start: '08:41', note: 'Gọi trước 10 phút', gifts: '', deposit: '0đ' },
+  { id: 43, name: 'chị Cúc Ba', pkg: 'Gói 1', addr: '12 Quang Trung, Gò Vấp', time: '08:50', phone: '0900000143', state: 'wait', note: '', gifts: '', deposit: '300.000đ' },
+  { id: 44, name: 'anh Dũng Bốn', pkg: 'Gói Thần tài', addr: '8 Điện Biên Phủ, Bình Thạnh', time: '09:01', phone: '0900000144', state: 'wait', note: 'Hẻm nhỏ, để xe đầu hẻm', gifts: '', deposit: '500.000đ' },
+  { id: 45, name: 'chị Én Năm', pkg: 'Gói 1', addr: '150 Phan Xích Long, Phú Nhuận', time: '14:00', phone: '0900000145', state: 'wait', note: '', gifts: '', deposit: '0đ' },
+];
+const SEED_PENDING = [
+  { id: 51, name: 'anh Phúc Sáu', pkg: 'Gói 1', addr: '96 Lê Văn Sỹ, Quận 3', day: '12/11', time: '10:00', phone: '0900000151', failed: 0 },
+  { id: 52, name: 'chị Giang Bảy', pkg: 'Gói Xe', addr: '20 Lê Lợi, Quận 1', day: '12/11', time: '15:00', phone: '0900000152', failed: 1 },
+];
+let S;
+function reset() {
+  S = { route: SEED_ROUTE.map(o => ({ ...o })), pending: SEED_PENDING.map(o => ({ ...o })), contacted: 7, tomorrow: 3, confirmed: false, tabs: ['route', 'pending'] };
+  render();
+}
+const code = o => 'DH' + String(o.id).padStart(6, '0');
+const min = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+let T0 = Date.now();
+const nowSec = () => 9 * 3600 - 20 + (Date.now() - T0) / 1000;
+const lateOf = o => { if (o.state === 'done') return null; const t = min(o.time) * 60, n = nowSec(); return n >= t ? 'late' : n >= t - LATE_MIN * 60 ? 'soon' : null; };
+const clock = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
+const countText = o => { const d = min(o.time) * 60 - nowSec(); return d > 0 ? `Còn ${Math.ceil(d / 60)} phút` : `Trễ ${Math.max(1, Math.floor(-d / 60))} phút`; };
+setInterval(() => {
+  document.querySelectorAll('.cd').forEach(el => { const o = S.route.find(r => r.id === +el.dataset.id); if (o) el.textContent = countText(o); });
+  const stale = [...document.querySelectorAll('.card[data-i]')].some(c => { const o = S.route[+c.dataset.i]; return o && (lateOf(o) ?? '') !== (c.dataset.w ?? ''); });
+  if (stale && !document.querySelector('.card.lift') && !document.getElementById('sheetBg').classList.contains('show')) render();
+}, 1000);
+const offline = () => document.getElementById('offline').checked;
+
+function toast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function openSheet(html) { document.getElementById('sheet').innerHTML = html; document.getElementById('sheetBg').classList.add('show'); }
+function closeSheet() { document.getElementById('sheetBg').classList.remove('show'); }
+document.getElementById('sheetBg').addEventListener('click', e => { if (e.target.id === 'sheetBg') closeSheet(); });
+
+function stats(tab) {
+  if (tab === 'route') {
+    const waiting = S.route.filter(o => o.state !== 'done').length;
+    const done = S.route.filter(o => o.state === 'done').length;
+    const late = S.route.filter(o => lateOf(o) === 'late').length;
+    const soon = S.route.filter(o => lateOf(o) === 'soon').length;
+    return [[waiting, 'Chờ giao'], [done, 'Đã giao'], [late, 'Trễ', late > 0]];
+  }
+  return [[S.pending.length, 'Chờ liên hệ'], [S.contacted, 'Đã liên hệ'], [S.pending.filter(o => o.failed).length, 'Chưa gọi được']];
+}
+
+const ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>';
+const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 11h-5v-2h3V6h2v7z"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+function routeCard(o, i) {
+  if (document.getElementById('oldCard').checked) return oldRouteCard(o, i);
+  const late = lateOf(o);
+  const warn = late === 'late' ? `<div class="warnbar late">${ALERT}Trễ giờ<b class="cd" data-id="${o.id}">${countText(o)}</b></div>`
+             : late === 'soon' ? `<div class="warnbar soon">${CLOCK}Gần trễ<b class="cd" data-id="${o.id}">${countText(o)}</b></div>` : '';
+  const tag = '';
+  const running = S.route.some(r => r.state === 'going');
+  const firstWait = S.route.find(r => r.state === 'wait');
+  const status = { wait: 'Chờ giao', going: `Đang giao · xuất phát ${o.start}`, done: `<span class="donepill">${CHECK}Đã giao ${o.at} · ${o.km} km</span>` }[o.state];
+  const main = o.state === 'wait'
+    ? `<button class="main-act go ${o === firstWait && !running ? '' : 'ghost'}" data-act="start">🏍 Xuất phát</button>`
+    : o.state === 'going' ? '<button class="main-act arr" data-act="arrive">📷 Tới nơi</button>' : '';
+  const acts = o.state === 'done' ? '' : `<div class="acts">
+      <button class="ic" data-act="call" title="Gọi khách" aria-label="Gọi khách">${PHONE}</button>
+      <button class="ic dir wide" data-act="maps">${MAPS}Chỉ đường</button>
+      ${main}
+    </div>`;
+  return `<div class="card c2 ${o.state} ${late ?? ''}" data-i="${i}" data-w="${late ?? ''}">
+    ${warn}
+    <div class="head">
+      <span class="num">${i + 1}</span>
+      <div class="who"><div class="name">${o.name}</div><div class="code">${code(o)} · ${o.pkg}</div></div>
+      <div class="when"><b>${o.time}</b><small>giờ có mặt</small></div>
+    </div>
+    <div class="addr">${PIN}<span>${o.addr}</span></div>
+    <div class="st"><span class="dot"></span><span style="flex:1">${status}</span>${tag}</div>
+    ${acts}
+  </div>`;
+}
+
+function oldRouteCard(o, i) {
+  const late = lateOf(o);
+  const tag = late === 'late' ? '<span class="tag late">Trễ</span>' : late === 'soon' ? '<span class="tag soon">Sắp trễ</span>' : '';
+  const running = S.route.some(r => r.state === 'going');
+  const firstWait = S.route.find(r => r.state === 'wait');
+  let foot = '';
+  if (o.state === 'wait') foot = `<span class="state">Chờ giao</span><button class="btn start ${o === firstWait && !running ? '' : 'ghost'}" data-act="start">🏍 Xuất phát</button>`;
+  if (o.state === 'going') foot = `<span class="state">Đang giao · xuất phát ${o.start}</span><button class="btn arrive" data-act="arrive">📷 Tới nơi</button>`;
+  if (o.state === 'done') foot = `<span class="state">Đã giao ${o.at} · ${o.km} km</span>`;
+  return `<div class="card ${o.state}" data-i="${i}">
+    <div class="top"><span class="num">${i + 1}</span><div><div class="name">${o.name}</div><div class="code">${code(o)} · ${o.pkg}${tag}</div></div></div>
+    <button class="call" data-act="call" title="Gọi khách">${PHONE}</button>
+    <div class="body"><div class="lines">
+      <div class="line"><i>📍</i>${o.addr}</div>
+      <div class="line"><i>🕘</i>Có mặt: ${o.time}</div>
+    </div><button class="maps" data-act="maps">${MAPS}Chỉ đường</button></div>
+    <div class="foot">${foot}</div>
+  </div>`;
+}
+
+function pendingCard(o, i) {
+  return `<div class="card wait" data-p="${i}">
+    <div class="top"><div><div class="name">${o.name}</div><div class="code">${code(o)} · ${o.pkg}${o.failed ? '<span class="tag soon">Chưa gọi được 1 lần</span>' : ''}</div></div></div>
+    <button class="call" data-act="call" title="Gọi khách">${PHONE}</button>
+    <div class="body"><div class="lines">
+      <div class="line"><i>📍</i>${o.addr}</div>
+      <div class="line"><i>🕘</i>${o.day} · Có mặt: ${o.time}</div>
+    </div><button class="maps" data-act="maps">${MAPS}Chỉ đường</button></div>
+    <div class="foot"><button class="btn reject" data-act="reject">Từ chối</button><button class="btn agree" data-act="agree">Đã liên hệ</button></div>
+  </div>`;
+}
+
+function render() {
+  const host = document.getElementById('phones');
+  host.innerHTML = '';
+  S.tabs.forEach((tab, p) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'phone-wrap';
+    wrap.innerHTML = `<h2>Điện thoại ${p + 1}</h2>`;
+    wrap.appendChild(document.getElementById('phoneTpl').content.cloneNode(true));
+    const phone = wrap.querySelector('.phone');
+    phone.querySelector('.stats').innerHTML = stats(tab).map(([n, label, alert]) => `<div class="${alert ? 'alert' : ''}"><strong>${n}</strong><small>${label}</small></div>`).join('');
+    const [br, bp] = phone.querySelectorAll('.seg button');
+    bp.textContent = `Chờ liên hệ (${S.pending.length})`;
+    br.textContent = `Đang giao (${S.route.length})`;
+    (tab === 'route' ? br : bp).classList.add('on');
+    [bp, br].forEach(b => b.onclick = () => { S.tabs[p] = b.dataset.tab; render(); });
+    const main = phone.querySelector('main');
+    const notice = offline() ? '<div class="notice">☁ Đang xem dữ liệu lúc 08:55 11/11. App tự tải lại khi có mạng.</div>' : '';
+    if (tab === 'route') {
+      main.innerHTML = PTR + notice + `<div class="dayrow"><span class="day">11/11 · mùng 3/10 âm</span><button class="chip" data-act="whole">🗺 Cả tuyến</button></div>` +
+        S.route.map(routeCard).join('');
+    } else {
+      const tmr = `<div class="tmr"><div class="t1"><div><b>Tuyến ngày mai 12/11</b>
+          <div class="sub ${S.confirmed ? 'ok' : ''}">${S.tomorrow} đơn đã liên hệ · ${S.confirmed ? '✓ Đã chốt' : 'Chưa chốt'}</div></div>
+          ${S.confirmed ? '<button class="see" data-act="seeTomorrow">Xem tuyến</button>' : '<button data-act="confirm">✓ Chốt tuyến</button>'}</div></div>`;
+      main.innerHTML = PTR + notice + tmr + (S.pending.length ? S.pending.map(pendingCard).join('') : '<div class="empty">Không còn đơn chờ liên hệ</div>');
+    }
+    pull(main);
+    wire(main);
+    host.appendChild(wrap);
+  });
+}
+
+function pull(main) {
+  const ptr = main.querySelector('.ptr'), label = ptr.querySelector('span');
+  let y0 = null, dy = 0;
+  main.addEventListener('pointerdown', e => { if (main.scrollTop <= 0) { y0 = e.clientY; dy = 0; } });
+  main.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (dy < 10) return;
+    ptr.style.transition = 'none';
+    ptr.style.height = Math.min(70, dy * .5) + 'px';
+    label.innerHTML = dy > 90 ? '↑ Thả ra để làm mới' : '↓ Kéo xuống để làm mới';
+  });
+  const done = () => {
+    if (y0 === null) return;
+    y0 = null; ptr.style.transition = '';
+    if (dy > 90) {
+      ptr.style.height = '44px'; label.innerHTML = '<i class="spin"></i>Đang tải lại…';
+      setTimeout(() => { ptr.style.height = '0'; toast(offline() ? 'Chưa có mạng, vẫn xem dữ liệu lúc 08:55.' : 'Đã tải lại đơn lúc 09:00.'); }, 900);
+    } else ptr.style.height = '0';
+  };
+  main.addEventListener('pointerup', done);
+  main.addEventListener('pointerleave', done);
+}
+
+function wire(main) {
+  main.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const card = b.closest('.card');
+    const o = card ? (card.dataset.i !== undefined ? S.route[+card.dataset.i] : S.pending[+card.dataset.p]) : null;
+    act(b.dataset.act, o);
+  }));
+  main.querySelectorAll('.card[data-i]').forEach(card => drag(card, main));
+  main.querySelectorAll('.card[data-p]').forEach(card => card.addEventListener('click', () => detail(S.pending[+card.dataset.p], true)));
+}
+
+function act(kind, o) {
+  if (kind === 'call') return toast('Bản thật mở trình gọi điện tới ' + o.phone + '.');
+  if (kind === 'maps') return toast('Bản thật mở Google Maps chỉ đường tới ' + o.addr + '.');
+  if (kind === 'whole') return toast('Bản thật mở Google Maps cả tuyến theo thứ tự trên màn hình.');
+  if (kind === 'confirm') { S.confirmed = true; render(); return toast('Đã chốt tuyến ngày 12/11. Sáng mai tuyến hiện ở tab Đang giao.'); }
+  if (kind === 'seeTomorrow') return toast('Mở tuyến 12/11 để xem và sắp xếp (giữ lâu rồi kéo).');
+  if (kind === 'start') {
+    const running = S.route.find(r => r.state === 'going');
+    if (running) return toast(`Đang giao ${code(running)}. Tới nơi hoặc Hủy xuất phát đơn đó trước.`);
+    o.state = 'going'; o.start = '09:00'; render(); return toast('Đang ghi quãng đường tới ' + code(o) + '.');
+  }
+  if (kind === 'arrive') return openSheet(`<h3>Tới nơi</h3><p class="sub">${code(o)} · ${o.name}</p>
+      <div class="photo">Ảnh vừa chụp</div><p>Km GPS: 2,4 km</p>
+      <label>Số km của chặng<input class="km" id="km" value="2,4"></label>
+      <button class="btn agree" style="width:100%" onclick="arrived(${o.id})">Lưu Tới nơi</button>`);
+  if (kind === 'reject') { S.pending.splice(S.pending.indexOf(o), 1); render(); return toast('Đã trả đơn về quản lý.'); }
+  if (kind === 'agree') {
+    S.pending.splice(S.pending.indexOf(o), 1); S.contacted++; S.tomorrow++;
+    const was = S.confirmed; S.confirmed = false; render();
+    return toast(code(o) + ' lên tuyến ngày ' + o.day + (was ? '. Tuyến cần chốt lại.' : '.'));
+  }
+}
+function arrived(id) {
+  const o = S.route.find(r => r.id === id);
+  o.state = 'done'; o.at = '09:25'; o.km = document.getElementById('km').value || '2,4';
+  closeSheet(); render();
+}
+
+function detail(o, pending = false) {
+  const stateText = pending ? 'Chờ liên hệ' : { wait: 'Chờ giao', going: 'Đang giao · xuất phát ' + o.start, done: `Đã giao ${o.at} · ${o.km} km` }[o.state];
+  openSheet(`<h3>${o.name}</h3><p class="sub">${code(o)} · ${stateText}</p>
+    <dl>
+      <dt>Số điện thoại</dt><dd>${o.phone}</dd>
+      <dt>Địa chỉ</dt><dd>${o.addr}</dd>
+      <dt>Có mặt</dt><dd>${pending ? o.day + ' · ' : ''}${o.time}</dd>
+      <dt>Gói</dt><dd>${o.pkg}</dd>
+      <dt>Tiền cọc</dt><dd>${o.deposit ?? '0đ'}</dd>
+      ${o.gifts ? `<dt>Quà tặng</dt><dd>${o.gifts}</dd>` : ''}
+      ${o.note ? `<dt>Ghi chú</dt><dd style="color:var(--red)">${o.note}</dd>` : ''}
+    </dl>
+    ${!pending && o.state === 'done' ? '<div class="photo">Ảnh tới nơi</div><p><button class="btn arrive" style="border:1.5px solid var(--primary)">✎ Sửa km</button></p>' : ''}
+    ${!pending && o.state === 'going' ? '<p><button class="btn reject" style="width:100%">Hủy xuất phát</button></p>' : ''}
+    <button class="btn close" onclick="closeSheet()">Đóng</button>`);
+}
+
+/* Giữ lâu 400 ms rồi kéo để đổi thứ tự; chạm nhanh là mở chi tiết. */
+function drag(card, main) {
+  let timer = null, lifted = false, moved = false, startY = 0;
+  const o = () => S.route[+card.dataset.i];
+  card.addEventListener('pointerdown', e => {
+    if (e.target.closest('[data-act]')) return;
+    startY = e.clientY; moved = false; lifted = false;
+    timer = setTimeout(() => {
+      if (o().state === 'done') { toast('Đơn đã giao không đổi thứ tự được.'); return; }
+      lifted = true; card.classList.add('lift'); card.setPointerCapture(e.pointerId);
+      if (navigator.vibrate) navigator.vibrate(20);
+    }, 400);
+  });
+  card.addEventListener('pointermove', e => {
+    if (!lifted) { if (Math.abs(e.clientY - startY) > 8) { clearTimeout(timer); moved = true; } return; }
+    card.style.transform = `translateY(${e.clientY - startY}px) scale(1.03)`;
+  });
+  const end = e => {
+    clearTimeout(timer);
+    if (!lifted) { if (!moved && e.type === 'pointerup' && !e.target.closest('[data-act]')) detail(o()); return; }
+    lifted = false;
+    const from = +card.dataset.i;
+    const others = [...main.querySelectorAll('.card[data-i]')].filter(c => c !== card);
+    let to = from;
+    const y = e.clientY;
+    others.forEach(c => { const r = c.getBoundingClientRect(), j = +c.dataset.i; if (y > r.top + r.height / 2) to = j > from ? Math.max(to, j) : Math.max(to, j + 1); });
+    if (y < card.getBoundingClientRect().top) others.forEach(c => { const r = c.getBoundingClientRect(), j = +c.dataset.i; if (y < r.top + r.height / 2 && j < from) to = Math.min(to, j); });
+    const firstOpen = S.route.findIndex(r => r.state !== 'done');
+    to = Math.max(to, firstOpen);
+    const [item] = S.route.splice(from, 1);
+    S.route.splice(Math.min(to, S.route.length), 0, item);
+    if (to !== from) toast('Đã đổi thứ tự giao.');
+    render();
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+document.getElementById('offline').onchange = render;
+document.getElementById('oldCard').onchange = render;
+
+document.getElementById('reset').onclick = reset;
+reset();
+</script>
+</body>
+</html>
