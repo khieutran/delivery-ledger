@@ -32,5 +32,5 @@
 ## Notes
 
 - Câu 4 và câu 7 của master-plan đã được chủ dự án chốt 2026-11-11 nên không còn câu hỏi mở.
-- "Tiền phải nộp = tiền mặt đã nhận − tiền công" là cách hiểu câu trả lời câu 7 (nhân viên giữ lại công từ tiền mặt); cần chủ dự án xác nhận khi duyệt spec.
+- Chủ dự án duyệt lần 1 (2026-11-11): sửa ảnh báo cáo (3–5 ảnh, đủ Trước/Sau/Toàn cảnh), đối soát bằng phiếu cho các đơn được tick, đơn đầu theo thứ tự tuyến, điều kiện chốt ca; xác nhận tiền phải nộp = tiền mặt − tiền công.
 - FR-004 nêu chuẩn VietQR của NAPAS vì đó là yêu cầu nghiệp vụ (mã quét được bằng app ngân hàng), không phải lựa chọn kỹ thuật.
