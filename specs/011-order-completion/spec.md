@@ -130,7 +130,7 @@ Quản lý vào Cài đặt, xem và sửa bảng giá công giao (phí đơn đ
 - Mất mạng ở bước VietQR: mã VietQR tạo trên máy từ thông tin tài khoản đã tải về, không cần mạng.
 - Chụp ảnh xong app bị tắt giữa chừng: mở lại vẫn còn ảnh và lựa chọn đã nhập của đơn đó.
 - Ảnh chụp chưa đủ ba loại khi mất mạng: ảnh vẫn lưu trên máy, chụp tiếp được, chưa gửi gì lên máy chủ cho tới khi Hoàn thành.
-- Hai máy cùng tài khoản hoàn thành một đơn: máy chủ nhận bản đầu, bản sau trả về như đã có (không tạo trùng).
+- Hai máy cùng tài khoản hoàn thành một đơn: máy chủ nhận bản đầu; bản sau bị từ chối với lý do đơn đã hoàn thành, app tải lại và thấy đơn Hoàn thành (không tạo trùng). Cùng một máy gửi lại cùng bản thì máy chủ trả bản đã có.
 - Đơn hoàn thành qua nửa đêm: phí đơn vẫn tính theo ngày giao (ngày hẹn) và tuyến của ngày đó.
 - Lượt chạy bị hủy rồi chạy lại: km lấy từ lượt đã Tới nơi của đơn.
 - Đơn của ngày trước còn Tới nơi chưa hoàn thành: vẫn hoàn thành được, vào ca chưa chốt kế tiếp.
@@ -150,7 +150,7 @@ Quản lý vào Cài đặt, xem và sửa bảng giá công giao (phí đơn đ
 - **FR-007**: Đơn chưa vào ca đã chốt được tính lại công khi đơn được hưởng mức "đơn đầu" thay đổi (đơn đầu tuyến hoàn thành muộn hơn, bị lấy lại hay hủy) hoặc khi km bị sửa; đơn trong ca đã chốt không đổi, thay đổi được ghi chú cho quản lý.
 - **FR-008**: Không có tiền tip ở bất kỳ màn hình, dữ liệu hay tổng nào.
 - **FR-009**: Ca làm: nhân viên chốt ca gồm mọi đơn hoàn thành của mình chưa thuộc ca nào; chỉ chốt được khi có ít nhất 1 đơn như vậy, tab Đang giao không còn đơn chưa hoàn thành, có mạng và không còn bản hoàn thành chờ gửi (máy chủ kiểm lại điều kiện); máy chủ lưu tiền mặt đã nhận, tiền công, tiền phải nộp (có thể âm) và khóa các đơn đó; gửi lặp không tạo ca thứ hai.
-- **FR-010**: Màn Ca làm trên app hiện đơn chưa chốt và ba tổng tạm tính (do máy chủ tính, bản chờ gửi tạm tính trên máy và ghi "tạm tính"), lịch sử ca đã chốt với trạng thái.
+- **FR-010**: Màn Ca làm trên app hiện đơn chưa chốt và ba tổng do máy chủ tính; đơn hoàn thành còn chờ gửi được liệt kê với nhãn "Chưa gửi, công tính sau khi gửi" và không cộng vào tổng (app không tự tính tiền); lịch sử ca đã chốt với trạng thái.
 - **FR-011**: Quản lý xem đơn Hoàn thành với ảnh, thanh toán, công; lọc trạng thái Hoàn thành và trạng thái đối soát; xem danh sách ca đã chốt của nhân viên.
 - **FR-012**: Quản lý tick các đơn hoàn thành chưa đối soát và tạo một phiếu đối soát: phiếu có số thứ tự, người tạo, giờ, danh sách đơn, tổng tiền mặt, tổng chuyển khoản, tổng công, tiền phải nộp, số tiền mặt thực nhận, ghi chú; mỗi đơn thuộc tối đa một phiếu; phiếu không sửa, không xóa; ca chuyển Đã đối soát khi mọi đơn của ca đã thuộc phiếu.
 - **FR-013**: Cài đặt có bảng giá công (có lịch sử) và tài khoản nhận tiền (ngân hàng, số tài khoản, tên chủ tài khoản); chỉ quản lý xem và sửa.

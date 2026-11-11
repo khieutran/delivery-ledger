@@ -16,6 +16,7 @@ Thân: `{ id: uuid, kind: "BEFORE"|"AFTER"|"OVERVIEW"|"EXTRA"|"TRANSFER", data: 
 Thân: `{ id: uuid, completedAt: ISO, photoIds: uuid[], method: "CASH"|"TRANSFER"|"NONE", cashVnd?: int, note?: string, transferPhotoId?: uuid }`
 
 - 200 → đơn như `GET /me/orders/:id` (status `COMPLETED`, kèm `completion`, `wage`). Gửi lại cùng `id` trả cùng kết quả.
+- 409 `ORDER_ALREADY_COMPLETED` khi đơn đã hoàn thành bằng bản khác (máy khác); app tải lại đơn.
 - 400 `PHOTOS_MISSING` (thiếu BEFORE/AFTER/OVERVIEW, quá 5 ảnh báo cáo, ảnh không thuộc đơn hoặc chưa gửi), `PAYMENT_INVALID` (NONE khi còn phải thu > 0, thiếu ghi chú khi lệch, TRANSFER thiếu ảnh hay chưa cài tài khoản), 409 `ORDER_NOT_ARRIVED`, 404 không phải đơn của mình.
 - Trong transaction: tạo bản hoàn thành, gắn ảnh, đơn `COMPLETED`, sự kiện `COMPLETED`, tính công và tính lại đơn đầu của ngày (research R2).
 
