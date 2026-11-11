@@ -21,9 +21,9 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Thêm `integration_test: sdk: flutter` vào `dev_dependencies` trong `apps/mobile/pubspec.yaml`, chạy `flutter pub get`, xác nhận `flutter analyze` vẫn sạch
-- [ ] T002 [P] Thêm thư mục `integration_test/` của app vào bảng cấu trúc Flutter và tăng phiên bản lên 1.8 trong `docs/structure-standard.md`
-- [ ] T003 [P] Viết `scripts/seed-perf-orders.sh <số điện thoại nhân viên>`: đăng nhập quản lý bằng mật khẩu đọc từ file (`ADMIN_PASSWORD_FILE`, không in ra), tạo 20 đơn hôm nay đã liên hệ (5 đơn có giờ hẹn trong 30 phút tới hoặc vừa qua để chớp) và 20 đơn ngày mai chưa liên hệ, chia cho nhân viên đó qua API quản lý sẵn có; tên và địa chỉ giả
+- [X] T001 Thêm `integration_test: sdk: flutter` vào `dev_dependencies` trong `apps/mobile/pubspec.yaml`, chạy `flutter pub get`, xác nhận `flutter analyze` vẫn sạch
+- [X] T002 [P] Thêm thư mục `integration_test/` của app vào bảng cấu trúc Flutter và tăng phiên bản lên 1.8 trong `docs/structure-standard.md`
+- [X] T003 [P] Viết `scripts/seed-perf-orders.sh <số điện thoại nhân viên>`: đăng nhập quản lý bằng mật khẩu đọc từ file (`ADMIN_PASSWORD_FILE`, không in ra), tạo 20 đơn hôm nay đã liên hệ (5 đơn có giờ hẹn trong 30 phút tới hoặc vừa qua để chớp) và 20 đơn ngày mai chưa liên hệ, chia cho nhân viên đó qua API quản lý sẵn có; tên và địa chỉ giả
 
 ---
 
@@ -41,10 +41,10 @@ Không có phần nền chung chặn mọi story ngoài Phase 1. Thứ tự gi�
 
 ### Implementation for User Story 5
 
-- [ ] T004 [US5] Thêm `android:usesCleartextTraffic="true"` vào `apps/mobile/android/app/src/profile/AndroidManifest.xml` và tạo `apps/mobile/android/app/src/release/AndroidManifest.xml` cùng nội dung (thẻ `application` chỉ có thuộc tính này), kèm chú thích "tạm thời, chặn trước khi phát hành"
-- [ ] T005 [US5] Ghi vào `docs/master-plan.md` (mục phát hành hoặc việc còn nợ): bản thật phải chặn `http` (xóa hai manifest ở T004, chỉ dùng `https`) trước khi phát hành
-- [ ] T006 [US5] Thêm vào `Makefile` các lệnh `apk` và `apk-profile` (bắt buộc `HOST`, báo lỗi nếu thiếu): `flutter build apk --release|--profile --dart-define=API_BASE_URL=http://$(HOST):3000`, chép ra `~/Downloads/so-giao-hang.apk` hoặc `~/Downloads/so-giao-hang-profile.apk`, in dung lượng
-- [ ] T007 [US5] Kiểm chứng: `make apk HOST=<ip>` và `make apk-profile HOST=<ip>` build được; cài bản thật lên máy ảo (`HOST=10.0.2.2`) đăng nhập được; ghi kết quả và dung lượng vào `specs/010-ui-polish/verification.md`
+- [X] T004 [US5] Thêm `android:usesCleartextTraffic="true"` vào `apps/mobile/android/app/src/profile/AndroidManifest.xml` và tạo `apps/mobile/android/app/src/release/AndroidManifest.xml` cùng nội dung (thẻ `application` chỉ có thuộc tính này), kèm chú thích "tạm thời, chặn trước khi phát hành"
+- [X] T005 [US5] Ghi vào `docs/master-plan.md` (mục phát hành hoặc việc còn nợ): bản thật phải chặn `http` (xóa hai manifest ở T004, chỉ dùng `https`) trước khi phát hành
+- [X] T006 [US5] Thêm vào `Makefile` các lệnh `apk` và `apk-profile` (bắt buộc `HOST`, báo lỗi nếu thiếu): `flutter build apk --release|--profile --dart-define=API_BASE_URL=http://$(HOST):3000`, chép ra `~/Downloads/so-giao-hang.apk` hoặc `~/Downloads/so-giao-hang-profile.apk`, in dung lượng
+- [X] T007 [US5] Kiểm chứng: `make apk HOST=<ip>` và `make apk-profile HOST=<ip>` build được; cài bản thật lên máy ảo (`HOST=10.0.2.2`) đăng nhập được; ghi kết quả và dung lượng vào `specs/010-ui-polish/verification.md`
 
 **Checkpoint**: Có bản cài thật và bản đo dùng được với máy chủ ở nhà.
 

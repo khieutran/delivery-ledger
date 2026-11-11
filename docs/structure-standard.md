@@ -1,6 +1,6 @@
 # Chuẩn cấu trúc dự án
 
-Phiên bản 1.7 | 09/11/2026
+Phiên bản 1.8 | 11/11/2026
 
 Mọi code mới phải theo chuẩn này. Bộ quy chuẩn `.specify/memory/constitution.md` (nguyên tắc IX) bắt buộc bước `plan` của mỗi phase kiểm tra tài liệu này.
 
@@ -85,6 +85,8 @@ apps/<app>/lib/
 │           └── controllers/      # Trạng thái của màn hình
 └── shared/                       # Widget dùng ở nhiều tính năng của app này
 apps/<app>/test/                  # Phản chiếu cấu trúc lib/
+apps/<app>/integration_test/      # Test chạy trên máy thật (đo hiệu năng), không nằm trong make check
+apps/<app>/test_driver/           # Driver cho flutter drive của integration_test
 ```
 
 **Quy tắc:**

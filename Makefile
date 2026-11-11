@@ -3,7 +3,7 @@ TEST_ENV_FILE = $(if $(wildcard backend/.env),backend/.env,backend/.env.example)
 TEST_COMPOSE = docker compose --env-file $(TEST_ENV_FILE) -f backend/docker-compose.yml
 FLUTTER = $(HOME)/flutter-3.38.10/bin/flutter
 
-.PHONY: up down seed reset-admin-password test-backend check
+.PHONY: up down seed reset-admin-password test-backend check apk apk-profile
 
 up:
 	@test -f backend/.env || { echo 'Missing backend/.env; copy backend/.env.example first.' >&2; exit 1; }
@@ -57,3 +57,17 @@ check:
 	  run_part core bash -c 'cd packages/core; "$$1" analyze --no-fatal-infos; analyze=$$?; "$$1" test; tests=$$?; test $$analyze -eq 0 -a $$tests -eq 0' _ '$(FLUTTER)'; \
 	  run_part backend bash -c 'make test-backend; tests=$$?; cd backend; npm run lint; lint=$$?; npm run build; build=$$?; test $$lint -eq 0 -a $$build -eq 0 -a $$tests -eq 0'; \
 	  printf '\nCheck summary:%b\n' "$$summary"; exit $$result
+
+# Bản cài thật (apk) và bản đo (apk-profile) của app nhân viên, trỏ tới máy chủ trong mạng nhà.
+# Dùng: make apk HOST=192.168.1.10   (IP của máy chạy backend, xem: ipconfig getifaddr en0)
+apk:
+	@$(MAKE) --no-print-directory _apk MODE=release OUT=so-giao-hang.apk
+
+apk-profile:
+	@$(MAKE) --no-print-directory _apk MODE=profile OUT=so-giao-hang-profile.apk
+
+_apk:
+	@test -n "$(HOST)" || { echo 'Usage: make apk HOST=<IP máy chạy backend>' >&2; exit 1; }
+	@cd apps/mobile && $(FLUTTER) build apk --$(MODE) --dart-define=API_BASE_URL=http://$(HOST):3000
+	@cp apps/mobile/build/app/outputs/flutter-apk/app-$(MODE).apk "$(HOME)/Downloads/$(OUT)"
+	@ls -lh "$(HOME)/Downloads/$(OUT)" | awk '{print "Đã chép " $$9 " (" $$5 ")"}'

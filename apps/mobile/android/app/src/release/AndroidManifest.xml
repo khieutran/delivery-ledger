@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Tạm thời cho dùng http với máy chủ trong mạng nhà (specs/010-ui-polish R7).
+         Phải xóa file này trước khi phát hành, xem docs/master-plan.md. -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

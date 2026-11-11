@@ -88,6 +88,7 @@ Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc q
 | Ảnh chuyển khoản có thể giả | Quản lý đối soát với sao kê; đơn chưa đối soát được đánh dấu riêng |
 | Km tự động lệch thực tế gây tranh cãi tiền | Chốt quy tắc ở mục 8, lưu số gốc và mọi lần sửa |
 | Tự vận hành VM: sao lưu, HTTPS, cập nhật bảo mật | Làm trong Phase 10 trước khi mở ra Internet |
+| Bản cài thật của app nhân viên đang cho dùng `http` (tạm, từ feature 010, để thử với máy chủ trong mạng nhà) | Phase 10, trước khi phát hành: xóa `apps/mobile/android/app/src/release/AndroidManifest.xml` và dòng `usesCleartextTraffic` trong `src/profile/AndroidManifest.xml`, chỉ dùng `https` |
 | Chi phí Google Maps | Đặt hạn mức ngay từ Phase 4; quy mô hiện tại rất nhỏ |
 | Nếu sau này dùng dữ liệu thật | Phải rà soát quy định bảo vệ dữ liệu cá nhân trước khi chuyển |
 
