@@ -79,6 +79,14 @@ describe('completing an order (Phase 6)', () => {
     const linked = await pool.query('SELECT count(*)::int AS n FROM completion_photos WHERE completion_id = $1', [body.id]);
     expect(linked.rows[0].n).toBe(3);
 
+    // Tab Đang giao lấy đơn từ tuyến: tuyến cũng phải có bản hoàn thành (lỗi tìm thấy khi chạy máy ảo).
+    const day = (await pool.query("SELECT to_char(ceremony_date, 'YYYY-MM-DD') AS d FROM orders WHERE id = $1", [orderId])).rows[0].d;
+    const route = await call('a')('GET', `/me/route?day=${day}`);
+    expect(route.body.stops.find((stop: { id: string }) => stop.id === orderId)).toMatchObject({
+      status: 'COMPLETED',
+      completion: { completedAt: body.completedAt, method: 'CASH' },
+    });
+
     const mine = await call('a')('GET', `/me/orders/${orderId}`);
     expect(mine.body).toMatchObject({ status: 'COMPLETED', dueVnd: 1000000, completion: { method: 'CASH' } });
     const forAdmin = await call('admin')('GET', `/orders/${orderId}`);

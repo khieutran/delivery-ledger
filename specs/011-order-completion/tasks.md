@@ -66,7 +66,7 @@
 - [X] T025 [US1] `apps/mobile/lib/features/completion/presentation/screens/report_photos_screen.dart` và `payment_screen.dart` theo contracts/ui.md
 - [X] T026 [US1] Nối vào `delivery_card.dart`, `today_view.dart`, `assigned_order_detail_screen.dart`, `assigned_orders_controller.dart` (đếm Hoàn thành), `apps/mobile/lib/main.dart` (mở box Hive, tạo queue, controller), gửi hàng chờ khi có mạng cùng chỗ với `RunQueue`
 - [X] T027 [US1] Trang quản lý: mục Hoàn thành trong chi tiết đơn `apps/admin/lib/features/orders/presentation/widgets/completion_section.dart` (ảnh có nhãn, thanh toán) kèm test `apps/admin/test/features/orders/presentation/widgets/completion_section_test.dart` (viết trước)
-- [ ] T028 [US1] Chạy test backend, app, web của US1; chạy máy ảo quickstart mục 1 (kể cả mất mạng), chụp màn vào `specs/011-order-completion/screens/`; ghi `specs/011-order-completion/verification.md`
+- [X] T028 [US1] Chạy test backend, app, web của US1; chạy máy ảo quickstart mục 1 (kể cả mất mạng), chụp màn vào `specs/011-order-completion/screens/`; ghi `specs/011-order-completion/verification.md`
 
 **Checkpoint**: Một đơn đi tới Hoàn thành, có ảnh và thanh toán.
 
