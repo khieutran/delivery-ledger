@@ -68,4 +68,24 @@ void main() {
     expect(find.text('1.000.000đ'), findsOneWidget);
     expect(find.text('DH000123'), findsOneWidget);
   });
+
+  testWidgets('VietQrView chỉ vẽ mã khi tắt dòng thông tin', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VietQrView(
+            bin: '970436',
+            account: '0123456789',
+            accountName: 'CONG TY MAU',
+            amountVnd: 10000,
+            content: 'THU NGHIEM',
+            showDetails: false,
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('vietqr')), findsOneWidget);
+    expect(find.text('Vietcombank'), findsNothing);
+    expect(find.text('10.000đ'), findsNothing);
+  });
 }

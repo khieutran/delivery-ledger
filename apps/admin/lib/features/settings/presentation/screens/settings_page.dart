@@ -120,35 +120,68 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    const framePadding = EdgeInsets.fromLTRB(24, 20, 24, 22);
+    final company = DoubleRuleFrame(
+      key: const Key('settings-company'),
+      title: 'Công ty',
+      padding: framePadding,
+      child: _body(),
+    );
+    final bank = DoubleRuleFrame(
+      key: const Key('settings-bank-panel'),
+      title: 'Tài khoản nhận tiền',
+      padding: framePadding,
+      child: _current != null
+          ? BankAccountPanel(settings: _current!, onSave: _saveBank)
+          : _loading
+          ? const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : const Text('Chưa tải được cài đặt, bấm Thử lại ở mục Công ty', style: TextStyle(color: AdminColors.muted)),
+    );
+    final rates = DoubleRuleFrame(
+      key: const Key('settings-rates'),
+      title: 'Bảng giá công giao',
+      padding: framePadding,
+      child: WageRatesPanel(repository: widget.wageRates, today: widget.today),
+    );
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        const PageHeader(title: 'Cài đặt', subtitle: 'Địa chỉ công ty là điểm xuất phát chặng đầu của mọi tuyến'),
+        const PageHeader(
+          title: 'Cài đặt',
+          subtitle: 'Thông tin công ty, tài khoản nhận chuyển khoản và bảng giá công giao',
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Align(
             alignment: Alignment.topLeft,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DoubleRuleFrame(padding: const EdgeInsets.fromLTRB(24, 20, 24, 22), child: _body()),
-                  if (_current != null) ...[
+              constraints: const BoxConstraints(maxWidth: 1240),
+              child: LayoutBuilder(
+                // Đủ rộng: Công ty và Tài khoản nhận tiền cạnh nhau, Bảng giá công trải ngang bên dưới.
+                builder: (context, constraints) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (constraints.maxWidth >= 960)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: company),
+                          const SizedBox(width: 20),
+                          Expanded(child: bank),
+                        ],
+                      )
+                    else ...[
+                      company,
+                      const SizedBox(height: 20),
+                      bank,
+                    ],
                     const SizedBox(height: 20),
-                    DoubleRuleFrame(
-                      title: 'Tài khoản nhận tiền',
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
-                      child: BankAccountPanel(settings: _current!, onSave: _saveBank),
-                    ),
+                    rates,
                   ],
-                  const SizedBox(height: 20),
-                  DoubleRuleFrame(
-                    title: 'Bảng giá công giao',
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
-                    child: WageRatesPanel(repository: widget.wageRates, today: widget.today),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -158,7 +191,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _body() {
-    if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+    if (_loading) {
+      return const Center(
+        child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+      );
+    }
     if (_loadError != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,34 +234,45 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
           const SizedBox(height: 14),
-          TextFormField(
-            key: const Key('settings-near'),
-            controller: _near,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: 'Ngưỡng sát giờ (phút)',
-              helperText: 'Hai đơn liền nhau cách dưới ngưỡng này thì cảnh báo Sát giờ',
-            ),
-            validator: (value) {
-              final minutes = int.tryParse((value ?? '').trim());
-              return minutes == null || minutes < 15 || minutes > 240 ? 'Từ 15 tới 240 phút' : null;
-            },
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            key: const Key('settings-late'),
-            controller: _late,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: 'Cảnh báo trễ trước giờ hẹn (phút)',
-              helperText: 'Chưa tới nơi khi còn chừng này phút thì nhắc nhân viên và đánh dấu Sắp trễ',
-            ),
-            validator: (value) {
-              final minutes = int.tryParse((value ?? '').trim());
-              return minutes == null || minutes < 10 || minutes > 120 ? 'Từ 10 tới 120 phút' : null;
-            },
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const Key('settings-near'),
+                  controller: _near,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Ngưỡng sát giờ (phút)',
+                    helperText: 'Hai đơn liền nhau cách dưới ngưỡng này thì cảnh báo Sát giờ',
+                    helperMaxLines: 3,
+                  ),
+                  validator: (value) {
+                    final minutes = int.tryParse((value ?? '').trim());
+                    return minutes == null || minutes < 15 || minutes > 240 ? 'Từ 15 tới 240 phút' : null;
+                  },
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('settings-late'),
+                  controller: _late,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Cảnh báo trễ trước giờ hẹn (phút)',
+                    helperText: 'Chưa tới nơi khi còn chừng này phút thì nhắc nhân viên và đánh dấu Sắp trễ',
+                    helperMaxLines: 3,
+                  ),
+                  validator: (value) {
+                    final minutes = int.tryParse((value ?? '').trim());
+                    return minutes == null || minutes < 10 || minutes > 120 ? 'Từ 10 tới 120 phút' : null;
+                  },
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 18),
           Text(

@@ -66,81 +66,96 @@ class _BankAccountPanelState extends State<BankAccountPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      key: _form,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DropdownButtonFormField<String>(
-            key: const Key('settings-bank'),
-            initialValue: _bin,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Ngân hàng'),
-            items: [for (final bank in vietQrBanks) DropdownMenuItem(value: bank.bin, child: Text(bank.name))],
-            onChanged: (value) => setState(() => _bin = value),
-            validator: (value) => value == null ? 'Chọn ngân hàng' : null,
+    final fields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          key: const Key('settings-bank'),
+          initialValue: _bin,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Ngân hàng'),
+          items: [for (final bank in vietQrBanks) DropdownMenuItem(value: bank.bin, child: Text(bank.name))],
+          onChanged: (value) => setState(() => _bin = value),
+          validator: (value) => value == null ? 'Chọn ngân hàng' : null,
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const Key('settings-bank-account'),
+          controller: _account,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'Số tài khoản'),
+          validator: (value) =>
+              _account.text.trim().contains(_accountPattern) ? null : 'Số tài khoản gồm 6 tới 19 chữ số',
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const Key('settings-bank-name'),
+          controller: _name,
+          inputFormatters: [_UpperCase()],
+          decoration: const InputDecoration(
+            labelText: 'Tên chủ tài khoản',
+            helperText: 'Chữ in hoa không dấu, ví dụ CONG TY MAU',
           ),
-          const SizedBox(height: 14),
-          TextFormField(
-            key: const Key('settings-bank-account'),
-            controller: _account,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'Số tài khoản'),
-            validator: (value) =>
-                _account.text.trim().contains(_accountPattern) ? null : 'Số tài khoản gồm 6 tới 19 chữ số',
+          validator: (value) =>
+              _accountName.hasMatch((value ?? '').trim()) ? null : 'Viết in hoa không dấu, tối đa 50 ký tự',
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            key: const Key('settings-bank-save'),
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(_saving ? 'Đang lưu…' : 'Lưu tài khoản'),
           ),
-          const SizedBox(height: 14),
-          TextFormField(
-            key: const Key('settings-bank-name'),
-            controller: _name,
-            inputFormatters: [_UpperCase()],
-            decoration: const InputDecoration(
-              labelText: 'Tên chủ tài khoản',
-              helperText: 'Chữ in hoa không dấu, đúng như trên tài khoản, ví dụ CONG TY MAU',
-            ),
-            validator: (value) =>
-                _accountName.hasMatch((value ?? '').trim()) ? null : 'Viết in hoa không dấu, tối đa 50 ký tự',
-          ),
-          const SizedBox(height: 16),
-          if (_complete)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+      ],
+    );
+    // Xem trước mã mẫu đặt cạnh ô nhập: quét thử bằng app ngân hàng trước khi lưu.
+    final preview = SizedBox(
+      width: 172,
+      child: _complete
+          ? Column(
               children: [
-                const Text(
-                  'Mã mẫu 10.000đ. Quét thử bằng app ngân hàng để chắc tên và số tài khoản đúng trước khi lưu.',
-                  style: TextStyle(color: AdminColors.muted),
+                VietQrView(
+                  bin: _bin!,
+                  account: _account.text.trim(),
+                  accountName: _name.text.trim(),
+                  amountVnd: 10000,
+                  content: 'THU NGHIEM',
+                  size: 140,
+                  showDetails: false,
                 ),
-                const SizedBox(height: 10),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: VietQrView(
-                    bin: _bin!,
-                    account: _account.text.trim(),
-                    accountName: _name.text.trim(),
-                    amountVnd: 10000,
-                    content: 'THU NGHIEM',
-                    size: 160,
-                  ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Mã mẫu 10.000đ, quét thử bằng app ngân hàng',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: AdminColors.muted),
                 ),
               ],
             )
-          else
-            const Text(
+          : const Text(
               'Nhập đủ ba ô để xem trước mã VietQR. Chưa cài thì nhân viên không chọn được Chuyển khoản.',
-              style: TextStyle(color: AdminColors.muted),
+              style: TextStyle(fontSize: 13, color: AdminColors.muted),
             ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              key: const Key('settings-bank-save'),
-              onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.save_outlined),
-              label: Text(_saving ? 'Đang lưu…' : 'Lưu tài khoản'),
-            ),
-          ),
-        ],
+    );
+    return Form(
+      key: _form,
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth >= 480
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: fields),
+                  const SizedBox(width: 20),
+                  preview,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [fields, const SizedBox(height: 16), preview],
+              ),
       ),
     );
   }

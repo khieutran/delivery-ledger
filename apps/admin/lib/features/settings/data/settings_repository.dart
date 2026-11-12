@@ -57,20 +57,19 @@ class SettingsRepository {
     required int nearMinutes,
     required int lateMinutes,
     ({String bin, String account, String name})? bank,
-  }) async =>
-      CompanySettings.fromJson(
-        await _api.request(
-              'PUT',
-              '/settings',
-              token: _token(),
-              body: {
-              'name': name,
-              'address': address,
-              'nearMinutes': nearMinutes,
-              'lateMinutes': lateMinutes,
-              if (bank != null) ...{'bankBin': bank.bin, 'bankAccount': bank.account, 'bankAccountName': bank.name},
-            },
-            )
-            as Map<String, dynamic>,
-      );
+  }) async => CompanySettings.fromJson(
+    await _api.request(
+          'PUT',
+          '/settings',
+          token: _token(),
+          body: {
+            'name': name,
+            'address': address,
+            'nearMinutes': nearMinutes,
+            'lateMinutes': lateMinutes,
+            if (bank != null) ...{'bankBin': bank.bin, 'bankAccount': bank.account, 'bankAccountName': bank.name},
+          },
+        )
+        as Map<String, dynamic>,
+  );
 }

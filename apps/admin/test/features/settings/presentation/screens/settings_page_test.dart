@@ -193,6 +193,17 @@ void main() {
     await show(tester, size: const Size(390, 844), textScale: 1.5);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('màn rộng: Công ty và Tài khoản nhận tiền cạnh nhau, Bảng giá công trải ngang bên dưới', (tester) async {
+    await show(tester, size: const Size(1440, 1000));
+    final company = tester.getRect(find.byKey(const Key('settings-company')));
+    final bank = tester.getRect(find.byKey(const Key('settings-bank-panel')));
+    final rates = tester.getRect(find.byKey(const Key('settings-rates')));
+    expect(bank.top, company.top);
+    expect(bank.left, greaterThan(company.right));
+    expect(rates.top, greaterThan(company.bottom));
+    expect(rates.width, greaterThan(company.width + bank.width));
+  });
+
   group('tài khoản nhận tiền (Phase 6 US5)', () {
     testWidgets('chọn ngân hàng, kiểm số tài khoản, tên in hoa không dấu, xem trước VietQR rồi lưu', (tester) async {
       await show(tester);
@@ -219,7 +230,7 @@ void main() {
       // Gõ chữ thường cũng thành chữ in hoa.
       expect(find.widgetWithText(TextFormField, 'CONG TY MAU'), findsOneWidget);
       expect(find.byKey(const Key('vietqr')), findsOneWidget);
-      expect(find.text('10.000đ'), findsOneWidget);
+      expect(find.text('Mã mẫu 10.000đ, quét thử bằng app ngân hàng'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('settings-bank-save')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings-bank-save')));
@@ -236,13 +247,22 @@ void main() {
         find.text('Đang áp dụng từ 01/01/2026: đơn đầu 120.000đ, đơn sau 100.000đ, miễn 15 km, 5.000đ/km'),
         findsOneWidget,
       );
-      expect(find.textContaining('Từ 13/11/2026 · đơn đầu 120.000đ, đơn sau 110.000đ'), findsOneWidget);
-      expect(find.textContaining('Quản Lý Mẫu'), findsWidgets);
-      expect(find.textContaining('Mặc định'), findsOneWidget);
+      final future = find.byKey(const Key('rate-history-r1'));
+      expect(find.descendant(of: future, matching: find.text('13/11/2026')), findsOneWidget);
+      expect(find.descendant(of: future, matching: find.text('110.000đ')), findsOneWidget);
+      expect(find.descendant(of: future, matching: find.text('Quản Lý Mẫu')), findsOneWidget);
+      expect(find.descendant(of: future, matching: find.text('Sắp áp dụng')), findsOneWidget);
+      final current = find.byKey(const Key('rate-history-r0'));
+      expect(find.descendant(of: current, matching: find.text('Mặc định')), findsOneWidget);
+      expect(find.descendant(of: current, matching: find.text('Đang áp dụng')), findsOneWidget);
     });
 
     testWidgets('thêm mức mới: điền sẵn mức hiện tại, mặc định áp dụng từ ngày mai, km có phần thập phân', (tester) async {
       await show(tester);
+      await tester.ensureVisible(find.byKey(const Key('rate-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate-add')));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(TextFormField, '100.000'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('rate-next')), '110.000');
       await tester.enterText(find.byKey(const Key('rate-free')), '12,5');
@@ -259,6 +279,10 @@ void main() {
 
     testWidgets('chặn số sai và ngày trước hôm nay', (tester) async {
       await show(tester);
+      await tester.ensureVisible(find.byKey(const Key('rate-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate-add')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('rate-first')), '');
       await tester.enterText(find.byKey(const Key('rate-free')), '12,55');
       await tester.ensureVisible(find.byKey(const Key('rate-save')));

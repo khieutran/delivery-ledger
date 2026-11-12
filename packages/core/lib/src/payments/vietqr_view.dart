@@ -16,6 +16,7 @@ class VietQrView extends StatelessWidget {
     required this.amountVnd,
     required this.content,
     this.size = 220,
+    this.showDetails = true,
   });
 
   final String bin;
@@ -24,6 +25,9 @@ class VietQrView extends StatelessWidget {
   final int amountVnd;
   final String content;
   final double size;
+
+  /// false: chỉ vẽ mã, khi bên cạnh đã có sẵn ô ngân hàng, số tài khoản (xem trước ở Cài đặt).
+  final bool showDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -66,12 +70,14 @@ class VietQrView extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        row('Ngân hàng', vietQrBankName(bin) ?? bin),
-        row('Số tài khoản', account),
-        row('Chủ tài khoản', accountName),
-        if (amountVnd > 0) row('Số tiền', Vnd.format(amountVnd), strong: true),
-        if (note.isNotEmpty) row('Nội dung', note),
+        if (showDetails) ...[
+          const SizedBox(height: 8),
+          row('Ngân hàng', vietQrBankName(bin) ?? bin),
+          row('Số tài khoản', account),
+          row('Chủ tài khoản', accountName),
+          if (amountVnd > 0) row('Số tiền', Vnd.format(amountVnd), strong: true),
+          if (note.isNotEmpty) row('Nội dung', note),
+        ],
       ],
     );
   }
