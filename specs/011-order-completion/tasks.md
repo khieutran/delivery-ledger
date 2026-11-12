@@ -132,7 +132,7 @@
 
 - [X] T044 [US4] `backend/src/earnings/reconciliations.service.ts`, `reconciliations.controller.ts`, `shifts-admin.controller.ts`, DTO; lọc `reconciled` trong `backend/src/orders/dto/order-query.dto.ts` và service; permission matrix
 - [X] T045 [US4] `apps/admin/lib/features/reconciliation/` (data, controllers, trang Đối soát, phiếu, ca) và mục menu trong khung trang quản lý
-- [ ] T046 [US4] Chạy test US4, thử trang quản lý (playwright) quickstart mục 4, cập nhật `verification.md`
+- [X] T046 [US4] Chạy test US4, thử trang quản lý (playwright) quickstart mục 4, cập nhật `verification.md`
 
 ---
 
@@ -151,7 +151,7 @@
 
 - [X] T049 [US5] `backend/src/earnings/wage-rates.service.ts`, `wage-rates.controller.ts`, DTO; permission matrix
 - [X] T050 [US5] `apps/admin/lib/features/settings/` thêm hai mục theo contracts/ui.md
-- [ ] T051 [US5] Chạy test US5, thử trang quản lý, cập nhật `verification.md`
+- [X] T051 [US5] Chạy test US5, thử trang quản lý, cập nhật `verification.md`
 
 ---
 
@@ -160,7 +160,7 @@
 - [X] T052 [P] Rà `grep -rni "tip" apps/*/lib packages/core/lib backend/src` không còn chữ tip ở giao diện hay dữ liệu (FR-008)
 - [X] T053 [P] Cập nhật `README.md` (Phase 6: hoàn thành đơn, ca, đối soát, cài tài khoản nhận tiền), `docs/master-plan.md` mục 8 ghi câu 4, 7 đã chốt
 - [X] T054 Dữ liệu giả: `backend/src/seed/` có tài khoản nhận tiền giả để chạy thử ngay
-- [ ] T055 `make check` 6 phần đạt; đi hết quickstart trên máy ảo và trang quản lý; hoàn thiện `verification.md` (SC-001…SC-006, ảnh), nêu rõ màn hoặc phần giao diện thay đổi
+- [X] T055 `make check` 6 phần đạt; đi hết quickstart trên máy ảo và trang quản lý; hoàn thiện `verification.md` (SC-001…SC-006, ảnh), nêu rõ màn hoặc phần giao diện thay đổi
 
 ---
 
