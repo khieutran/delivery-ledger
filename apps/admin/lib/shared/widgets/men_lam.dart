@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
@@ -284,43 +285,107 @@ class LotusBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: CustomPaint(painter: _LotusBandPainter(), size: const Size(18, double.infinity)),
+    return const ExcludeSemantics(
+      child: TiledPattern(key: Key('lotus-band'), tile: Size(18, 30), paintTile: _paintLotusPetal),
     );
   }
 }
 
-class _LotusBandPainter extends CustomPainter {
+/// Một cánh sen của dải, trong ô 18×30.
+void _paintLotusPetal(Canvas canvas) {
+  final outer = Paint()
+    ..color = AdminColors.men.withValues(alpha: 0.55)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.4;
+  final inner = Paint()
+    ..color = AdminColors.men.withValues(alpha: 0.38)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  canvas.drawPath(
+    Path()
+      ..moveTo(18, 2)
+      ..cubicTo(6, 4, 2, 10, 2, 15)
+      ..cubicTo(2, 20, 6, 26, 18, 28),
+    outer,
+  );
+  canvas.drawPath(
+    Path()
+      ..moveTo(18, 8)
+      ..cubicTo(11, 9, 8, 12, 8, 15)
+      ..cubicTo(8, 18, 11, 21, 18, 22),
+    inner,
+  );
+}
+
+/// Vẽ một ô họa tiết thành ảnh một lần rồi lát kín vùng của nó.
+///
+/// Flutter Web (CanvasKit) vẽ lại cả khung hình mỗi lần cuộn, kể cả nền đứng yên; nền nhiều nét vẽ thẳng mỗi khung
+/// làm cuộn bảng bị khựng. Lát một ảnh chỉ tốn một lệnh vẽ.
+class TiledPattern extends StatefulWidget {
+  const TiledPattern({super.key, required this.tile, required this.paintTile});
+
+  /// Kích thước một ô (điểm logic); [paintTile] vẽ trong khung (0, 0)–[tile].
+  final Size tile;
+  final void Function(Canvas canvas) paintTile;
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final outer = Paint()
-      ..color = AdminColors.men.withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final inner = Paint()
-      ..color = AdminColors.men.withValues(alpha: 0.38)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (var y = 0.0; y < size.height; y += 30) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(18, y + 2)
-          ..cubicTo(6, y + 4, 2, y + 10, 2, y + 15)
-          ..cubicTo(2, y + 20, 6, y + 26, 18, y + 28),
-        outer,
-      );
-      canvas.drawPath(
-        Path()
-          ..moveTo(18, y + 8)
-          ..cubicTo(11, y + 9, 8, y + 12, 8, y + 15)
-          ..cubicTo(8, y + 18, 11, y + 21, 18, y + 22),
-        inner,
-      );
-    }
+  State<TiledPattern> createState() => _TiledPatternState();
+}
+
+class _TiledPatternState extends State<TiledPattern> {
+  ui.Image? _image;
+  double _ratio = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    if (ratio == _ratio) return;
+    _ratio = ratio;
+    _image?.dispose();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final width = (widget.tile.width * ratio).round();
+    final height = (widget.tile.height * ratio).round();
+    canvas.scale(width / widget.tile.width, height / widget.tile.height);
+    canvas.clipRect(Offset.zero & widget.tile);
+    widget.paintTile(canvas);
+    final picture = recorder.endRecording();
+    _image = picture.toImageSync(width, height);
+    picture.dispose();
   }
 
   @override
-  bool shouldRepaint(_LotusBandPainter oldDelegate) => false;
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.expand(
+      child: CustomPaint(painter: _TilePainter(_image!, widget.tile)),
+    );
+  }
+}
+
+class _TilePainter extends CustomPainter {
+  const _TilePainter(this.image, this.tile);
+
+  final ui.Image image;
+  final Size tile;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = Matrix4.diagonal3Values(tile.width / image.width, tile.height / image.height, 1);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..shader = ImageShader(image, TileMode.repeated, TileMode.repeated, scale.storage),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TilePainter oldDelegate) => oldDelegate.image != image || oldDelegate.tile != tile;
 }
 
 /// Nền men ngà có vân rạn và một bông sen lam lớn mờ ở góc dưới phải, đứng yên khi nội dung cuộn.
@@ -336,17 +401,17 @@ class MenLamBackground extends StatelessWidget {
       children: [
         const ColoredBox(color: AdminColors.men),
         const ExcludeSemantics(
-          child: RepaintBoundary(child: CustomPaint(painter: _CracklePainter())),
+          child: RepaintBoundary(
+            child: TiledPattern(key: Key('men-crackle'), tile: Size(_crackleTile, _crackleTile), paintTile: _paintCrackle),
+          ),
         ),
         Positioned(
           right: -60,
           bottom: -70,
           child: ExcludeSemantics(
             child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.07,
-                child: CustomPaint(size: const Size(520, 520), painter: _LotusPainter()),
-              ),
+              // Mờ bằng màu nét thay cho Opacity: Opacity phải vẽ ra lớp riêng rồi trộn lại ở mỗi khung.
+              child: CustomPaint(size: Size(520, 520), painter: _LotusPainter()),
             ),
           ),
         ),
@@ -356,38 +421,32 @@ class MenLamBackground extends StatelessWidget {
   }
 }
 
-class _CracklePainter extends CustomPainter {
-  const _CracklePainter();
+const _crackleTile = 360.0;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pen = Paint()
-      ..color = AdminColors.lam.withValues(alpha: 0.055)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7;
-    const tile = 360.0;
-    final random = math.Random(7);
-    final lines = <Path>[];
-    for (var i = 0; i < 26; i++) {
-      var point = Offset(random.nextDouble() * tile, random.nextDouble() * tile);
-      final path = Path()..moveTo(point.dx, point.dy);
-      for (var step = 0; step < 6; step++) {
-        point += Offset((random.nextDouble() - 0.5) * 70, (random.nextDouble() - 0.5) * 70);
-        path.lineTo(point.dx, point.dy);
-      }
-      lines.add(path);
+/// Một ô vân rạn 360×360 kèm phần nét tràn sang từ tám ô xung quanh, để lát liền không thấy mối nối.
+void _paintCrackle(Canvas canvas) {
+  final pen = Paint()
+    ..color = AdminColors.lam.withValues(alpha: 0.055)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.7;
+  final random = math.Random(7);
+  final lines = <Path>[];
+  for (var i = 0; i < 26; i++) {
+    var point = Offset(random.nextDouble() * _crackleTile, random.nextDouble() * _crackleTile);
+    final path = Path()..moveTo(point.dx, point.dy);
+    for (var step = 0; step < 6; step++) {
+      point += Offset((random.nextDouble() - 0.5) * 70, (random.nextDouble() - 0.5) * 70);
+      path.lineTo(point.dx, point.dy);
     }
-    for (var x = 0.0; x < size.width; x += tile) {
-      for (var y = 0.0; y < size.height; y += tile) {
-        for (final line in lines) {
-          canvas.drawPath(line.shift(Offset(x, y)), pen);
-        }
+    lines.add(path);
+  }
+  for (var dx = -1; dx <= 1; dx++) {
+    for (var dy = -1; dy <= 1; dy++) {
+      for (final line in lines) {
+        canvas.drawPath(line.shift(Offset(dx * _crackleTile, dy * _crackleTile)), pen);
       }
     }
   }
-
-  @override
-  bool shouldRepaint(_CracklePainter oldDelegate) => false;
 }
 
 class _LotusPainter extends CustomPainter {
@@ -395,7 +454,7 @@ class _LotusPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 400);
     final pen = Paint()
-      ..color = AdminColors.lam
+      ..color = AdminColors.lam.withValues(alpha: 0.07)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     const base = Offset(200, 300);

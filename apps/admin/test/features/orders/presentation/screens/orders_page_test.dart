@@ -6,6 +6,7 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import 'package:so_giao_hang_admin/features/orders/data/assignment_repository.dart';
 import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
+import 'package:so_giao_hang_admin/features/orders/presentation/controllers/orders_controller.dart';
 
 import '../../../../support/fake_orders.dart';
 
@@ -54,21 +55,39 @@ void main() {
     expect(find.text('3 đơn'), findsOneWidget);
   });
 
-  testWidgets('chip quận có số đơn, bấm thì lọc theo quận', (tester) async {
+  testWidgets('menu Quận có số đơn, tick thì lọc theo quận và nút ghi tên quận', (tester) async {
     await show(tester);
-    expect(find.text('Thủ Đức 2', findRichText: true), findsOneWidget);
-    await tester.tap(find.text('Thủ Đức 2', findRichText: true));
+    await tester.tap(find.byKey(const Key('filter-district')));
+    await tester.pumpAndSettle();
+    expect(find.text('Thủ Đức 2'), findsOneWidget);
+    await tester.tap(find.text('Thủ Đức 2'));
     await tester.pumpAndSettle();
     expect(orders.filters.last.districts, {'Thủ Đức'});
+    await tester.tapAt(const Offset(5, 890));
+    await tester.pumpAndSettle();
     expect(find.text('chị Lan'), findsNothing);
     expect(find.text('anh Minh'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('filter-district')), matching: find.text('Thủ Đức')), findsOneWidget);
   });
+
+  Future<void> pick(WidgetTester tester, String menu, String item) async {
+    await tester.tap(find.byKey(Key(menu)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(item)));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('lọc trạng thái và tìm kiếm gửi đúng bộ lọc', (tester) async {
     await show(tester);
-    await tester.tap(find.byKey(const Key('status-CANCELLED')));
-    await tester.pumpAndSettle();
+    await pick(tester, 'filter-status', 'status-CANCELLED');
     expect(orders.filters.last.status, 'CANCELLED');
+    expect(find.descendant(of: find.byKey(const Key('filter-status')), matching: find.text('Đã hủy')), findsOneWidget);
+    // Có lọc khác mặc định thì hiện Xóa lọc; bấm thì về đơn hôm nay, mọi trạng thái.
+    await tester.tap(find.byKey(const Key('filters-reset')));
+    await tester.pumpAndSettle();
+    expect(orders.filters.last.status, isNull);
+    expect(orders.filters.last.from, isNotNull);
+    expect(find.byKey(const Key('filters-reset')), findsNothing);
     await tester.enterText(find.byKey(const Key('orders-search')), 'DH000002');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
@@ -109,19 +128,31 @@ void main() {
       sampleOrder(id: 'm$i', code: 'DH${i.toString().padLeft(6, '0')}', name: 'khách $i'),
   ];
 
-  testWidgets('tiêu đề, bộ lọc và nút Tạo đơn nằm cùng một hàng trên màn rộng', (tester) async {
-    await show(tester, size: const Size(3000, 900));
+  testWidgets('tiêu đề và nút một hàng; tìm kiếm và các menu lọc gọn trên một hàng bên dưới', (tester) async {
+    await show(tester, size: const Size(1600, 900));
     final title = tester.getCenter(find.text('Đơn hàng')).dy;
-    final search = tester.getCenter(find.byKey(const Key('orders-search'))).dy;
     final create = tester.getCenter(find.byKey(const Key('open-create'))).dy;
-    expect((search - title).abs(), lessThan(12));
-    expect((create - title).abs(), lessThan(12));
+    expect((create - title).abs(), lessThan(16));
+    final search = tester.getCenter(find.byKey(const Key('orders-search'))).dy;
+    expect(search, greaterThan(title));
+    for (final key in ['filter-date', 'filter-status', 'assignee-filter', 'filter-district', 'filter-sort']) {
+      expect((tester.getCenter(find.byKey(Key(key))).dy - search).abs(), lessThan(12), reason: key);
+    }
+    expect(find.descendant(of: find.byKey(const Key('filter-date')), matching: find.text('Hôm nay')), findsOneWidget);
+    expect(find.byKey(const Key('filters-reset')), findsNothing);
   });
 
-  testWidgets('chip quận đang chọn có chữ trắng trên nền lam', (tester) async {
+  testWidgets('menu ngày: mọi ngày, ngày mai, hôm nay', (tester) async {
     await show(tester);
-    final label = tester.widget<Text>(find.text('Mọi quận'));
-    expect(label.style?.color, Colors.white);
+    await pick(tester, 'filter-date', 'date-all');
+    expect(orders.filters.last.from, isNull);
+    expect(find.descendant(of: find.byKey(const Key('filter-date')), matching: find.text('Mọi ngày')), findsOneWidget);
+    await pick(tester, 'filter-date', 'date-tomorrow');
+    final now = DateTime.now();
+    expect(orders.filters.last.from, DateTime(now.year, now.month, now.day + 1));
+    expect(find.descendant(of: find.byKey(const Key('filter-date')), matching: find.text('Ngày mai')), findsOneWidget);
+    await pick(tester, 'filter-date', 'date-today');
+    expect(orders.filters.last.from, DateTime(now.year, now.month, now.day));
   });
 
   testWidgets('mỗi trang 20 đơn, bấm trang sau thấy phần còn lại', (tester) async {
@@ -293,21 +324,15 @@ void main() {
 
     testWidgets('lọc theo trạng thái mới và theo nhân viên hoặc chưa chia', (tester) async {
       await show(tester);
-      await tester.tap(find.byKey(const Key('status-ASSIGNED')));
-      await tester.pumpAndSettle();
+      await pick(tester, 'filter-status', 'status-ASSIGNED');
       expect(orders.filters.last.status, 'ASSIGNED');
 
-      await tester.tap(find.byKey(const Key('assignee-filter')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chưa chia').last);
-      await tester.pumpAndSettle();
+      await pick(tester, 'assignee-filter', 'assignee-none');
       expect(orders.filters.last.assignee, 'none');
 
-      await tester.tap(find.byKey(const Key('assignee-filter')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Trần Văn Minh').last);
-      await tester.pumpAndSettle();
+      await pick(tester, 'assignee-filter', 'assignee-c2');
       expect(orders.filters.last.assignee, 'c2');
+      expect(find.descendant(of: find.byKey(const Key('assignee-filter')), matching: find.text('Trần Văn Minh')), findsOneWidget);
       expect(orders.filters.last.toQueryString(), contains('assignee=c2'));
     });
   });
@@ -331,10 +356,7 @@ void main() {
 
     testWidgets('lọc Bị trả về gửi đúng bộ lọc', (tester) async {
       await show(tester);
-      await tester.tap(find.byKey(const Key('assignee-filter')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Bị trả về').last);
-      await tester.pumpAndSettle();
+      await pick(tester, 'assignee-filter', 'assignee-returned');
       expect(orders.filters.last.returned, isTrue);
       expect(orders.filters.last.assignee, isNull);
       expect(orders.filters.last.toQueryString(), contains('returned=true'));
@@ -343,19 +365,11 @@ void main() {
 
   testWidgets('lọc Đang tới, Đã tới và Trễ', (tester) async {
     await show(tester);
-    for (final (label, status) in [
-      ('Đang tới', 'ON_THE_WAY'),
-      ('Đã tới', 'ARRIVED'),
-      ('Hoàn thành', 'COMPLETED'),
-      ('Sắp trễ, trễ', 'LATE'),
-    ]) {
-      await tester.tap(find.byKey(const Key('run-filter')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+    for (final status in ['ON_THE_WAY', 'ARRIVED', 'COMPLETED', 'LATE']) {
+      await pick(tester, 'filter-status', 'status-$status');
       expect(orders.filters.last.status, status);
     }
-    expect(orders.filters.last.toQueryString(), '?late=1');
+    expect(orders.filters.last.toQueryString(), endsWith('&late=1'));
     expect(const OrderFilter(status: 'ARRIVED').toQueryString(), '?status=ARRIVED');
   });
 
@@ -372,6 +386,46 @@ void main() {
     expect(find.widgetWithText(LateTag, 'Sắp trễ'), findsOneWidget);
     expect(find.widgetWithText(LateTag, 'Trễ'), findsOneWidget);
     expect(find.widgetWithText(LateTag, 'Tới trễ 12 phút'), findsOneWidget);
+  });
+
+  test('mặc định lọc đơn giao hôm nay; bỏ lọc ngày thì xem mọi ngày', () async {
+    final controller = OrdersController(orders, today: () => DateTime(2026, 11, 12, 15, 30));
+    expect(controller.filter.from, DateTime(2026, 11, 12));
+    expect(controller.filter.to, DateTime(2026, 11, 12));
+    expect(controller.filter.toQueryString(), '?from=2026-11-12&to=2026-11-12');
+    await controller.setDates(null, null);
+    expect(orders.filters.last.from, isNull);
+    controller.dispose();
+  });
+
+  test('đọc dòng đơn hoàn thành như máy chủ trả trong danh sách (không có ảnh)', () {
+    final order = OrderSummary.fromJson({
+      'id': 'o1',
+      'code': 'DH000001',
+      'customerName': 'chị Lan',
+      'phones': ['0900000101'],
+      'district': 'Quận 1',
+      'address': '12 Đường Mẫu',
+      'ceremonyDate': '2026-11-12',
+      'ceremonyTime': '09:00',
+      'packageName': 'Gói 2',
+      'priceVnd': 1990000,
+      'depositVnd': 0,
+      'status': 'COMPLETED',
+      'completion': {
+        'completedAt': '2026-11-12T03:00:00.000Z',
+        'method': 'CASH',
+        'cashVnd': 1990000,
+        'transferVnd': 0,
+        'note': '',
+      },
+      'wageVnd': 120000,
+      'shiftId': null,
+      'reconciliationNumber': 3,
+    });
+    expect(order.completion!.method, 'CASH');
+    expect(order.completion!.photos, isEmpty);
+    expect(order.reconciliationNumber, 3);
   });
 
   test('đọc trạng thái trễ và lượt chạy từ máy chủ', () {

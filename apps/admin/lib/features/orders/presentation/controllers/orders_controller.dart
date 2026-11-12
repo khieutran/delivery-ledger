@@ -6,11 +6,22 @@ import '../../data/orders_repository.dart';
 
 /// Trạng thái màn danh sách đơn: bộ lọc, kết quả, đơn đang chọn.
 class OrdersController extends ChangeNotifier {
-  OrdersController(this._repository);
+  /// Mặc định chỉ xem đơn giao hôm nay; [today] để test cố định ngày.
+  OrdersController(this._repository, {DateTime Function()? today}) : _clock = today ?? DateTime.now {
+    _filter = OrderFilter(from: this.today, to: this.today);
+  }
+
+  final DateTime Function() _clock;
+
+  /// Ngày hôm nay (0 giờ) theo đồng hồ của controller.
+  DateTime get today {
+    final now = _clock();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   final OrdersRepository _repository;
 
-  OrderFilter _filter = const OrderFilter();
+  late OrderFilter _filter;
   OrderPage? _page;
   String? _error;
   bool _loading = false;
@@ -78,6 +89,20 @@ class OrdersController extends ChangeNotifier {
     _filter = filter;
     return load();
   }
+
+  /// Đang lọc khác mặc định (đơn hôm nay, mọi trạng thái, mọi người, mọi quận, không tìm kiếm).
+  bool get hasCustomFilter =>
+      _filter.status != null ||
+      _filter.assignee != null ||
+      _filter.returned ||
+      _filter.districts.isNotEmpty ||
+      _filter.query.trim().isNotEmpty ||
+      _filter.from != today ||
+      _filter.to != today;
+
+  /// Về bộ lọc mặc định, giữ cách sắp xếp.
+  Future<void> resetFilters() =>
+      _apply(OrderFilter(from: today, to: today, sort: _filter.sort, descending: _filter.descending));
 
   Future<void> toggleDistrict(String district) {
     final districts = {..._filter.districts};
