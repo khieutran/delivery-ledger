@@ -24,7 +24,10 @@ class ReconciliationPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PageHeader(title: 'Đối soát', subtitle: 'Tick các đơn nhân viên đã nộp tiền rồi tạo một phiếu đối soát'),
+          const PageHeader(
+            title: 'Đối soát',
+            subtitle: 'Tick các đơn nhân viên đã nộp tiền rồi tạo một phiếu đối soát',
+          ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: TabBar(
@@ -154,7 +157,10 @@ class _OpenOrdersTabState extends State<_OpenOrdersTab> with AutomaticKeepAliveC
             items: [
               const DropdownMenuItem<String?>(value: null, child: Text('Tất cả nhân viên')),
               for (final courier in controller.couriers)
-                DropdownMenuItem<String?>(value: courier.id, child: Text(courier.fullName, overflow: TextOverflow.ellipsis)),
+                DropdownMenuItem<String?>(
+                  value: courier.id,
+                  child: Text(courier.fullName, overflow: TextOverflow.ellipsis),
+                ),
             ],
             onChanged: (value) => controller.setFilter(ReconFilter(courierId: value, from: filter.from, to: filter.to)),
           ),
@@ -176,7 +182,10 @@ class _OpenOrdersTabState extends State<_OpenOrdersTab> with AutomaticKeepAliveC
 
   Widget _rows(ReconciliationController controller) {
     if (controller.loading && controller.orders.isEmpty) {
-      return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
     if (controller.error != null && controller.orders.isEmpty) {
       return LoadView(error: controller.error, onRetry: controller.load);
@@ -199,7 +208,11 @@ class _OpenOrdersTabState extends State<_OpenOrdersTab> with AutomaticKeepAliveC
         ),
         const Divider(height: 1),
         for (final order in controller.orders)
-          _OrderRow(order: order, checked: controller.selected.contains(order.id), onTap: () => controller.toggle(order.id)),
+          _OrderRow(
+            order: order,
+            checked: controller.selected.contains(order.id),
+            onTap: () => controller.toggle(order.id),
+          ),
       ],
     );
   }
@@ -230,7 +243,10 @@ class _OrderRow extends StatelessWidget {
                   Wrap(
                     spacing: 8,
                     children: [
-                      Text(order.code, style: const TextStyle(fontWeight: FontWeight.w600, color: AdminColors.lamDeep)),
+                      Text(
+                        order.code,
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: AdminColors.lamDeep),
+                      ),
                       Text(order.customerName, style: const TextStyle(fontWeight: FontWeight.w600)),
                     ],
                   ),
@@ -291,7 +307,10 @@ class _Tag extends StatelessWidget {
       border: Border.all(color: color),
       borderRadius: BorderRadius.circular(4),
     ),
-    child: Text(text, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
+    ),
   );
 }
 
@@ -330,15 +349,21 @@ class _SummaryBar extends StatelessWidget {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    SummaryFigure(label: '${preview.orderCount} đơn · Tiền mặt đã nhận', value: Vnd.format(preview.cashVnd)),
+                    SummaryFigure(
+                      label: '${preview.orderCount} đơn · Tiền mặt đã nhận',
+                      value: Vnd.format(preview.cashVnd),
+                    ),
                     SummaryFigure(
                       label: 'Chuyển khoản',
                       value: '${preview.transferCount} đơn · ${Vnd.format(preview.transferVnd)}',
                     ),
                     SummaryFigure(label: 'Tiền công', value: Vnd.format(preview.wageVnd)),
-                    SummaryFigure(label: dueLabel(preview.dueVnd), value: Vnd.format(preview.dueVnd.abs()), strong: true),
-                    if (preview.unshiftedCount > 0)
-                      _Tag(text: '${preview.unshiftedCount} đơn nhân viên chưa chốt ca'),
+                    SummaryFigure(
+                      label: dueLabel(preview.dueVnd),
+                      value: Vnd.format(preview.dueVnd.abs()),
+                      strong: true,
+                    ),
+                    if (preview.unshiftedCount > 0) _Tag(text: '${preview.unshiftedCount} đơn nhân viên chưa chốt ca'),
                   ],
                 ),
               FilledButton.icon(
@@ -398,7 +423,10 @@ class _TicketsTabState extends State<_TicketsTab> {
                           ListTile(
                             key: Key('recon-ticket-${ticket.id}'),
                             onTap: () => _open(ticket),
-                            title: Text('Phiếu số ${ticket.number}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            title: Text(
+                              'Phiếu số ${ticket.number}',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
                             subtitle: Text(
                               '${ticket.createdBy.fullName} · ${vnTime(ticket.createdAt)} · ${ticket.orderCount} đơn',
                             ),
@@ -406,8 +434,14 @@ class _TicketsTabState extends State<_TicketsTab> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(dueLabel(ticket.dueVnd), style: const TextStyle(fontSize: 12, color: AdminColors.muted)),
-                                Text(Vnd.format(ticket.dueVnd.abs()), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text(
+                                  dueLabel(ticket.dueVnd),
+                                  style: const TextStyle(fontSize: 12, color: AdminColors.muted),
+                                ),
+                                Text(
+                                  Vnd.format(ticket.dueVnd.abs()),
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
                               ],
                             ),
                           ),
@@ -441,7 +475,9 @@ class _TicketDialog extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  Expanded(child: Text(label, style: const TextStyle(color: AdminColors.muted))),
+                  Expanded(
+                    child: Text(label, style: const TextStyle(color: AdminColors.muted)),
+                  ),
                   Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
                 ],
               ),
@@ -462,7 +498,10 @@ class _TicketDialog extends StatelessWidget {
                   row('Chuyển khoản', '${ticket.transferCount} đơn · ${Vnd.format(ticket.transferVnd)}'),
                   row('Tiền công', Vnd.format(ticket.wageVnd)),
                   row(dueLabel(ticket.dueVnd), Vnd.format(ticket.dueVnd.abs())),
-                  row(ticket.receivedVnd < 0 ? 'Công ty đã trả' : 'Tiền mặt thực nhận', Vnd.format(ticket.receivedVnd.abs())),
+                  row(
+                    ticket.receivedVnd < 0 ? 'Công ty đã trả' : 'Tiền mặt thực nhận',
+                    Vnd.format(ticket.receivedVnd.abs()),
+                  ),
                   if (ticket.note.isNotEmpty) row('Ghi chú', ticket.note),
                   const Divider(height: 24),
                   for (final order in ticket.orders)

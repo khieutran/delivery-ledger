@@ -144,22 +144,22 @@
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T047 [P] [US5] Test `backend/test/wage-rates.e2e-spec.ts`: `GET /wage-rates` có mức hiện tại và lịch sử; `POST` hợp lệ; ngày trước hôm nay → 400; số âm → 400; COURIER 403
-- [ ] T048 [P] [US5] Test web `apps/admin/test/features/settings/presentation/screens/settings_page_test.dart`: mục Tài khoản nhận tiền (chọn ngân hàng, kiểm số tài khoản, tên in hoa không dấu, xem trước VietQR 10.000đ); mục Bảng giá công (mức hiện tại, lịch sử, thêm mức mới, chặn ngày quá khứ)
+- [X] T047 [P] [US5] Test `backend/test/wage-rates.e2e-spec.ts`: `GET /wage-rates` có mức hiện tại và lịch sử; `POST` hợp lệ; ngày trước hôm nay → 400; số âm → 400; COURIER 403
+- [X] T048 [P] [US5] Test web `apps/admin/test/features/settings/presentation/screens/settings_page_test.dart`: mục Tài khoản nhận tiền (chọn ngân hàng, kiểm số tài khoản, tên in hoa không dấu, xem trước VietQR 10.000đ); mục Bảng giá công (mức hiện tại, lịch sử, thêm mức mới, chặn ngày quá khứ)
 
 ### Implementation for User Story 5
 
-- [ ] T049 [US5] `backend/src/earnings/wage-rates.service.ts`, `wage-rates.controller.ts`, DTO; permission matrix
-- [ ] T050 [US5] `apps/admin/lib/features/settings/` thêm hai mục theo contracts/ui.md
+- [X] T049 [US5] `backend/src/earnings/wage-rates.service.ts`, `wage-rates.controller.ts`, DTO; permission matrix
+- [X] T050 [US5] `apps/admin/lib/features/settings/` thêm hai mục theo contracts/ui.md
 - [ ] T051 [US5] Chạy test US5, thử trang quản lý, cập nhật `verification.md`
 
 ---
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T052 [P] Rà `grep -rni "tip" apps/*/lib packages/core/lib backend/src` không còn chữ tip ở giao diện hay dữ liệu (FR-008)
-- [ ] T053 [P] Cập nhật `README.md` (Phase 6: hoàn thành đơn, ca, đối soát, cài tài khoản nhận tiền), `docs/master-plan.md` mục 8 ghi câu 4, 7 đã chốt
-- [ ] T054 Dữ liệu giả: `backend/src/seed/` có tài khoản nhận tiền giả để chạy thử ngay
+- [X] T052 [P] Rà `grep -rni "tip" apps/*/lib packages/core/lib backend/src` không còn chữ tip ở giao diện hay dữ liệu (FR-008)
+- [X] T053 [P] Cập nhật `README.md` (Phase 6: hoàn thành đơn, ca, đối soát, cài tài khoản nhận tiền), `docs/master-plan.md` mục 8 ghi câu 4, 7 đã chốt
+- [X] T054 Dữ liệu giả: `backend/src/seed/` có tài khoản nhận tiền giả để chạy thử ngay
 - [ ] T055 `make check` 6 phần đạt; đi hết quickstart trên máy ảo và trang quản lý; hoàn thiện `verification.md` (SC-001…SC-006, ảnh), nêu rõ màn hoặc phần giao diện thay đổi
 
 ---

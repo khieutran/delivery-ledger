@@ -7,19 +7,25 @@ import 'package:so_giao_hang_admin/features/reconciliation/presentation/screens/
 const lan = ReconPerson(id: 'c1', fullName: 'Lê Thị Lan');
 const minh = ReconPerson(id: 'c2', fullName: 'Trần Văn Minh');
 
-ReconOrder order(String id, {ReconPerson courier = lan, String method = 'CASH', int cash = 1000000, int wage = 120000, String? shift = 's1'}) =>
-    ReconOrder(
-      id: id,
-      code: 'DH00000$id',
-      customerName: 'Khách $id',
-      ceremonyDate: DateTime(2026, 11, 12),
-      courier: courier,
-      method: method,
-      cashVnd: cash,
-      transferVnd: method == 'TRANSFER' ? 1000000 : 0,
-      wageVnd: wage,
-      shiftId: shift,
-    );
+ReconOrder order(
+  String id, {
+  ReconPerson courier = lan,
+  String method = 'CASH',
+  int cash = 1000000,
+  int wage = 120000,
+  String? shift = 's1',
+}) => ReconOrder(
+  id: id,
+  code: 'DH00000$id',
+  customerName: 'Khách $id',
+  ceremonyDate: DateTime(2026, 11, 12),
+  courier: courier,
+  method: method,
+  cashVnd: cash,
+  transferVnd: method == 'TRANSFER' ? 1000000 : 0,
+  wageVnd: wage,
+  shiftId: shift,
+);
 
 ReconTicket sampleTicket(int number, {List<TicketOrder> orders = const []}) => ReconTicket(
   id: 't$number',
@@ -132,7 +138,11 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ReconciliationPage(repository: repository))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ReconciliationPage(repository: repository)),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -250,7 +260,10 @@ void main() {
     await tester.tap(find.text('Ca làm'));
     await tester.pumpAndSettle();
     expect(find.text('Lê Thị Lan'), findsWidgets);
-    expect(find.descendant(of: find.byKey(const Key('shift-state-s1')), matching: find.text('Chờ đối soát')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('shift-state-s1')), matching: find.text('Chờ đối soát')),
+      findsOneWidget,
+    );
     expect(find.text('1.463.000đ'), findsOneWidget);
   });
 

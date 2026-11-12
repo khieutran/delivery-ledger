@@ -8,13 +8,15 @@ import { ReconciliationsService } from './reconciliations.service';
 import { ShiftsAdminController } from './shifts-admin.controller';
 import { ShiftsController } from './shifts.controller';
 import { ShiftsService } from './shifts.service';
+import { WageRatesController } from './wage-rates.controller';
+import { WageRatesService } from './wage-rates.service';
 import { WagesService } from './wages.service';
 
 /** Công giao, bảng giá, ca làm, phiếu đối soát (specs/011). */
 @Module({
   imports: [AuthModule, CompletionsModule, RoutesModule, RunsModule],
-  controllers: [ShiftsController, ShiftsAdminController, ReconciliationsController],
-  providers: [WagesService, ShiftsService, ReconciliationsService],
+  controllers: [ShiftsController, ShiftsAdminController, ReconciliationsController, WageRatesController],
+  providers: [WagesService, ShiftsService, ReconciliationsService, WageRatesService],
   exports: [WagesService],
 })
 export class EarningsModule {}

@@ -88,12 +88,7 @@ class ReconciliationController extends ChangeNotifier {
 
   /// Tạo phiếu cho các đơn đang tick; xong thì tải lại danh sách (các đơn đó rời khỏi tab).
   Future<ReconTicket> create({required String id, required int receivedVnd, required String note}) async {
-    final ticket = await _repository.create(
-      id: id,
-      orderIds: selected.toList(),
-      receivedVnd: receivedVnd,
-      note: note,
-    );
+    final ticket = await _repository.create(id: id, orderIds: selected.toList(), receivedVnd: receivedVnd, note: note);
     selected.clear();
     await load();
     return ticket;

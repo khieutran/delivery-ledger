@@ -6,12 +6,21 @@ import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/admin_panel.dart';
 import '../../../../shared/widgets/men_lam.dart';
 import '../../data/settings_repository.dart';
+import '../../data/wage_rates_repository.dart';
+import '../widgets/bank_account_panel.dart';
+import '../widgets/wage_rates_panel.dart';
 
 /// Cài đặt công ty: tên, địa chỉ xuất phát của tuyến và ngưỡng cảnh báo sát giờ.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, required this.repository});
+  const SettingsPage({super.key, required this.repository, required this.wageRates, this.today});
 
   final SettingsRepository repository;
+
+  /// Bảng giá công giao (Phase 6 US5).
+  final WageRatesRepository wageRates;
+
+  /// Hôm nay; test truyền vào để cố định.
+  final DateTime? today;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -68,6 +77,26 @@ class _SettingsPageState extends State<SettingsPage> {
     _late.text = '${value.lateMinutes}';
   }
 
+  /// Lưu tài khoản nhận tiền cùng các giá trị công ty đang lưu (không lấy chữ đang gõ dở ở mục trên).
+  Future<void> _saveBank(({String bin, String account, String name}) bank) async {
+    final current = _current!;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final saved = await widget.repository.save(
+        name: current.name,
+        address: current.address,
+        nearMinutes: current.nearMinutes,
+        lateMinutes: current.lateMinutes,
+        bank: bank,
+      );
+      if (!mounted) return;
+      setState(() => _current = saved);
+      messenger.showSnackBar(const SnackBar(content: Text('Đã lưu tài khoản nhận tiền')));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(_messageOf(error))));
+    }
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -101,9 +130,25 @@ class _SettingsPageState extends State<SettingsPage> {
             alignment: Alignment.topLeft,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: DoubleRuleFrame(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
-                child: _body(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DoubleRuleFrame(padding: const EdgeInsets.fromLTRB(24, 20, 24, 22), child: _body()),
+                  if (_current != null) ...[
+                    const SizedBox(height: 20),
+                    DoubleRuleFrame(
+                      title: 'Tài khoản nhận tiền',
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
+                      child: BankAccountPanel(settings: _current!, onSave: _saveBank),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  DoubleRuleFrame(
+                    title: 'Bảng giá công giao',
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
+                    child: WageRatesPanel(repository: widget.wageRates, today: widget.today),
+                  ),
+                ],
               ),
             ),
           ),

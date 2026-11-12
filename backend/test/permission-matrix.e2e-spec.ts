@@ -358,6 +358,17 @@ const MATRIX: Case[] = [
     path: '/reconciliations/6c0ffee0-0000-4000-8000-000000000006',
     expected: { anonymous: 401, courier: 403, admin: 404 },
   },
+  {
+    method: 'GET',
+    path: '/wage-rates',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/wage-rates',
+    body: { firstOrderVnd: 120000, nextOrderVnd: 100000, freeMeters: 15000, perKmVnd: 5000, effectiveFrom: '2020-01-01' },
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
 ];
 
 describe('permission matrix', () => {

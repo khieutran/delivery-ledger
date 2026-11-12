@@ -96,8 +96,8 @@ Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc q
 
 Đã chốt: backend riêng trên VM, quy mô 1 quản lý và 1 nhân viên, dữ liệu giả, sản phẩm tự phát triển. Các câu dưới đây chốt ở phase tương ứng.
 
-4. Phase 6: bảng giá cụ thể của "giao" và "sắp xếp bài trí"; quy tắc đơn đầu trong ngày 120k còn áp dụng không.
+4. Phase 6 (đã chốt 2026-11-11): giữ quy tắc cũ, đơn đầu tuyến trong ngày 120.000đ, đơn sau 100.000đ, 15 km đầu miễn phí, quá thì 5.000đ/km; quản lý đổi được trong Cài đặt với ngày hiệu lực. Không tính tip.
 5. Phase 5: km tính từ đâu tới đâu (từ công ty, nhà nhân viên, hay điểm trước), theo GPS thực tế hay theo đường dự kiến, và nhân viên có được sửa không.
 6. Phase 7: doanh thu tính theo tổng đơn hay tiền thực thu; chi phí gồm những khoản nào; ai nhập chi phí mua hàng.
-7. Phase 6: tiền mặt nhân viên thu được nộp lại và đối soát thế nào.
+7. Phase 6 (đã chốt 2026-11-11): nhân viên chốt ca cuối ngày, app hiện tiền mặt đã nhận, tiền công, tiền phải nộp (tiền mặt − công); quản lý tick các đơn rồi tạo một phiếu đối soát.
 8. Phase 5: cảnh báo trễ bắt đầu trước giờ hẹn bao nhiêu phút.

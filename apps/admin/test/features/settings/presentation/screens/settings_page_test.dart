@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:so_giao_hang_admin/features/settings/data/settings_repository.dart';
+import 'package:so_giao_hang_admin/features/settings/data/wage_rates_repository.dart';
 import 'package:so_giao_hang_admin/features/settings/presentation/screens/settings_page.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -16,6 +17,7 @@ class FakeSettings implements SettingsRepository {
   Object? failure;
   Object? saveFailure;
   final saved = <({String name, String address, int nearMinutes, int lateMinutes})>[];
+  final savedBank = <({String bin, String account, String name})>[];
 
   @override
   Future<CompanySettings> get() async {
@@ -29,14 +31,22 @@ class FakeSettings implements SettingsRepository {
     required String address,
     required int nearMinutes,
     required int lateMinutes,
+    ({String bin, String account, String name})? bank,
   }) async {
     if (saveFailure != null) throw saveFailure!;
-    saved.add((name: name, address: address, nearMinutes: nearMinutes, lateMinutes: lateMinutes));
+    if (bank != null) {
+      savedBank.add(bank);
+    } else {
+      saved.add((name: name, address: address, nearMinutes: nearMinutes, lateMinutes: lateMinutes));
+    }
     value = CompanySettings(
       name: name,
       address: address,
       nearMinutes: nearMinutes,
       lateMinutes: lateMinutes,
+      bankBin: bank?.bin ?? '',
+      bankAccount: bank?.account ?? '',
+      bankAccountName: bank?.name ?? '',
       updatedAt: DateTime.utc(2026, 11, 9, 3),
       updatedBy: 'Quản Lý Mẫu',
     );
@@ -44,8 +54,57 @@ class FakeSettings implements SettingsRepository {
   }
 }
 
+/// Bảng giá giả: mức mặc định và một mức của quản lý từ ngày mai.
+class FakeWageRates implements WageRatesRepository {
+  final created = <({int firstOrderVnd, int nextOrderVnd, int freeMeters, int perKmVnd, DateTime effectiveFrom})>[];
+  static final _default = WageRateEntry(
+    id: 'r0',
+    firstOrderVnd: 120000,
+    nextOrderVnd: 100000,
+    freeMeters: 15000,
+    perKmVnd: 5000,
+    effectiveFrom: DateTime(2026, 1, 1),
+  );
+
+  @override
+  Future<WageRates> get() async => WageRates(
+    current: _default,
+    history: [
+      WageRateEntry(
+        id: 'r1',
+        firstOrderVnd: 120000,
+        nextOrderVnd: 110000,
+        freeMeters: 15000,
+        perKmVnd: 5000,
+        effectiveFrom: DateTime(2026, 11, 13),
+        createdBy: 'Quản Lý Mẫu',
+      ),
+      _default,
+    ],
+  );
+
+  @override
+  Future<WageRateEntry> create({
+    required int firstOrderVnd,
+    required int nextOrderVnd,
+    required int freeMeters,
+    required int perKmVnd,
+    required DateTime effectiveFrom,
+  }) async {
+    created.add((
+      firstOrderVnd: firstOrderVnd,
+      nextOrderVnd: nextOrderVnd,
+      freeMeters: freeMeters,
+      perKmVnd: perKmVnd,
+      effectiveFrom: effectiveFrom,
+    ));
+    return _default;
+  }
+}
+
 void main() {
   late FakeSettings settings;
+  late FakeWageRates rates;
 
   Future<void> show(WidgetTester tester, {Size size = const Size(1280, 900), double textScale = 1}) async {
     tester.view.physicalSize = size;
@@ -56,7 +115,9 @@ void main() {
         home: Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-            child: Scaffold(body: SettingsPage(repository: settings)),
+            child: Scaffold(
+              body: SettingsPage(repository: settings, wageRates: rates, today: DateTime(2026, 11, 12)),
+            ),
           ),
         ),
       ),
@@ -64,7 +125,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  setUp(() => settings = FakeSettings());
+  setUp(() {
+    settings = FakeSettings();
+    rates = FakeWageRates();
+  });
 
   testWidgets('hiện giá trị đang lưu và người sửa gần nhất', (tester) async {
     await show(tester);
@@ -128,5 +192,89 @@ void main() {
   testWidgets('màn hẹp và chữ 1,5 lần không tràn', (tester) async {
     await show(tester, size: const Size(390, 844), textScale: 1.5);
     expect(tester.takeException(), isNull);
+  });
+  group('tài khoản nhận tiền (Phase 6 US5)', () {
+    testWidgets('chọn ngân hàng, kiểm số tài khoản, tên in hoa không dấu, xem trước VietQR rồi lưu', (tester) async {
+      await show(tester);
+      expect(find.byKey(const Key('vietqr')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('settings-bank')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings-bank')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vietcombank').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('settings-bank-account')), '01234');
+      await tester.enterText(find.byKey(const Key('settings-bank-name')), 'công ty mẫu');
+      await tester.ensureVisible(find.byKey(const Key('settings-bank-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings-bank-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Số tài khoản gồm 6 tới 19 chữ số'), findsOneWidget);
+      expect(find.text('Viết in hoa không dấu, tối đa 50 ký tự'), findsOneWidget);
+      expect(settings.savedBank, isEmpty);
+
+      await tester.enterText(find.byKey(const Key('settings-bank-account')), '0123456789');
+      await tester.enterText(find.byKey(const Key('settings-bank-name')), 'cong ty mau');
+      await tester.pumpAndSettle();
+      // Gõ chữ thường cũng thành chữ in hoa.
+      expect(find.widgetWithText(TextFormField, 'CONG TY MAU'), findsOneWidget);
+      expect(find.byKey(const Key('vietqr')), findsOneWidget);
+      expect(find.text('10.000đ'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('settings-bank-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings-bank-save')));
+      await tester.pumpAndSettle();
+      expect(settings.savedBank.single, (bin: '970436', account: '0123456789', name: 'CONG TY MAU'));
+      expect(find.text('Đã lưu tài khoản nhận tiền'), findsOneWidget);
+    });
+  });
+
+  group('bảng giá công giao (Phase 6 US5)', () {
+    testWidgets('hiện mức đang áp dụng và lịch sử kèm người sửa', (tester) async {
+      await show(tester);
+      expect(
+        find.text('Đang áp dụng từ 01/01/2026: đơn đầu 120.000đ, đơn sau 100.000đ, miễn 15 km, 5.000đ/km'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Từ 13/11/2026 · đơn đầu 120.000đ, đơn sau 110.000đ'), findsOneWidget);
+      expect(find.textContaining('Quản Lý Mẫu'), findsWidgets);
+      expect(find.textContaining('Mặc định'), findsOneWidget);
+    });
+
+    testWidgets('thêm mức mới: điền sẵn mức hiện tại, mặc định áp dụng từ ngày mai, km có phần thập phân', (tester) async {
+      await show(tester);
+      expect(find.widgetWithText(TextFormField, '100.000'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('rate-next')), '110.000');
+      await tester.enterText(find.byKey(const Key('rate-free')), '12,5');
+      await tester.ensureVisible(find.byKey(const Key('rate-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate-save')));
+      await tester.pumpAndSettle();
+      final created = rates.created.single;
+      expect(created.nextOrderVnd, 110000);
+      expect(created.freeMeters, 12500);
+      expect(created.effectiveFrom, DateTime(2026, 11, 13));
+      expect(find.text('Đã lưu bảng giá, áp dụng từ 13/11/2026'), findsOneWidget);
+    });
+
+    testWidgets('chặn số sai và ngày trước hôm nay', (tester) async {
+      await show(tester);
+      await tester.enterText(find.byKey(const Key('rate-first')), '');
+      await tester.enterText(find.byKey(const Key('rate-free')), '12,55');
+      await tester.ensureVisible(find.byKey(const Key('rate-save')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nhập số tiền nguyên, không âm'), findsOneWidget);
+      expect(find.text('Số km, tối đa một chữ số thập phân'), findsOneWidget);
+      expect(rates.created, isEmpty);
+
+      await tester.ensureVisible(find.byKey(const Key('rate-day')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate-day')));
+      await tester.pumpAndSettle();
+      final picker = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+      expect(picker.firstDate, DateTime(2026, 11, 12));
+    });
   });
 }

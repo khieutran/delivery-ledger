@@ -70,7 +70,9 @@ class _CreateTicketDialogState extends State<CreateTicketDialog> {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AdminColors.muted))),
+          Expanded(
+            child: Text(label, style: const TextStyle(color: AdminColors.muted)),
+          ),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
@@ -113,7 +115,10 @@ class _CreateTicketDialogState extends State<CreateTicketDialog> {
                 key: const Key('recon-note'),
                 controller: _note,
                 maxLength: 200,
-                decoration: const InputDecoration(labelText: 'Ghi chú', helperText: 'Bắt buộc khi số thực nhận khác số phải nộp'),
+                decoration: const InputDecoration(
+                  labelText: 'Ghi chú',
+                  helperText: 'Bắt buộc khi số thực nhận khác số phải nộp',
+                ),
               ),
               if (_error != null)
                 Padding(

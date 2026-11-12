@@ -155,3 +155,14 @@ Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn 
 - Trang quản lý xem giờ xuất phát, giờ tới, km, ảnh tới nơi và vị trí chụp trong tuyến của từng nhân viên.
 - Điểm vị trí chi tiết giữ 30 ngày, ảnh giữ 12 tháng rồi tự xóa. Ảnh nằm trong Docker volume `uploads` (`UPLOAD_DIR`), không vào git.
 - Thử trên máy ảo: `scripts/emulator-route.sh 2000` giả lập đi 2 km. Chi tiết kiểm chứng ở `specs/008-delivery-run/verification.md`.
+
+## Hoàn thành đơn, ca làm và đối soát
+
+Sau **Tới nơi**, nhân viên chụp đủ ảnh báo cáo **Trước**, **Sau**, **Toàn cảnh** (3 tới 5 ảnh) rồi ghi thanh toán: tiền mặt (điền sẵn số còn phải thu = giá − cọc; lệch thì phải ghi lý do), chuyển khoản (app vẽ mã VietQR đúng số tiền, nội dung là mã đơn, chụp ảnh chuyển khoản) hoặc không thu thêm khi khách đã trả đủ. Không có tiền tip.
+
+- Công giao do máy chủ tính theo bảng giá có ngày hiệu lực (mặc định: đơn đầu tuyến trong ngày 120.000đ, đơn sau 100.000đ, 15 km đầu miễn phí, quá thì 5.000đ/km). Đơn đã hoàn thành giữ nguyên số tiền và mức giá đã áp dụng.
+- **Chốt ca** (tab Đang giao khi đã hết đơn, hoặc tab Khác > Ca làm): hiện tiền mặt đã nhận, tiền công, tiền phải nộp (âm thì ghi "Công ty trả bạn"). Còn đơn đang giao thì chưa chốt được.
+- Trang quản lý, mục **Đối soát**: lọc đơn hoàn thành chưa đối soát theo nhân viên và ngày, tick các đơn rồi tạo một phiếu (máy chủ cộng tổng; xác nhận đã đối chiếu chuyển khoản với sao kê; ghi chú khi tiền thực nhận lệch). Có danh sách phiếu và danh sách ca.
+- Mục **Cài đặt**: tài khoản nhận tiền (ngân hàng hỗ trợ VietQR, xem trước mã mẫu 10.000đ) và bảng giá công giao (mức hiện tại, lịch sử, thêm mức mới từ hôm nay trở đi).
+- Mất mạng vẫn hoàn thành đơn được: ảnh và thanh toán nằm trên máy, có mạng thì tự gửi, không trùng.
+- `make seed` cài sẵn tài khoản nhận tiền giả (Vietcombank 0123456789, CONG TY MAU) nếu chưa có. Chi tiết kiểm chứng ở `specs/011-order-completion/verification.md`.

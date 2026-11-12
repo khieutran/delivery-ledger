@@ -15,6 +15,7 @@ import '../features/profile/presentation/screens/profile_page.dart';
 import '../features/reconciliation/data/reconciliation_repository.dart';
 import '../features/reconciliation/presentation/screens/reconciliation_page.dart';
 import '../features/settings/data/settings_repository.dart';
+import '../features/settings/data/wage_rates_repository.dart';
 import '../features/settings/presentation/screens/settings_page.dart';
 import '../features/staff/data/staff_repository.dart';
 import '../features/staff/data/staff_route_repository.dart';
@@ -39,6 +40,7 @@ class _AdminAppState extends State<AdminApp> {
   late final _orders = OrdersRepository(api: widget.api, token: _token);
   late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _settings = SettingsRepository(api: widget.api, token: _token);
+  late final _wageRates = WageRatesRepository(api: widget.api, token: _token);
   late final _routes = StaffRouteRepository(api: widget.api, token: _token);
   late final _reconciliation = ReconciliationRepository(api: widget.api, token: _token);
   late final _ordersController = OrdersController(_orders);
@@ -121,7 +123,7 @@ class _AdminAppState extends State<AdminApp> {
         AdminSection(
           label: 'Cài đặt',
           icon: Icons.settings_outlined,
-          builder: (_) => SettingsPage(repository: _settings),
+          builder: (_) => SettingsPage(repository: _settings, wageRates: _wageRates),
         ),
       ],
     );
