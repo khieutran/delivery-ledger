@@ -225,7 +225,8 @@ describe('reconciliation tickets (Phase 6 US4)', () => {
     expect(open.status).toBe(200);
     expect(open.body.items.map((item: { id: string }) => item.id).sort()).toEqual([ids[1], ids[2]].sort());
     expect(open.body.items.find((item: { id: string }) => item.id === ids[1])).toMatchObject({
-      completion: { method: 'TRANSFER', cashVnd: 0, transferVnd: 1000000 },
+      // Trang quản lý đọc mục này như bản hoàn thành: phải có giờ hoàn thành (lỗi danh sách đơn không tải được).
+      completion: { completedAt: expect.any(String), method: 'TRANSFER', cashVnd: 0, transferVnd: 1000000, note: '' },
       wageVnd: 117000,
       shiftId,
       reconciliationNumber: null,

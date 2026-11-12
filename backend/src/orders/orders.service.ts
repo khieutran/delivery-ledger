@@ -133,7 +133,13 @@ export class OrdersService {
         ...toOrderSummary(order),
         ...tracking(order, lateMinutes, now),
         completion: order.completion
-          ? { method: order.completion.method, cashVnd: order.completion.cashVnd, transferVnd: order.completion.transferVnd }
+          ? {
+              completedAt: order.completion.completedAt.toISOString(),
+              method: order.completion.method,
+              cashVnd: order.completion.cashVnd,
+              transferVnd: order.completion.transferVnd,
+              note: order.completion.note,
+            }
           : null,
         wageVnd: order.wage?.totalVnd ?? null,
         shiftId: order.wage?.shiftId ?? null,
