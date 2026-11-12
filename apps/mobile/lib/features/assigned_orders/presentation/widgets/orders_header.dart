@@ -14,7 +14,7 @@ class HeaderStat {
   final bool alert;
 }
 
-/// Tên app, ngày hôm nay và ba số của tab đang chọn.
+/// Tên app, ngày của tab đang chọn (Đang giao: hôm nay; Chờ liên hệ: ngày mai) và ba số của tab đó.
 class OrdersHeader extends StatelessWidget {
   const OrdersHeader({super.key, required this.date, required this.stats});
 

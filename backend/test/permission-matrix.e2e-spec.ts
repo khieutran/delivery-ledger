@@ -287,6 +287,88 @@ const MATRIX: Case[] = [
     path: '/routes?courierId=:id&day=2026-11-21',
     expected: { anonymous: 401, courier: 403, admin: 200 },
   },
+  // Phase 6 (specs/011).
+  {
+    method: 'GET',
+    path: '/me/payment-account',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/orders/:order/photos',
+    body: {
+      id: '6c0ffee0-0000-4000-8000-000000000001',
+      kind: 'BEFORE',
+      data: Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0, 0xff, 0xd9]).toString('base64'),
+      takenAt: '2026-11-20T02:00:00.000Z',
+    },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/orders/:order/complete',
+    body: { id: '6c0ffee0-0000-4000-8000-000000000002', completedAt: '2026-11-20T02:00:00.000Z', photoIds: [], method: 'NONE' },
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/completion-photos/6c0ffee0-0000-4000-8000-000000000003',
+    expected: { anonymous: 401, courier: 404, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/me/shift',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/me/shifts',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/shifts',
+    body: { id: '6c0ffee0-0000-4000-8000-000000000004' },
+    expected: { anonymous: 401, courier: 409, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/shifts',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/reconciliations/preview',
+    body: { orderIds: [':order'] },
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
+  {
+    method: 'POST',
+    path: '/reconciliations',
+    body: { id: '6c0ffee0-0000-4000-8000-000000000005', orderIds: [':order'], receivedVnd: 0, transfersChecked: true },
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
+  {
+    method: 'GET',
+    path: '/reconciliations',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'GET',
+    path: '/reconciliations/6c0ffee0-0000-4000-8000-000000000006',
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/wage-rates',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/wage-rates',
+    body: { firstOrderVnd: 120000, nextOrderVnd: 100000, freeMeters: 15000, perKmVnd: 5000, effectiveFrom: '2020-01-01' },
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
 ];
 
 describe('permission matrix', () => {

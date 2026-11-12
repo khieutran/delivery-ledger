@@ -11,6 +11,7 @@ import '../../data/run.dart';
 import '../../data/run_queue.dart';
 import '../../data/run_repository.dart';
 import '../../data/track_meter.dart';
+import '../../data/local_completions.dart';
 
 enum StartOutcome { started, busy }
 
@@ -58,20 +59,25 @@ class RunController extends ChangeNotifier {
   /// Lượt máy đang biết của một đơn (đang chạy, đã tới hoặc đã hủy chưa đồng bộ xong).
   LocalRun? localRun(String orderId) => _active?.orderId == orderId ? _active : _finished[orderId];
 
-  /// Trạng thái đơn sau khi tính cả thao tác trên máy chưa gửi lên.
+  /// Bản hoàn thành đơn chờ gửi (Phase 6); null khi chưa nối (test cũ, trang chưa có).
+  LocalCompletions? completions;
+
+  /// Trạng thái đơn sau khi tính cả thao tác trên máy chưa gửi lên (chạy đơn, rồi hoàn thành đơn).
   String statusOf(String orderId, String serverStatus) {
     final run = localRun(orderId);
-    if (run == null) return serverStatus;
-    return switch (run.state) {
-      LocalRunState.running => 'ON_THE_WAY',
-      LocalRunState.arrived => 'ARRIVED',
-      LocalRunState.cancelled => serverStatus == 'ON_THE_WAY' ? 'CONTACTED' : serverStatus,
-    };
+    final afterRun = run == null
+        ? serverStatus
+        : switch (run.state) {
+            LocalRunState.running => 'ON_THE_WAY',
+            LocalRunState.arrived => serverStatus == 'COMPLETED' ? 'COMPLETED' : 'ARRIVED',
+            LocalRunState.cancelled => serverStatus == 'ON_THE_WAY' ? 'CONTACTED' : serverStatus,
+          };
+    return completions?.statusOf(orderId, afterRun) ?? afterRun;
   }
 
   bool isUnsynced(String orderId) {
     final run = localRun(orderId);
-    return run != null && queue.hasPending(run.runId);
+    return (run != null && queue.hasPending(run.runId)) || (completions?.isUnsynced(orderId) ?? false);
   }
 
   Future<StartOutcome> start(CourierOrder order) async {

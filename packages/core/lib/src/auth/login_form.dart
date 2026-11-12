@@ -8,9 +8,12 @@ import 'session_controller.dart';
 const sessionExpiredNotice = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
 
 class LoginForm extends StatefulWidget {
-  const LoginForm({super.key, required this.controller, this.notice});
+  const LoginForm({super.key, required this.controller, this.notice, this.onBusyChanged});
 
   final SessionController controller;
+
+  /// Báo đang gửi đăng nhập (true) và khi lỗi (false), để màn mở đầu đóng form và hiện vòng tải.
+  final ValueChanged<bool>? onBusyChanged;
 
   /// Lời giải thích hiện trên form, ví dụ phiên đã hết hạn.
   final String? notice;
@@ -43,6 +46,10 @@ class _LoginFormState extends State<LoginForm> {
       _submitting = true;
       _error = null;
     });
+    if (widget.onBusyChanged != null) {
+      FocusScope.of(context).unfocus();
+      widget.onBusyChanged!(true);
+    }
 
     String? error;
     try {
@@ -55,10 +62,12 @@ class _LoginFormState extends State<LoginForm> {
     }
 
     if (!mounted) return;
+    if (error != null) _password.clear();
     setState(() {
       _submitting = false;
       _error = error;
     });
+    if (error != null) widget.onBusyChanged?.call(false);
   }
 
   @override

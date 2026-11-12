@@ -1,5 +1,6 @@
 import { asObject, invalidInput } from '../../common/input';
 import type { CompanySettings } from '../../generated/prisma/client';
+import { bankName } from '../banks';
 
 export const NEAR_MIN = 15;
 export const NEAR_MAX = 240;
@@ -12,6 +13,30 @@ export interface SettingsInput {
   nearMinutes: number;
   /** Không gửi thì giữ giá trị cũ (app quản lý bản cũ chưa có ô này). */
   lateMinutes?: number;
+  /** Tài khoản nhận chuyển khoản; không gửi thì giữ, gửi ba chuỗi rỗng để xóa (specs/011). */
+  bankBin?: string;
+  bankAccount?: string;
+  bankAccountName?: string;
+}
+
+const ACCOUNT = /^\d{6,19}$/;
+const ACCOUNT_NAME = /^[A-Z0-9 .,&-]{1,50}$/;
+
+/** Ba trường tài khoản đi cùng nhau: cả ba rỗng (chưa cài) hoặc cả ba hợp lệ. */
+function parseBank(input: Record<string, unknown>) {
+  const { bankBin, bankAccount, bankAccountName } = input;
+  if (bankBin === undefined && bankAccount === undefined && bankAccountName === undefined) return {};
+  if (typeof bankBin !== 'string' || typeof bankAccount !== 'string' || typeof bankAccountName !== 'string') {
+    throw invalidInput('Nhập đủ ngân hàng, số tài khoản và tên chủ tài khoản');
+  }
+  const bin = bankBin.trim();
+  const account = bankAccount.trim();
+  const name = bankAccountName.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (!bin && !account && !name) return { bankBin: '', bankAccount: '', bankAccountName: '' };
+  if (!bankName(bin)) throw invalidInput('Ngân hàng không có trong danh sách hỗ trợ VietQR');
+  if (!ACCOUNT.test(account)) throw invalidInput('Số tài khoản gồm 6 tới 19 chữ số');
+  if (!ACCOUNT_NAME.test(name)) throw invalidInput('Tên chủ tài khoản viết không dấu, tối đa 50 ký tự');
+  return { bankBin: bin, bankAccount: account, bankAccountName: name };
 }
 
 export function parseSettingsInput(body: unknown): SettingsInput {
@@ -28,7 +53,7 @@ export function parseSettingsInput(body: unknown): SettingsInput {
   if (late !== undefined && (typeof late !== 'number' || !Number.isInteger(late) || late < LATE_MIN || late > LATE_MAX)) {
     throw invalidInput(`Cảnh báo trễ từ ${LATE_MIN} tới ${LATE_MAX} phút trước giờ hẹn`);
   }
-  return { name, address, nearMinutes: near, ...(late === undefined ? {} : { lateMinutes: late }) };
+  return { name, address, nearMinutes: near, ...(late === undefined ? {} : { lateMinutes: late }), ...parseBank(input) };
 }
 
 export function toSettingsResponse(settings: CompanySettings & { updatedBy: { id: string; fullName: string } | null }) {
@@ -37,7 +62,22 @@ export function toSettingsResponse(settings: CompanySettings & { updatedBy: { id
     address: settings.address,
     nearMinutes: settings.nearMinutes,
     lateMinutes: settings.lateMinutes,
+    bankBin: settings.bankBin,
+    bankAccount: settings.bankAccount,
+    bankAccountName: settings.bankAccountName,
     updatedAt: settings.updatedAt.toISOString(),
     updatedBy: settings.updatedBy ? { id: settings.updatedBy.id, fullName: settings.updatedBy.fullName } : null,
+  };
+}
+
+/** Tài khoản nhận tiền cho app nhân viên vẽ VietQR; null khi chưa cài. */
+export function toPaymentAccount(settings: Pick<CompanySettings, 'bankBin' | 'bankAccount' | 'bankAccountName'>) {
+  const name = bankName(settings.bankBin);
+  if (!name || !settings.bankAccount) return null;
+  return {
+    bankBin: settings.bankBin,
+    bankName: name,
+    bankAccount: settings.bankAccount,
+    bankAccountName: settings.bankAccountName,
   };
 }

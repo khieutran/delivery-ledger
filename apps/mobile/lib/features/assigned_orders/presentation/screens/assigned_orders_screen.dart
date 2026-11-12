@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../completion/presentation/screens/report_photos_screen.dart';
+import '../../../completion/presentation/controllers/completion_controller.dart';
 import '../../../../shared/widgets/state_view.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
@@ -9,6 +11,7 @@ import '../controllers/auto_refresh.dart';
 import '../controllers/minute_ticker.dart';
 import '../controllers/run_controller.dart';
 import '../widgets/route_maps.dart';
+import '../widgets/appear_once.dart';
 import '../widgets/assigned_order_card.dart';
 import '../widgets/order_actions.dart';
 import '../widgets/orders_header.dart';
@@ -16,6 +19,7 @@ import '../widgets/upcoming_routes.dart';
 import 'assigned_order_detail_screen.dart';
 import 'route_view.dart';
 import 'today_view.dart';
+import '../../data/order_status.dart';
 
 /// Hai tab: Đang giao (tuyến hôm nay, mở mặc định) và Chờ liên hệ (đơn còn phải gọi khách).
 enum _Tab { delivery, pending }
@@ -29,6 +33,8 @@ class AssignedOrdersScreen extends StatefulWidget {
     this.initialDate,
     this.launch,
     this.runs,
+    this.completion,
+    this.onOpenShift,
   });
 
   final AssignedOrdersController controller;
@@ -42,6 +48,12 @@ class AssignedOrdersScreen extends StatefulWidget {
   /// Chạy đơn (Phase 5); null thì thẻ giao không có nút chính.
   final RunController? runs;
 
+  /// Hoàn thành đơn (Phase 6); null thì thẻ đã tới không có nút Ảnh báo cáo.
+  final CompletionController? completion;
+
+  /// Mở Ca làm (Phase 6).
+  final VoidCallback? onOpenShift;
+
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
 }
@@ -50,7 +62,33 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
   _Tab _tab = _Tab.delivery;
   late final MinuteTicker _ticker = MinuteTicker(onTick: () => _state.tick(), now: () => _state.now);
   bool _dragging = false;
-  late final AutoRefresh _auto = AutoRefresh(load: _load, busy: () => _dragging);
+
+  /// Đang vuốt danh sách: hoãn tự tải lại tới khi dừng (specs/010 R4).
+  bool _scrolling = false;
+  late final AutoRefresh _auto = AutoRefresh(load: _load, busy: () => _dragging || _scrolling);
+
+  /// Mã đơn chờ đã hiện; đợt đơn mới gần nhất xuất hiện bằng hiệu ứng (specs/010 R4).
+  Set<String>? _seenPending;
+  Set<String> _arrivedPending = const {};
+
+  void _trackPending(List<CourierOrder> shown) {
+    final seen = _seenPending;
+    if (seen == null) {
+      if (shown.isNotEmpty) _seenPending = {for (final order in shown) order.id};
+      return;
+    }
+    final fresh = {for (final order in shown) if (!seen.contains(order.id)) order.id};
+    if (fresh.isEmpty) return;
+    seen.addAll(fresh);
+    _arrivedPending = fresh;
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is ScrollStartNotification) _scrolling = true;
+    if (notification is ScrollEndNotification) _scrolling = false;
+    return false;
+  }
 
   /// Tải lại; true khi tới được máy chủ.
   Future<bool> _load() async {
@@ -80,7 +118,10 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     _state.addListener(_changed);
     _ticker.start();
     _auto.start();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
+    // Vừa tải sẵn lúc đăng nhập (specs/010 R1) thì không tải lại lần nữa.
+    if (widget.initialDate != null || !_state.isFresh(const Duration(seconds: 30))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _state.refresh(date: widget.initialDate));
+    }
   }
 
   /// Ngày khác hôm nay (từ thông báo đơn mới) thì vào Chờ liên hệ; còn lại vào Đang giao.
@@ -137,7 +178,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
           builder: (context, _) {
             final open = [
               for (final stop in _state.today().stops)
-                if ((widget.runs?.statusOf(stop.id, stop.status) ?? stop.status) != 'ARRIVED') stop.id,
+                if (!isArrivedOrDone(widget.runs?.statusOf(stop.id, stop.status) ?? stop.status)) stop.id,
             ];
             final index = open.indexOf(order.id);
             return AssignedOrderDetailScreen(
@@ -150,12 +191,23 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
               onMoveDown: fromPlan
                   ? onMoveDown
                   : (index >= 0 && index < open.length - 1 ? () => _state.moveToday(order.id, 1) : null),
+              onComplete: widget.completion == null ? null : () => _complete(order),
             );
           },
         ),
       ),
     );
     if (mounted) _state.refresh();
+  }
+
+  /// Ảnh báo cáo rồi Thanh toán cho đơn đã tới (Phase 6).
+  Future<void> _complete(CourierOrder order) async {
+    final completion = widget.completion;
+    if (completion == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => ReportPhotosScreen(controller: completion, order: order)),
+    );
   }
 
   /// Màn Xem tuyến của một ngày tới: sắp xếp, xem cảnh báo, chốt tuyến.
@@ -275,7 +327,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            OrdersHeader(date: _state.todayDay, stats: _stats()),
+            OrdersHeader(date: _tab == _Tab.pending ? _state.contactDay : _state.todayDay, stats: _stats()),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 4, 4),
               child: Row(
@@ -310,6 +362,9 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                         onCall: _call,
                         onShowPending: () => setState(() => _tab = _Tab.pending),
                         onDragging: (value) => _dragging = value,
+                        onScrolling: (value) => _scrolling = value,
+                        onComplete: widget.completion == null ? null : _complete,
+                        onOpenShift: widget.onOpenShift,
                       ),
                     ),
             ),
@@ -325,46 +380,59 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
     if (_state.error != null && _state.orders.isEmpty) {
       return StateView.error(message: 'Không tải được đơn. Kiểm tra kết nối rồi thử lại.', onRetry: _state.refresh);
     }
+    _trackPending(shown);
+    final upcoming = UpcomingRoutes(
+      today: _state.todayDay,
+      days: _state.upcoming(),
+      onOpen: _openRoute,
+      onConfirm: _state.confirmDay,
+      tomorrowPending: _state.tomorrowPending(),
+    );
     return RefreshIndicator(
       onRefresh: _pull,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        children: [
-          UpcomingRoutes(
-            today: _state.todayDay,
-            days: _state.upcoming(),
-            onOpen: _openRoute,
-            onConfirm: _state.confirmDay,
-          ),
-          if (shown.isEmpty)
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * .4,
-              child: StateView.empty(
-                icon: Icons.task_alt,
-                title: 'Không còn đơn chờ liên hệ',
-                message: 'Đơn mới được chia sẽ hiện ở đây.',
-                actionLabel: 'Thử lại',
-                onAction: _state.refresh,
-              ),
-            ),
-          for (final order in shown)
-            Padding(
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        // Dựng dần: chỉ thẻ sắp lên màn hình mới được dựng (specs/010 R4).
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          itemCount: 1 + (shown.isEmpty ? 1 : shown.length),
+          itemBuilder: (context, index) {
+            if (index == 0) return upcoming;
+            if (shown.isEmpty) {
+              return SizedBox(
+                height: MediaQuery.sizeOf(context).height * .4,
+                child: StateView.empty(
+                  icon: Icons.task_alt,
+                  title: 'Không còn đơn chờ liên hệ',
+                  message: 'Đơn mới được chia sẽ hiện ở đây.',
+                  actionLabel: 'Thử lại',
+                  onAction: _state.refresh,
+                ),
+              );
+            }
+            final order = shown[index - 1];
+            return Padding(
+              key: ValueKey(order.id),
               padding: const EdgeInsets.only(bottom: 12),
-              child: AssignedOrderCard(
-                order: order,
-                pending: _state.queue?.hasPending(order.id) ?? false,
-                pendingContacts: _state.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
-                showDate: true,
-                onTap: () => _open(order),
-                onCall: () => _call(order),
-                onDirections: () => _directions(order),
-                leg: _PendingOrigin(label: _state.originFor(order).label),
-                onReject: () => _reject(order),
-                onAgree: () => _agree(order),
+              child: AppearOnce(
+                animate: _arrivedPending.contains(order.id),
+                child: AssignedOrderCard(
+                  order: order,
+                  pending: _state.queue?.hasPending(order.id) ?? false,
+                  pendingContacts: _state.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [],
+                  showDate: true,
+                  onTap: () => _open(order),
+                  onCall: () => _call(order),
+                  onDirections: () => _directions(order),
+                  leg: _PendingOrigin(label: _state.originFor(order).label),
+                  onReject: () => _reject(order),
+                  onAgree: () => _agree(order),
+                ),
               ),
-            ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }

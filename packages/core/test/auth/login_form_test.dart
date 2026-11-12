@@ -23,8 +23,14 @@ class FakeApi implements ApiClient {
   }
 }
 
-Widget host(SessionController controller) {
-  return MaterialApp(home: Scaffold(body: SingleChildScrollView(child: LoginForm(controller: controller))));
+Widget host(SessionController controller, {ValueChanged<bool>? onBusyChanged}) {
+  return MaterialApp(
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: LoginForm(controller: controller, onBusyChanged: onBusyChanged),
+      ),
+    ),
+  );
 }
 
 void main() {
@@ -120,5 +126,56 @@ void main() {
       ),
     );
     expect(find.text('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'), findsOneWidget);
+  });
+
+  group('báo đang bận cho màn mở đầu (specs/010 R2)', () {
+    testWidgets('báo bận trước khi gửi đăng nhập', (tester) async {
+      final events = <String>[];
+      api.handler = () async {
+        events.add('gửi');
+        return {
+          'token': 't',
+          'user': {
+            'id': 'u1',
+            'fullName': 'A',
+            'phone': '0900000002',
+            'role': 'COURIER',
+            'isActive': true,
+            'mustChangePassword': false,
+          },
+        };
+      };
+      await tester.pumpWidget(host(controller, onBusyChanged: (busy) => events.add('bận $busy')));
+      await fillAndSubmit(tester);
+      expect(events, ['bận true', 'gửi']);
+    });
+
+    for (final (name, error, message) in [
+      (
+        'sai mật khẩu',
+        const ApiException('INVALID_CREDENTIALS', 'Sai thông tin đăng nhập', 401),
+        'Sai thông tin đăng nhập',
+      ),
+      ('mất mạng', const ConnectionException(), 'Không kết nối được máy chủ, vui lòng thử lại'),
+    ]) {
+      testWidgets('$name: hết bận, xóa mật khẩu, giữ số điện thoại, báo lỗi như cũ', (tester) async {
+        final events = <bool>[];
+        api.handler = () async => throw error;
+        await tester.pumpWidget(host(controller, onBusyChanged: events.add));
+        await fillAndSubmit(tester);
+        expect(events, [true, false]);
+        expect(tester.widget<TextField>(find.byKey(const Key('login-password'))).controller!.text, isEmpty);
+        expect(tester.widget<TextField>(find.byKey(const Key('login-phone'))).controller!.text, '0900000002');
+        expect(find.text(message), findsOneWidget);
+      });
+    }
+
+    testWidgets('ô trống thì không báo bận', (tester) async {
+      final events = <bool>[];
+      await tester.pumpWidget(host(controller, onBusyChanged: events.add));
+      await tester.tap(find.text('Đăng nhập'));
+      await tester.pump();
+      expect(events, isEmpty);
+    });
   });
 }

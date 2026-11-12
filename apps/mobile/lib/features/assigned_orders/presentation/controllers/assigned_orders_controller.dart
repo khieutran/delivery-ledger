@@ -7,6 +7,7 @@ import '../../data/late_level.dart';
 import '../../data/late_reminders.dart';
 import '../../data/route_origins.dart';
 import '../../data/route_repository.dart';
+import '../../data/order_status.dart';
 
 /// Đơn của tab Đang giao: tuyến hôm nay và đơn đang chạy quá hạn từ hôm trước.
 class TodayList {
@@ -57,9 +58,28 @@ class AssignedOrdersController extends ChangeNotifier {
   List<CourierOrder> orders = [];
   DateTime? fetchedAt;
   bool isCached = false;
+
+  /// Lúc tải gần nhất tới được máy chủ (theo đồng hồ của controller).
+  DateTime? _freshAt;
+
+  /// Vừa tải được từ máy chủ trong khoảng [within]: màn mở ngay sau khi tải sẵn lúc đăng nhập không tải lại.
+  bool isFresh(Duration within) {
+    final at = _freshAt;
+    return at != null && !isCached && error == null && _now().difference(at) < within;
+  }
+
   bool loading = false;
   Object? error;
   List<String> rejectedOrders = [];
+
+  /// Bản hoàn thành bị máy chủ từ chối (đơn bị lấy lại hoặc hủy): báo như kết quả liên hệ bị bỏ (Phase 6).
+  void markRejected(List<String> orderIds) {
+    final codes = [
+      for (final id in orderIds) orders.where((order) => order.id == id).firstOrNull?.code ?? id,
+    ];
+    rejectedOrders = {...rejectedOrders, ...codes}.toList();
+    notifyListeners();
+  }
   DateTime? _lastDate;
 
   /// Tuyến đã tải theo ngày (`yyyy-mm-dd`), để biết đơn cuối khi chỉ đường cho thẻ chờ.
@@ -99,6 +119,12 @@ class AssignedOrdersController extends ChangeNotifier {
     return DateTime(vn.year, vn.month, vn.day);
   }
 
+  /// Ngày tab Chờ liên hệ lo: ngày mai, ngày gọi khách và chốt tuyến.
+  DateTime get contactDay {
+    final today = todayDay;
+    return DateTime(today.year, today.month, today.day + 1);
+  }
+
   String _status(CourierOrder order) => statusOf?.call(order.id, order.status) ?? order.status;
 
   /// Thứ tự vừa đổi trên máy theo ngày, dùng tới khi tải lại được tuyến (đã áp thứ tự chờ gửi).
@@ -113,9 +139,9 @@ class AssignedOrdersController extends ChangeNotifier {
       stops = [...stops]..sort((a, b) => (rank[a.id] ?? 1 << 20).compareTo(rank[b.id] ?? 1 << 20));
     }
     DateTime? arrivedAt(CourierOrder order) => arrivedAtOf?.call(order.id) ?? order.run?.arrivedAt;
-    final done = stops.where((order) => _status(order) == 'ARRIVED').toList()
+    final done = stops.where((order) => isArrivedOrDone(_status(order))).toList()
       ..sort((a, b) => (arrivedAt(a) ?? DateTime(0)).compareTo(arrivedAt(b) ?? DateTime(0)));
-    final open = stops.where((order) => _status(order) != 'ARRIVED');
+    final open = stops.where((order) => !isArrivedOrDone(_status(order)));
     final carry = _carryOver.where((order) => _status(order) == 'ON_THE_WAY').toList();
     return TodayList([...done, ...open], carry);
   }
@@ -127,7 +153,7 @@ class AssignedOrdersController extends ChangeNotifier {
     final key = _dayKey(day);
     final done = [
       for (final stop in today().stops)
-        if (_status(stop) == 'ARRIVED') stop.id,
+        if (isArrivedOrDone(_status(stop))) stop.id,
     ];
     final wanted = [...done, ...openIds.where((id) => !done.contains(id))];
     _localOrder[key] = wanted;
@@ -147,7 +173,7 @@ class AssignedOrdersController extends ChangeNotifier {
   Future<void> moveToday(String id, int delta) {
     final open = [
       for (final stop in today().stops)
-        if (_status(stop) != 'ARRIVED') stop.id,
+        if (!isArrivedOrDone(_status(stop))) stop.id,
     ];
     final from = open.indexOf(id);
     final to = from + delta;
@@ -164,7 +190,8 @@ class AssignedOrdersController extends ChangeNotifier {
 
   DeliveryCounts deliveryCounts() {
     final stops = today().stops;
-    final done = stops.where((order) => _status(order) == 'ARRIVED').length;
+    // Đã giao = Hoàn thành (Phase 6); đơn Đã tới còn ảnh và thu tiền nên vẫn tính Chờ giao.
+    final done = stops.where((order) => _status(order) == 'COMPLETED').length;
     final late = stops.where((order) => lateOf(order).kind == LateKind.late).length;
     return (waiting: stops.length - done, done: done, late: late);
   }
@@ -215,14 +242,22 @@ class AssignedOrdersController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Số trên đầu tab Chờ liên hệ. Đã liên hệ chỉ tính đơn từ ngày mai; đơn hôm nay thuộc tab Đang giao.
   ContactCounts contactCounts() {
     final waiting = pendingOrders();
+    final today = todayDay;
     return (
       waiting: waiting.length,
-      contacted: orders.length - waiting.length,
+      contacted: orders
+          .where((order) => order.ceremonyDate.isAfter(today) && contactStatusOf(order) == 'CONTACTED')
+          .length,
       notReached: waiting.where((order) => order.failedContactCount > 0).length,
     );
   }
+
+  /// Số đơn ngày mai còn chờ gọi khách.
+  int tomorrowPending() =>
+      pendingOrders().where((order) => _dayKey(order.ceremonyDate) == _dayKey(contactDay)).length;
 
   /// Tải riêng đơn của lượt đang chạy nếu không có trong danh sách (đơn của ngày đã qua).
   Future<void> _loadCarryOver() async {
@@ -328,6 +363,7 @@ class AssignedOrdersController extends ChangeNotifier {
     orders = [];
     fetchedAt = null;
     isCached = false;
+    _freshAt = null;
     error = null;
     rejectedOrders = [];
     _lastDate = null;
@@ -363,8 +399,10 @@ class AssignedOrdersController extends ChangeNotifier {
       await _loadRoutes();
       await _loadCarryOver();
       await syncReminders();
+      _freshAt = isCached ? null : _now();
     } catch (exception) {
       error = exception;
+      _freshAt = null;
     } finally {
       loading = false;
       notifyListeners();

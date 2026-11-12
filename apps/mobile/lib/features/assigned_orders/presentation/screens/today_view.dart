@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -9,9 +10,12 @@ import '../controllers/assigned_orders_controller.dart';
 import '../controllers/run_controller.dart';
 import '../../data/late_level.dart';
 import '../widgets/delivery_card.dart';
+import '../widgets/appear_once.dart';
 import '../widgets/flashing_card.dart';
+import '../widgets/lifted_card.dart';
 import '../widgets/route_maps.dart';
 import '../widgets/run_actions.dart';
+import '../../data/order_status.dart';
 
 /// Tab Đang giao: tuyến hôm nay, thẻ ba tầng, Xuất phát và Tới nơi ngay trên thẻ.
 class TodayView extends StatefulWidget {
@@ -24,6 +28,9 @@ class TodayView extends StatefulWidget {
     this.runs,
     this.launch,
     this.onDragging,
+    this.onScrolling,
+    this.onComplete,
+    this.onOpenShift,
   });
 
   final AssignedOrdersController controller;
@@ -42,12 +49,46 @@ class TodayView extends StatefulWidget {
   /// Báo đang kéo thẻ (true) hay đã thả (false), để màn chính hoãn tự tải lại.
   final ValueChanged<bool>? onDragging;
 
+  /// Báo đang vuốt danh sách (true) hay đã dừng (false), để màn chính hoãn tự tải lại (specs/010 R4).
+  final ValueChanged<bool>? onScrolling;
+
+  /// Mở Ảnh báo cáo, Thanh toán cho đơn đã tới (Phase 6); null thì thẻ đã tới không có nút chính.
+  final void Function(CourierOrder order)? onComplete;
+
+  /// Mở Ca làm; nút Chốt ca thay chỗ Cả tuyến khi mọi đơn hôm nay đã hoàn thành (Phase 6).
+  final VoidCallback? onOpenShift;
+
   @override
   State<TodayView> createState() => _TodayViewState();
 }
 
 class _TodayViewState extends State<TodayView> {
   AssignedOrdersController get _orders => widget.controller;
+
+  /// Mã đơn đã hiện từ trước; đơn có mã mới (sau lần tải đầu) xuất hiện bằng hiệu ứng (specs/010 R4).
+  Set<String>? _seen;
+
+  /// Đợt đơn mới gần nhất; giữ tới đợt sau để dựng lại không làm mất hiệu ứng đang chạy.
+  Set<String> _arrived = const {};
+
+  void _track(List<CourierOrder> items) {
+    final seen = _seen;
+    if (seen == null) {
+      _seen = {for (final order in items) order.id};
+      return;
+    }
+    final fresh = {for (final order in items) if (!seen.contains(order.id)) order.id};
+    if (fresh.isEmpty) return;
+    seen.addAll(fresh);
+    _arrived = fresh;
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification is ScrollStartNotification) widget.onScrolling?.call(true);
+    if (notification is ScrollEndNotification) widget.onScrolling?.call(false);
+    return false;
+  }
 
   String _statusOf(CourierOrder order) => widget.runs?.statusOf(order.id, order.status) ?? order.status;
 
@@ -77,7 +118,7 @@ class _TodayViewState extends State<TodayView> {
     companyAddress: _orders.routeOn(_orders.todayDay)?.companyAddress ?? '',
     stops: [
       for (final stop in _orders.today().stops)
-        if (_statusOf(stop) != 'ARRIVED') _address(stop),
+        if (!isArrivedOrDone(_statusOf(stop))) _address(stop),
     ],
     launch: widget.launch,
   );
@@ -86,10 +127,14 @@ class _TodayViewState extends State<TodayView> {
   Widget build(BuildContext context) {
     final runs = widget.runs;
     return ListenableBuilder(
-      listenable: Listenable.merge([_orders, ?runs]),
+      listenable: Listenable.merge([_orders, ?runs, if (runs?.completions case final Listenable completions) completions]),
       builder: (context, _) {
         final today = _orders.today();
         final day = _orders.todayDay;
+        final allDone =
+            today.stops.isNotEmpty &&
+            today.carryOver.isEmpty &&
+            today.stops.every((stop) => _statusOf(stop) == 'COMPLETED');
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(2, 8, 0, 8),
           child: Row(
@@ -101,13 +146,22 @@ class _TodayViewState extends State<TodayView> {
                 ),
               ),
               const SizedBox(width: 8),
-              OutlinedButton.icon(
-                key: const Key('whole-route'),
-                onPressed: today.stops.isEmpty ? null : _wholeRoute,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
-                icon: const Icon(Icons.map_outlined, size: 20),
-                label: const Text('Cả tuyến'),
-              ),
+              if (widget.onOpenShift != null && allDone)
+                FilledButton.icon(
+                  key: const Key('shift-open'),
+                  onPressed: widget.onOpenShift,
+                  style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
+                  icon: const Icon(Icons.point_of_sale, size: 20),
+                  label: const Text('Chốt ca'),
+                )
+              else
+                OutlinedButton.icon(
+                  key: const Key('whole-route'),
+                  onPressed: today.stops.isEmpty ? null : _wholeRoute,
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
+                  icon: const Icon(Icons.map_outlined, size: 20),
+                  label: const Text('Cả tuyến'),
+                ),
             ],
           ),
         );
@@ -136,24 +190,32 @@ class _TodayViewState extends State<TodayView> {
             ],
           );
         }
-        final firstOpen = today.stops.where((stop) => _statusOf(stop) != 'ARRIVED').firstOrNull?.id;
+        final firstOpen = today.stops.where((stop) => !isArrivedOrDone(_statusOf(stop))).firstOrNull?.id;
         final items = [...today.carryOver, ...today.stops];
-        final fixed = today.carryOver.length + today.stops.where((stop) => _statusOf(stop) == 'ARRIVED').length;
-        return ReorderableListView.builder(
+        _track(items);
+        final fixed = today.carryOver.length + today.stops.where((stop) => isArrivedOrDone(_statusOf(stop))).length;
+        final list = ReorderableListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
           buildDefaultDragHandles: false,
           header: header,
           itemCount: items.length,
           onReorder: (from, to) => _reorder(items, fixed, from, to),
-          onReorderStart: (_) => widget.onDragging?.call(true),
+          proxyDecorator: liftedCardDecorator,
+          onReorderStart: (_) {
+            HapticFeedback.lightImpact();
+            widget.onDragging?.call(true);
+          },
           onReorderEnd: (_) => widget.onDragging?.call(false),
           itemBuilder: (context, index) {
             final order = items[index];
             final carried = index < today.carryOver.length;
-            final card = carried
-                ? _card(order, dayNote: 'Hẹn ${_dayMonth(order.ceremonyDate)}')
-                : _card(order, index: index - today.carryOver.length + 1, firstOpen: firstOpen);
+            final card = AppearOnce(
+              animate: _arrived.contains(order.id),
+              child: carried
+                  ? _card(order, dayNote: 'Hẹn ${_dayMonth(order.ceremonyDate)}')
+                  : _card(order, index: index - today.carryOver.length + 1, firstOpen: firstOpen),
+            );
             if (index < fixed) return KeyedSubtree(key: ValueKey(order.id), child: card);
             return Semantics(
               key: ValueKey(order.id),
@@ -165,6 +227,7 @@ class _TodayViewState extends State<TodayView> {
             );
           },
         );
+        return NotificationListener<ScrollNotification>(onNotification: _onScroll, child: list);
       },
     );
   }
@@ -189,17 +252,21 @@ class _TodayViewState extends State<TodayView> {
       'CONTACTED' =>
         order.id == firstOpen && runs.active == null ? DeliveryPrimary.startSolid : DeliveryPrimary.startOutline,
       'ON_THE_WAY' => DeliveryPrimary.arrive,
+      'ARRIVED' when widget.onComplete != null =>
+        runs.completions?.reportReady(order.id) ?? false ? DeliveryPrimary.complete : DeliveryPrimary.report,
       _ => DeliveryPrimary.none,
     };
     final flows = runs == null ? null : RunFlows(controller: runs, onDirections: _directions);
     final late = _orders.lateOf(order);
-    DeliveryCard card([Color? flash]) => DeliveryCard(
+    DeliveryCard card({bool flashing = false}) => DeliveryCard(
       order: order,
       index: index,
       dayNote: dayNote,
       status: status,
       startedAt: local?.startedAt ?? order.run?.startedAt,
       arrivedAt: local?.arrivedAt ?? order.run?.arrivedAt,
+      completedAt: order.completion?.completedAt ?? runs?.completions?.completedAt(order.id),
+      wageVnd: order.wageVnd,
       meters: local?.meters ?? order.run?.meters,
       unsynced: runs?.isUnsynced(order.id) ?? false,
       primary: primary,
@@ -208,13 +275,17 @@ class _TodayViewState extends State<TodayView> {
       onDirections: () => _directions(order),
       onPrimary: flows == null
           ? null
-          : () => primary == DeliveryPrimary.arrive ? flows.arrive(context) : flows.start(context, order),
+          : () => switch (primary) {
+              DeliveryPrimary.arrive => flows.arrive(context),
+              DeliveryPrimary.report || DeliveryPrimary.complete => widget.onComplete!(order),
+              _ => flows.start(context, order),
+            },
       late: late,
-      flashColor: flash,
+      flashing: flashing,
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: late.kind == LateKind.none ? card() : FlashingCard(kind: late.kind, builder: card),
+      child: late.kind == LateKind.none ? card() : FlashingCard(kind: late.kind, child: card(flashing: true)),
     );
   }
 

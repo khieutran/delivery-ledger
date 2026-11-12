@@ -54,6 +54,14 @@ async function seedCatalog(prisma: PrismaClient): Promise<void> {
   }
 }
 
+/** Tài khoản nhận chuyển khoản giả để thử VietQR ngay (specs/011); không ghi đè tài khoản quản lý đã cài. */
+async function seedPaymentAccount(prisma: PrismaClient): Promise<void> {
+  await prisma.companySettings.updateMany({
+    where: { id: 1, bankAccount: '' },
+    data: { bankBin: '970436', bankAccount: '0123456789', bankAccountName: 'CONG TY MAU' },
+  });
+}
+
 async function main(): Promise<void> {
   if (process.env.APP_ENV === 'production') {
     throw new Error('Seed is disabled in production');
@@ -81,6 +89,7 @@ async function main(): Promise<void> {
       }
     }
     await seedCatalog(prisma);
+    await seedPaymentAccount(prisma);
   } finally {
     await prisma.$disconnect();
   }

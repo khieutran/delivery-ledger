@@ -1,4 +1,15 @@
-import type { Order, OrderEvent, OrderItem, Run, RunPhoto } from '../../generated/prisma/client';
+import { dueOf, toCompletion } from '../../completions/dto/completion.dto';
+import type {
+  CompletionPhoto,
+  Order,
+  OrderCompletion,
+  OrderEvent,
+  OrderItem,
+  Run,
+  OrderWage,
+  RunPhoto,
+} from '../../generated/prisma/client';
+import { toCourierWage } from '../../earnings/dto/wage.dto';
 import { orderCode } from '../../orders/dto/order-response.dto';
 import { toRun } from '../../runs/dto/run.dto';
 
@@ -14,9 +25,18 @@ export function toContact(event: OrderEvent) {
   };
 }
 
-/** Đơn như nhân viên thấy: đủ để chuẩn bị và liên hệ, không có giá bán (số liệu của quản lý). */
+/**
+ * Đơn như nhân viên thấy: đủ để chuẩn bị, liên hệ và thu tiền. Giá đơn và còn phải thu có từ Phase 6
+ * vì nhân viên thu tiền của khách; số tiền do máy chủ tính.
+ */
 export function toCourierOrder(
-  order: Order & { items: OrderItem[]; events: OrderEvent[]; runs?: (Run & { photo: RunPhoto | null })[] },
+  order: Order & {
+    items: OrderItem[];
+    events: OrderEvent[];
+    runs?: (Run & { photo: RunPhoto | null })[];
+    completion?: (OrderCompletion & { photos: CompletionPhoto[] }) | null;
+    wage?: OrderWage | null;
+  },
 ) {
   return {
     id: order.id,
@@ -33,11 +53,15 @@ export function toCourierOrder(
     items: [...order.items]
       .sort((a, b) => a.position - b.position)
       .map((item) => ({ name: item.name, unit: item.unit, quantity: item.quantity, note: item.note })),
+    priceVnd: order.priceVnd,
     depositVnd: order.depositVnd,
+    dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),
     gifts: order.gifts,
     note: order.note,
     failedContactCount: order.failedContactCount,
     contacts: order.events.map(toContact),
     run: order.runs?.[0] ? toRun(order.runs[0]) : null,
+    completion: order.completion ? toCompletion(order.completion) : null,
+    wage: order.wage ? toCourierWage(order.wage) : null,
   };
 }

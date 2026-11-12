@@ -57,6 +57,7 @@ class OrderStatusChip extends StatelessWidget {
     'CONTACTED': (text: 'Gọi', label: 'Đã liên hệ', color: _jade),
     'ON_THE_WAY': (text: 'Đi', label: 'Đang tới', color: AdminColors.lam),
     'ARRIVED': (text: 'Tới', label: 'Đã tới', color: _jade),
+    'COMPLETED': (text: 'Xong', label: 'Hoàn thành', color: _jade),
     'CANCELLED': (text: 'Hủy', label: 'Đã hủy', color: AdminColors.son),
   };
 

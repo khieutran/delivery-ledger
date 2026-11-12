@@ -5,11 +5,14 @@ import '../../data/late_level.dart';
 
 /// Nền thẻ chớp vàng (gần trễ) hoặc đỏ (trễ) nhịp 0,6 giây mỗi chiều, dưới 3 lần mỗi giây (research R2).
 /// Máy bật giảm chuyển động thì đứng yên ở màu giữa.
+///
+/// Chỉ lớp nền đổi màu; [child] (thẻ có nền trong suốt) được dựng một lần và nằm trong lớp vẽ riêng,
+/// nên mỗi nhịp chớp chỉ tô lại một hình chữ nhật bo góc (specs/010-ui-polish R3).
 class FlashingCard extends StatefulWidget {
-  const FlashingCard({super.key, required this.kind, required this.builder});
+  const FlashingCard({super.key, required this.kind, required this.child});
 
   final LateKind kind;
-  final Widget Function(Color background) builder;
+  final Widget child;
 
   @override
   State<FlashingCard> createState() => _FlashingCardState();
@@ -50,13 +53,21 @@ class _FlashingCardState extends State<FlashingCard> with SingleTickerProviderSt
     super.dispose();
   }
 
+  Widget _background(Color color, Widget child) => DecoratedBox(
+    key: const Key('flash-background'),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = _colors;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return widget.builder(colors.still);
+    final content = RepaintBoundary(child: widget.child);
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return _background(colors.still, content);
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) => widget.builder(Color.lerp(colors.from, colors.to, _controller.value)!),
+      child: content,
+      builder: (context, child) => _background(Color.lerp(colors.from, colors.to, _controller.value)!, child!),
     );
   }
 }

@@ -213,7 +213,7 @@ void main() {
     expect(find.text('Km GPS: 1,0 km'), findsOneWidget);
     await tester.tap(find.byKey(const Key('arrive-save')));
     await settle(tester);
-    expect(find.text('Đã giao 09:00 · 1,0 km'), findsOneWidget);
+    expect(find.text('Đã tới 09:00 · 1,0 km'), findsOneWidget);
     await tester.tap(find.byKey(const Key('run-photo-1')));
     await settle(tester);
     expect(find.byKey(const Key('arrival-photo')), findsOneWidget);
@@ -277,7 +277,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('arrive-km')), '1,4');
     await tester.tap(find.byKey(const Key('arrive-save')));
     await settle(tester);
-    expect(find.text('Đã giao 09:00 · 1,4 km'), findsOneWidget);
+    expect(find.text('Đã tới 09:00 · 1,4 km'), findsOneWidget);
     expect(runs.localRun('1')!.gpsMeters, closeTo(1000, 5));
     expect(runs.localRun('1')!.editedMeters, 1400);
   });
@@ -295,7 +295,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('arrive-km')), '2,5');
     await tester.tap(find.byKey(const Key('arrive-save')));
     await settle(tester);
-    expect(find.text('Đã giao 09:00 · 2,5 km'), findsOneWidget);
+    expect(find.text('Đã tới 09:00 · 2,5 km'), findsOneWidget);
   });
 
   testWidgets('đơn đã tới trong ngày có Sửa km; lưu thì gửi số mới', (tester) async {
@@ -311,7 +311,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('edit-km-field')), '3,2');
     await tester.tap(find.byKey(const Key('edit-km-save')));
     await settle(tester);
-    expect(find.text('Đã giao 09:00 · 3,2 km'), findsOneWidget);
+    expect(find.text('Đã tới 09:00 · 3,2 km'), findsOneWidget);
     final runId = runs.localRun('1')!.runId;
     expect(api.calls.last, 'PATCH /me/runs/$runId/km');
   });

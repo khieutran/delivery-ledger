@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -10,6 +10,7 @@ import 'package:so_giao_hang/app/app_theme.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_order.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/route_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/route_view.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/lifted_card.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 
@@ -177,6 +178,20 @@ void main() {
     expect(find.text('Từ đơn 9 tới đơn 12'), findsOneWidget);
     await tester.tap(find.byKey(const Key('route-part-1')));
     expect(opened.single.queryParameters['origin'], '000018 Lê Lợi, Quận 3, TP. Hồ Chí Minh');
+  });
+
+  testWidgets('kéo thẻ ở Xem tuyến: rung nhẹ khi bắt đầu, thẻ nổi lên có bóng (specs/010 US3)', (tester) async {
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await show(tester);
+    expect(tester.widget<ReorderableListView>(find.byType(ReorderableListView)).proxyDecorator, liftedCardDecorator);
+    await drag(tester, '000001', height(tester, '000002') + 10);
+    expect(haptics, ['HapticFeedbackType.lightImpact']);
+    expect(order(tester), ['Khách 000002', 'Khách 000001', 'Khách 000003']);
   });
 
   testWidgets('giữ lâu kéo đổi thứ tự, hiện cảnh báo Sai thứ tự giờ, rồi Chốt tuyến gửi đúng thứ tự', (tester) async {

@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -13,6 +13,8 @@ import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/today_view.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/appear_once.dart';
+import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/lifted_card.dart';
 
 import '../../../../support/run_fakes.dart';
 import '../controllers/assigned_orders_controller_test.dart' show FakeApi, order, vn;
@@ -62,7 +64,7 @@ void main() {
     }
   }
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, {void Function(CourierOrder order)? onComplete, VoidCallback? onOpenShift}) async {
     tester.view.physicalSize = const Size(390, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -81,6 +83,8 @@ void main() {
             onOpen: (CourierOrder order) async => events.add('open ${order.id}'),
             onCall: (CourierOrder order) => events.add('call ${order.id}'),
             onShowPending: () => events.add('pending'),
+            onComplete: onComplete,
+            onOpenShift: onOpenShift,
             launch: (uri) async {
               opened.add(uri);
               return true;
@@ -225,6 +229,41 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('delivery-card-4')), matching: find.text('2')), findsOneWidget);
     });
 
+    testWidgets('bắt đầu kéo thì rung nhẹ đúng một lần, thẻ nổi lên có bóng (specs/010 US3)', (tester) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await show(tester);
+      expect(
+        tester.widget<ReorderableListView>(find.byType(ReorderableListView)).proxyDecorator,
+        liftedCardDecorator,
+      );
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Khách 3')));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      await gesture.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(find.byKey(const Key('lifted-shadow')), findsOneWidget);
+      await gesture.up();
+      await settle(tester);
+      expect(haptics, hasLength(1));
+    });
+
+    testWidgets('giữ lâu thẻ đã giao thì không rung', (tester) async {
+      final haptics = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await show(tester);
+      await drag(tester, '1', 200);
+      expect(haptics, isEmpty);
+    });
+
     testWidgets('lướt nhanh không giữ thì chỉ cuộn, không đổi thứ tự', (tester) async {
       await show(tester);
       await drag(tester, '4', -300, hold: false);
@@ -276,5 +315,83 @@ void main() {
     expect(uri.queryParameters['waypoints'], contains('3 Lê Lợi'));
     expect(uri.queryParameters['destination'], contains('2 Lê Lợi'));
     expect(uri.toString(), isNot(contains('1%20L%C3%AA')));
+  });
+
+  group('vuốt mượt (specs/010 US2)', () {
+    AppearOnce appear(WidgetTester tester, String id) => tester.widget<AppearOnce>(
+      find.ancestor(of: find.byKey(Key('delivery-card-$id')), matching: find.byType(AppearOnce)),
+    );
+
+    testWidgets('tải lại có đơn mới: chỉ thẻ mới có hiệu ứng xuất hiện, thẻ cũ thì không', (tester) async {
+      api.items = [order('1', '2026-11-11', time: '09:00'), order('2', '2026-11-11', time: '10:00')];
+      await show(tester);
+      expect(appear(tester, '1').animate, isFalse);
+      expect(appear(tester, '2').animate, isFalse);
+      api.items = [...api.items, order('3', '2026-11-11', time: '11:00')];
+      await tester.runAsync(controller.refresh);
+      await settle(tester);
+      expect(appear(tester, '3').animate, isTrue);
+      expect(appear(tester, '1').animate, isFalse);
+    });
+
+    testWidgets('tải lại giữ nguyên vị trí đang xem', (tester) async {
+      api.items = [for (var i = 1; i <= 12; i++) order('$i', '2026-11-11', time: '${(8 + i).toString().padLeft(2, '0')}:00')];
+      await show(tester);
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.pump();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await settle(tester);
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      final before = position.pixels;
+      expect(before, greaterThan(0));
+      api.items = [...api.items, order('13', '2026-11-11', time: '22:00')];
+      await tester.runAsync(controller.refresh);
+      await settle(tester);
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, before);
+    });
+  });
+
+  group('hoàn thành đơn (Phase 6)', () {
+    testWidgets('đơn đã tới có nút Ảnh báo cáo mở màn hoàn thành; đơn hoàn thành có nhãn, không nút, không kéo', (tester) async {
+      api.items = [
+        order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
+        order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z', time: '09:30'),
+        order('3', '2026-11-11', time: '14:00'),
+      ];
+      await show(tester, onComplete: (order) => events.add('complete ${order.id}'));
+      expect(find.byKey(const Key('primary-report-2')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('primary-report-2')));
+      expect(events, contains('complete 2'));
+      expect(find.byKey(const Key('done-tag-1')), findsOneWidget);
+      expect(find.textContaining('Hoàn thành'), findsWidgets);
+      expect(find.byKey(const Key('run-call-1')), findsNothing);
+      expect(cardOrder(tester).take(2), ['1', '2'], reason: 'đơn hoàn thành và đã tới đứng đầu theo giờ tới');
+    });
+
+    testWidgets('không truyền màn hoàn thành thì thẻ đã tới không có nút chính', (tester) async {
+      api.items = [order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z')];
+      await show(tester);
+      expect(find.byKey(const Key('primary-report-2')), findsNothing);
+    });
+  });
+
+  group('chốt ca (Phase 6 US3)', () {
+    testWidgets('mọi đơn hôm nay đã hoàn thành thì nút Chốt ca thay chỗ Cả tuyến', (tester) async {
+      api.items = [order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z')];
+      await show(tester, onOpenShift: () => events.add('shift'));
+      expect(find.byKey(const Key('whole-route')), findsNothing);
+      await tester.tap(find.byKey(const Key('shift-open')));
+      expect(events, contains('shift'));
+    });
+
+    testWidgets('còn đơn chưa hoàn thành (kể cả đã tới) thì chưa có nút Chốt ca', (tester) async {
+      api.items = [
+        order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+        order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z'),
+      ];
+      await show(tester, onOpenShift: () => events.add('shift'));
+      expect(find.byKey(const Key('shift-open')), findsNothing);
+      expect(find.byKey(const Key('whole-route')), findsOneWidget);
+    });
   });
 }

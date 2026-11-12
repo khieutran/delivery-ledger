@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import 'order_models.dart';
@@ -26,6 +28,13 @@ class OrdersRepository {
 
   Future<OrderSummary> get(String id) async =>
       OrderSummary.fromJson(await call('GET', '/orders/$id') as Map<String, dynamic>);
+
+  /// Ảnh báo cáo hoặc ảnh chuyển khoản của đơn hoàn thành (Phase 6).
+  Future<Uint8List> completionPhoto(String id) {
+    final api = _api;
+    if (api is! HttpApiClient) throw const ConnectionException();
+    return api.bytes('/completion-photos/${Uri.encodeComponent(id)}', token: _token());
+  }
 
   static String day(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

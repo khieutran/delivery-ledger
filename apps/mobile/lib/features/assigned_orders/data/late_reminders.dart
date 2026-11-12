@@ -47,7 +47,7 @@ class LateReminders {
     final now = _now();
     for (final order in orders) {
       final status = statusOf?.call(order.id, order.status) ?? order.status;
-      if (status == 'ARRIVED' || status == 'CANCELLED') continue;
+      if (status == 'ARRIVED' || status == 'COMPLETED' || status == 'CANCELLED') continue;
       final appointment = appointmentOf(order);
       if (appointment == null) continue;
       final at = appointment.subtract(Duration(minutes: lateMinutes));

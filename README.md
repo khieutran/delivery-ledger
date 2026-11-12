@@ -75,6 +75,30 @@ adb -s emulator-5554 shell dumpsys window | grep mCurrentFocus
 
 Trong app, mở màn hình kiểm tra kết nối để xem trạng thái và phiên bản backend. `10.0.2.2` là địa chỉ máy chủ nhìn từ Android Emulator. Khi dùng `HOST_PORT` khác, thay `3000` trong `API_BASE_URL` tương ứng.
 
+## App nhân viên trên điện thoại thật
+
+Điện thoại cùng wifi với máy chạy backend. Lấy IP của máy (`ipconfig getifaddr en0` trên macOS) rồi build bản thật:
+
+```sh
+make apk HOST=192.168.1.10          # bản thật → ~/Downloads/so-giao-hang.apk
+make apk-profile HOST=192.168.1.10  # bản đo → ~/Downloads/so-giao-hang-profile.apk
+```
+
+Bản thật ký bằng khóa gỡ lỗi nên cài đè được lên bản đang có. IP của máy đổi thì build lại với IP mới. Bản thật và bản đo **tạm thời** cho dùng `http` để nói chuyện với backend trong mạng nhà; phải chặn lại trước khi phát hành (`docs/master-plan.md`, mục Rủi ro).
+
+Đừng dùng bản gỡ lỗi (`--debug`) để đánh giá độ mượt: bản đó chậm hơn bản thật nhiều lần.
+
+### Đo độ mượt khi vuốt
+
+Nối điện thoại qua `adb` (bật Gỡ lỗi USB trong Tùy chọn nhà phát triển; máy Xiaomi bật thêm "Gỡ lỗi USB (Cài đặt bảo mật)"), kiểm tra bằng `adb devices`. Tạo dữ liệu giả cho một tài khoản nhân viên thử rồi đo:
+
+```sh
+ADMIN_PHONE=0900000001 ADMIN_PASSWORD_FILE=<file> COURIER_PASSWORD_FILE=<file> scripts/seed-perf-orders.sh <số nhân viên>
+make perf HOST=<ip> PHONE=<số nhân viên> PASSWORD_FILE=<file> [DEVICE=<id trong adb devices>]
+```
+
+Lệnh đo vuốt 10 giây mỗi tab bằng bản đo và in số khung trễ, thời gian dựng và vẽ (`scripts/perf-summary.mjs`). Mật khẩu chỉ đọc từ file, không ghi vào repo. Kết quả các lần đo nằm trong `specs/010-ui-polish/verification.md`.
+
 ## Kiểm tra toàn repo
 
 Từ thư mục gốc:
@@ -131,3 +155,14 @@ Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn 
 - Trang quản lý xem giờ xuất phát, giờ tới, km, ảnh tới nơi và vị trí chụp trong tuyến của từng nhân viên.
 - Điểm vị trí chi tiết giữ 30 ngày, ảnh giữ 12 tháng rồi tự xóa. Ảnh nằm trong Docker volume `uploads` (`UPLOAD_DIR`), không vào git.
 - Thử trên máy ảo: `scripts/emulator-route.sh 2000` giả lập đi 2 km. Chi tiết kiểm chứng ở `specs/008-delivery-run/verification.md`.
+
+## Hoàn thành đơn, ca làm và đối soát
+
+Sau **Tới nơi**, nhân viên chụp đủ ảnh báo cáo **Trước**, **Sau**, **Toàn cảnh** (3 tới 5 ảnh) rồi ghi thanh toán: tiền mặt (điền sẵn số còn phải thu = giá − cọc; lệch thì phải ghi lý do), chuyển khoản (app vẽ mã VietQR đúng số tiền, nội dung là mã đơn, chụp ảnh chuyển khoản) hoặc không thu thêm khi khách đã trả đủ. Không có tiền tip.
+
+- Công giao do máy chủ tính theo bảng giá có ngày hiệu lực (mặc định: đơn đầu tuyến trong ngày 120.000đ, đơn sau 100.000đ, 15 km đầu miễn phí, quá thì 5.000đ/km). Đơn đã hoàn thành giữ nguyên số tiền và mức giá đã áp dụng.
+- **Chốt ca** (tab Đang giao khi đã hết đơn, hoặc tab Khác > Ca làm): hiện tiền mặt đã nhận, tiền công, tiền phải nộp (âm thì ghi "Công ty trả bạn"). Còn đơn đang giao thì chưa chốt được.
+- Trang quản lý, mục **Đối soát**: lọc đơn hoàn thành chưa đối soát theo nhân viên và ngày, tick các đơn rồi tạo một phiếu (máy chủ cộng tổng; xác nhận đã đối chiếu chuyển khoản với sao kê; ghi chú khi tiền thực nhận lệch). Có danh sách phiếu và danh sách ca.
+- Mục **Cài đặt**: tài khoản nhận tiền (ngân hàng hỗ trợ VietQR, xem trước mã mẫu 10.000đ) và bảng giá công giao (mức hiện tại, lịch sử, thêm mức mới từ hôm nay trở đi).
+- Mất mạng vẫn hoàn thành đơn được: ảnh và thanh toán nằm trên máy, có mạng thì tự gửi, không trùng.
+- `make seed` cài sẵn tài khoản nhận tiền giả (Vietcombank 0123456789, CONG TY MAU) nếu chưa có. Chi tiết kiểm chứng ở `specs/011-order-completion/verification.md`.

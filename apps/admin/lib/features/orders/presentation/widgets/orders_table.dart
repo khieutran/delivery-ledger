@@ -5,6 +5,7 @@ import '../../data/order_models.dart';
 import '../../../../app/admin_theme.dart';
 import '../../../../shared/widgets/men_lam.dart';
 import 'order_labels.dart';
+import '../../../../shared/widgets/smooth_wheel.dart';
 
 const _tableWidth = 1000.0;
 
@@ -67,8 +68,7 @@ class OrdersTable extends StatelessWidget {
                 // Trang mới thì danh sách mới, cuộn lại từ đầu.
                 child: KeyedSubtree(
                   key: ValueKey(orders.isEmpty ? '' : orders.first.id),
-                  child: ListView.builder(
-                    key: const Key('orders-scroll'),
+                  child: _SmoothList(
                     itemCount: orders.length,
                     itemBuilder: (context, index) => _row(orders[index], wide),
                   ),
@@ -107,6 +107,35 @@ class OrdersTable extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Danh sách đơn cuộn êm bằng bánh xe chuột trên web (đo: mỗi nấc nhảy 100 px trong một khung hình).
+class _SmoothList extends StatefulWidget {
+  const _SmoothList({required this.itemCount, required this.itemBuilder});
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<_SmoothList> createState() => _SmoothListState();
+}
+
+class _SmoothListState extends State<_SmoothList> {
+  final _controller = SmoothWheelController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    key: const Key('orders-scroll'),
+    controller: _controller,
+    itemCount: widget.itemCount,
+    itemBuilder: widget.itemBuilder,
+  );
 }
 
 class _Head extends StatelessWidget {

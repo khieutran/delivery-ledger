@@ -33,7 +33,8 @@
 
 ## Tab Chờ liên hệ
 
-- Ô `upcoming-tomorrow` khi ngày mai có đơn Đã liên hệ: "Tuyến ngày mai dd/MM", "N đơn đã liên hệ · Chưa chốt | ✓ Đã chốt HH:mm | Cần chốt lại: lý do"; nút `route-confirm` khi chưa chốt hoặc cần chốt lại (cần mạng), nút `route-open-<day>` Xem tuyến.
+- Ô `upcoming-tomorrow` khi ngày mai có đơn Đã liên hệ: "Tuyến ngày mai dd/MM", "N đơn đã liên hệ · Chưa chốt | ✓ Đã chốt HH:mm | Cần chốt lại: lý do"; nút `route-confirm` khi chưa chốt hoặc cần chốt lại (cần mạng), nút `route-open-<day>` Xem tuyến. Không có thì dòng `upcoming-tomorrow-empty`: "Ngày mai dd/MM chưa có đơn" hoặc "Ngày mai dd/MM còn N đơn chờ liên hệ, gọi xong mới chốt được tuyến".
+- Ô ngày trên đầu: tab Đang giao ghi hôm nay, tab Chờ liên hệ ghi ngày mai; Đã liên hệ chỉ đếm đơn từ ngày mai.
 - Dòng `upcoming-<day>` cho mỗi ngày sau ngày mai: ngày, số đơn, trạng thái; bấm mở Xem tuyến.
 - Thẻ chờ giữ như Phase 4 (Gọi, Chỉ đường, Từ chối, Đã liên hệ).
 

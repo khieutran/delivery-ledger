@@ -88,6 +88,7 @@ Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc q
 | Ảnh chuyển khoản có thể giả | Quản lý đối soát với sao kê; đơn chưa đối soát được đánh dấu riêng |
 | Km tự động lệch thực tế gây tranh cãi tiền | Chốt quy tắc ở mục 8, lưu số gốc và mọi lần sửa |
 | Tự vận hành VM: sao lưu, HTTPS, cập nhật bảo mật | Làm trong Phase 10 trước khi mở ra Internet |
+| Bản cài thật của app nhân viên đang cho dùng `http` (tạm, từ feature 010, để thử với máy chủ trong mạng nhà) | Phase 10, trước khi phát hành: xóa `apps/mobile/android/app/src/release/AndroidManifest.xml` và dòng `usesCleartextTraffic` trong `src/profile/AndroidManifest.xml`, chỉ dùng `https` |
 | Chi phí Google Maps | Đặt hạn mức ngay từ Phase 4; quy mô hiện tại rất nhỏ |
 | Nếu sau này dùng dữ liệu thật | Phải rà soát quy định bảo vệ dữ liệu cá nhân trước khi chuyển |
 
@@ -95,8 +96,8 @@ Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc q
 
 Đã chốt: backend riêng trên VM, quy mô 1 quản lý và 1 nhân viên, dữ liệu giả, sản phẩm tự phát triển. Các câu dưới đây chốt ở phase tương ứng.
 
-4. Phase 6: bảng giá cụ thể của "giao" và "sắp xếp bài trí"; quy tắc đơn đầu trong ngày 120k còn áp dụng không.
+4. Phase 6 (đã chốt 2026-11-11): giữ quy tắc cũ, đơn đầu tuyến trong ngày 120.000đ, đơn sau 100.000đ, 15 km đầu miễn phí, quá thì 5.000đ/km; quản lý đổi được trong Cài đặt với ngày hiệu lực. Không tính tip.
 5. Phase 5: km tính từ đâu tới đâu (từ công ty, nhà nhân viên, hay điểm trước), theo GPS thực tế hay theo đường dự kiến, và nhân viên có được sửa không.
 6. Phase 7: doanh thu tính theo tổng đơn hay tiền thực thu; chi phí gồm những khoản nào; ai nhập chi phí mua hàng.
-7. Phase 6: tiền mặt nhân viên thu được nộp lại và đối soát thế nào.
+7. Phase 6 (đã chốt 2026-11-11): nhân viên chốt ca cuối ngày, app hiện tiền mặt đã nhận, tiền công, tiền phải nộp (tiền mặt − công); quản lý tick các đơn rồi tạo một phiếu đối soát.
 8. Phase 5: cảnh báo trễ bắt đầu trước giờ hẹn bao nhiêu phút.

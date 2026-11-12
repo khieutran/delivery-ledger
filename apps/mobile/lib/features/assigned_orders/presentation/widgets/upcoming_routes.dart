@@ -14,6 +14,7 @@ class UpcomingRoutes extends StatefulWidget {
     required this.days,
     required this.onOpen,
     required this.onConfirm,
+    this.tomorrowPending = 0,
   });
 
   final DateTime today;
@@ -24,6 +25,9 @@ class UpcomingRoutes extends StatefulWidget {
 
   /// Chốt tuyến của một ngày theo thứ tự hiện có.
   final Future<ConfirmOutcome> Function(DateTime day) onConfirm;
+
+  /// Số đơn ngày mai còn chờ gọi; dùng cho dòng báo khi ngày mai chưa có đơn đã liên hệ.
+  final int tomorrowPending;
 
   @override
   State<UpcomingRoutes> createState() => _UpcomingRoutesState();
@@ -70,13 +74,12 @@ class _UpcomingRoutesState extends State<UpcomingRoutes> {
   Widget build(BuildContext context) {
     final tomorrow = widget.today.add(const Duration(days: 1));
     final days = widget.days;
-    if (days.isEmpty) return const SizedBox.shrink();
-    final first = DateUtils.isSameDay(days.first.day, tomorrow) ? days.first : null;
+    final first = days.isNotEmpty && DateUtils.isSameDay(days.first.day, tomorrow) ? days.first : null;
     final later = first == null ? days : days.skip(1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (first != null) _tomorrow(first),
+        if (first != null) _tomorrow(first) else _noTomorrow(tomorrow),
         for (final day in later)
           InkWell(
             key: Key('upcoming-${_key(day.day)}'),
@@ -160,6 +163,35 @@ class _UpcomingRoutesState extends State<UpcomingRoutes> {
                   label: Text(_confirming ? 'Đang chốt…' : 'Chốt tuyến'),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Ngày mai chưa có đơn đã liên hệ: báo rõ để nhân viên không tưởng app lỗi.
+  Widget _noTomorrow(DateTime tomorrow) {
+    final pending = widget.tomorrowPending;
+    return Container(
+      key: const Key('upcoming-tomorrow-empty'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppPalette.surface,
+        border: Border.all(color: CourierColors.line),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.event_note_outlined, size: 20, color: AppPalette.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              pending == 0
+                  ? 'Ngày mai ${_dm(tomorrow)} chưa có đơn'
+                  : 'Ngày mai ${_dm(tomorrow)} còn $pending đơn chờ liên hệ, gọi xong mới chốt được tuyến',
+              style: const TextStyle(color: AppPalette.ink, fontSize: 15),
+            ),
           ),
         ],
       ),

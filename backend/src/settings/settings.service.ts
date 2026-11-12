@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { type SettingsInput, toSettingsResponse } from './dto/settings.dto';
+import { type SettingsInput, toPaymentAccount, toSettingsResponse } from './dto/settings.dto';
 
 /** Dòng cài đặt duy nhất; migration tạo sẵn, upsert để không phụ thuộc vào dòng đó. */
 const ROW = 1;
@@ -25,5 +25,10 @@ export class SettingsService {
       include: WITH_EDITOR,
     });
     return toSettingsResponse(saved);
+  }
+
+  async paymentAccount() {
+    const settings = await this.prisma.companySettings.findUnique({ where: { id: ROW } });
+    return settings ? toPaymentAccount(settings) : null;
   }
 }

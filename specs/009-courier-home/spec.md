@@ -79,12 +79,12 @@ Tab Chờ liên hệ giữ thẻ chờ như Phase 4, số trên đầu là Chờ
 
 **Acceptance Scenarios**:
 
-1. **Given** tab Chờ liên hệ, **Then** số trên đầu là Chờ liên hệ (đơn được chia chưa liên hệ), Đã liên hệ, Chưa gọi được; không còn chữ "Đã chia".
+1. **Given** tab Chờ liên hệ, **Then** ô ngày trên đầu ghi ngày mai (ngày gọi khách và chốt tuyến); số trên đầu là Chờ liên hệ (đơn được chia chưa liên hệ), Đã liên hệ (chỉ đơn từ ngày mai trở đi; đơn hôm nay thuộc tab Đang giao), Chưa gọi được; không còn chữ "Đã chia".
 2. **Given** ngày mai có đơn đã liên hệ, **Then** đầu danh sách có ô Tuyến ngày mai với ngày, số đơn, trạng thái Chưa chốt, Đã chốt HH:mm, hoặc Cần chốt lại kèm lý do ngắn như Phase 4.
 3. **Given** ô Tuyến ngày mai chưa chốt hoặc cần chốt lại, **When** bấm Chốt tuyến, **Then** chốt như Phase 4 (cần mạng); thành công thì nút biến mất và ô ghi Đã chốt.
 4. **When** bấm Xem tuyến, **Then** mở danh sách tuyến ngày đó cùng kiểu thẻ Đang giao (không có Xuất phát vì chưa tới ngày), giữ lâu kéo để sắp xếp, có cảnh báo Sát giờ và Sai thứ tự giờ của Phase 4 giữa hai đơn liền nhau và từ cảnh báo mở được luồng từ chối với lý do gợi ý; có nút Chốt tuyến ở cuối danh sách.
 5. **Given** có đơn đã liên hệ cho những ngày sau ngày mai, **Then** dưới ô ngày mai có dòng gọn cho từng ngày đó (ngày, số đơn, trạng thái), bấm vào mở Xem tuyến của ngày đó.
-6. **Given** ngày mai chưa có đơn đã liên hệ, **Then** không hiện ô Tuyến ngày mai.
+6. **Given** ngày mai chưa có đơn đã liên hệ, **Then** không hiện ô Tuyến ngày mai mà hiện một dòng báo: "Ngày mai dd/MM chưa có đơn", hoặc "Ngày mai dd/MM còn N đơn chờ liên hệ, gọi xong mới chốt được tuyến" khi ngày mai còn đơn chưa gọi.
 
 ---
 
@@ -133,7 +133,7 @@ Tab Đang giao không còn thanh Xem cả tuyến · Chốt tuyến ở đáy. N
 
 - **FR-001**: Màn Giao Hàng có hai tab theo thứ tự Đang giao (trái) và Chờ liên hệ (phải). Mỗi lần mở app hoặc quay lại màn thì chọn Đang giao.
 - **FR-002**: Tab Đang giao hiện tuyến của ngày hôm nay theo giờ Việt Nam; không có ô chọn ngày ở tab này. Dòng đầu danh sách là ngày (dương và âm lịch) và nút Cả tuyến.
-- **FR-003**: Ba số trên đầu đổi theo tab: Đang giao là Chờ giao, Đã giao, Trễ (định nghĩa ở US1 kịch bản 6); Chờ liên hệ là Chờ liên hệ, Đã liên hệ, Chưa gọi được.
+- **FR-003**: Ô ngày và ba số trên đầu đổi theo tab: Đang giao ghi hôm nay với Chờ giao, Đã giao, Trễ (định nghĩa ở US1 kịch bản 6); Chờ liên hệ ghi ngày mai với Chờ liên hệ, Đã liên hệ (từ ngày mai trở đi), Chưa gọi được.
 - **FR-004**: Thẻ ở tab Đang giao có ba tầng: thông tin, dòng trạng thái, hàng nút; không có dòng điểm đi "Từ …" và không có nút Lên, Xuống, tay kéo.
 - **FR-005**: Màu thẻ theo bộ thiết kế gốc: chờ giao nền xanh nhạt chữ tối, đang giao xanh vừa chữ trắng, đã giao xanh đậm chữ trắng; đã giao có nhãn xanh lá nhạt ✓ ghi giờ tới và km; mọi màu luôn kèm chữ trạng thái.
 - **FR-006**: Hàng nút: Gọi (icon điện thoại xanh lá như Phase 4), Chỉ đường (icon hình thoi như Phase 4, chặng từ đơn trước theo FR-004 Phase 4), nút chính Xuất phát hoặc Tới nơi (luật Xuất phát như Phase 5). Thẻ đã giao không có hàng nút.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -12,6 +13,7 @@ import '../../data/route_repository.dart';
 import '../widgets/route_maps.dart';
 import '../widgets/delivery_card.dart';
 import '../widgets/route_leg_row.dart';
+import '../widgets/lifted_card.dart';
 
 
 
@@ -239,6 +241,8 @@ class _RouteViewState extends State<RouteView> {
                     header: header,
                     buildDefaultDragHandles: false,
                     itemCount: _stops.length,
+                    proxyDecorator: liftedCardDecorator,
+                    onReorderStart: (_) => HapticFeedback.lightImpact(),
                     onReorder: (from, to) => _move(from, to > from ? to - 1 : to),
                     itemBuilder: (context, index) => _stopTile(index, legs[index], route),
                     footer: Column(

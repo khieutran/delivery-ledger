@@ -24,6 +24,7 @@ enum order_status {
   CONTACTED
   ON_THE_WAY
   ARRIVED
+  COMPLETED
   CANCELLED
 }
 
@@ -40,6 +41,23 @@ enum order_event_type {
   RUN_CANCELLED
   ARRIVED
   KM_EDITED
+  COMPLETED
+  WAGE_CHANGED
+  RECONCILED
+}
+
+enum payment_method {
+  CASH
+  TRANSFER
+  NONE
+}
+
+enum completion_photo_kind {
+  BEFORE
+  AFTER
+  OVERVIEW
+  EXTRA
+  TRANSFER
 }
 
 enum run_cancel_reason {
@@ -120,6 +138,12 @@ model User {
   routes           Route[]
   runs             Run[]             @relation("RunCourier")
   runEdits         Run[]             @relation("RunEditor")
+  completionPhotos CompletionPhoto[]
+  completions      OrderCompletion[]
+  wages            OrderWage[]
+  wageRates        WageRate[]
+  shifts           Shift[]
+  reconciliations  Reconciliation[]
 
   @@map("users")
 }
@@ -240,16 +264,19 @@ model Order {
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  customer   Customer          @relation(fields: [customerId], references: [id])
-  package    Package?          @relation(fields: [packageId], references: [id])
-  template   CeremonyTemplate? @relation(fields: [templateId], references: [id])
-  import     OrderImport?      @relation(fields: [importId], references: [id])
-  createdBy  User              @relation(fields: [createdById], references: [id])
-  assignee   User?             @relation("OrderAssignee", fields: [assigneeId], references: [id])
-  returnedBy User?             @relation("OrderReturnedBy", fields: [returnedById], references: [id])
-  items      OrderItem[]
-  events     OrderEvent[]
-  runs       Run[]
+  customer         Customer          @relation(fields: [customerId], references: [id])
+  package          Package?          @relation(fields: [packageId], references: [id])
+  template         CeremonyTemplate? @relation(fields: [templateId], references: [id])
+  import           OrderImport?      @relation(fields: [importId], references: [id])
+  createdBy        User              @relation(fields: [createdById], references: [id])
+  assignee         User?             @relation("OrderAssignee", fields: [assigneeId], references: [id])
+  returnedBy       User?             @relation("OrderReturnedBy", fields: [returnedById], references: [id])
+  items            OrderItem[]
+  events           OrderEvent[]
+  runs             Run[]
+  completion       OrderCompletion?
+  completionPhotos CompletionPhoto[]
+  wage             OrderWage?
 
   @@index([ceremonyDate])
   @@index([district])
@@ -349,13 +376,17 @@ model OrderImport {
 
 /// Cài đặt công ty, luôn đúng một dòng id = 1 (migration tạo sẵn).
 model CompanySettings {
-  id          Int      @id @default(1)
-  name        String   @default("") @db.Text
-  address     String   @default("") @db.Text
-  nearMinutes Int      @default(60) @map("near_minutes")
-  lateMinutes Int      @default(30) @map("late_minutes")
-  updatedById String?  @map("updated_by_id") @db.Uuid
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id              Int      @id @default(1)
+  name            String   @default("") @db.Text
+  address         String   @default("") @db.Text
+  nearMinutes     Int      @default(60) @map("near_minutes")
+  lateMinutes     Int      @default(30) @map("late_minutes")
+  /// Tài khoản nhận chuyển khoản (VietQR); rỗng = chưa cài.
+  bankBin         String   @default("") @map("bank_bin") @db.Text
+  bankAccount     String   @default("") @map("bank_account") @db.Text
+  bankAccountName String   @default("") @map("bank_account_name") @db.Text
+  updatedById     String?  @map("updated_by_id") @db.Uuid
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
@@ -434,4 +465,135 @@ model RunPhoto {
 
   @@index([createdAt])
   @@map("run_photos")
+}
+
+/// Ảnh báo cáo và ảnh chuyển khoản; gửi trước bản hoàn thành (specs/011 R1).
+model CompletionPhoto {
+  id           String                @id @db.Uuid
+  orderId      String                @map("order_id") @db.Uuid
+  courierId    String                @map("courier_id") @db.Uuid
+  kind         completion_photo_kind
+  fileName     String                @map("file_name") @db.Text
+  takenAt      DateTime              @map("taken_at") @db.Timestamptz(6)
+  lat          Float?
+  lng          Float?
+  accuracy     Float?                @db.Real
+  sizeBytes    Int                   @map("size_bytes")
+  completionId String?               @map("completion_id") @db.Uuid
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order      Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier    User             @relation(fields: [courierId], references: [id])
+  completion OrderCompletion? @relation(fields: [completionId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([createdAt])
+  @@map("completion_photos")
+}
+
+/// Bản hoàn thành của một đơn: thanh toán và ảnh (specs/011 data-model).
+model OrderCompletion {
+  id               String         @id @db.Uuid
+  orderId          String         @unique @map("order_id") @db.Uuid
+  courierId        String         @map("courier_id") @db.Uuid
+  completedAt      DateTime       @map("completed_at") @db.Timestamptz(6)
+  dueVnd           Int            @map("due_vnd")
+  method           payment_method
+  cashVnd          Int            @map("cash_vnd")
+  transferVnd      Int            @map("transfer_vnd")
+  note             String         @default("") @db.Text
+  reconciliationId String?        @map("reconciliation_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order          Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier        User              @relation(fields: [courierId], references: [id])
+  reconciliation Reconciliation?   @relation(fields: [reconciliationId], references: [id])
+  photos         CompletionPhoto[]
+
+  @@index([courierId])
+  @@index([reconciliationId])
+  @@map("order_completions")
+}
+
+/// Bảng giá công giao; chỉ thêm, không sửa. Mức áp dụng theo ngày giao (specs/011 R2).
+model WageRate {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firstOrderVnd Int      @map("first_order_vnd")
+  nextOrderVnd  Int      @map("next_order_vnd")
+  freeMeters    Int      @map("free_meters")
+  perKmVnd      Int      @map("per_km_vnd")
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  createdById   String?  @map("created_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  createdBy User?       @relation(fields: [createdById], references: [id])
+  wages     OrderWage[]
+
+  @@index([effectiveFrom])
+  @@map("wage_rates")
+}
+
+/// Công giao của một đơn hoàn thành; chỉ tính lại khi chưa vào ca.
+model OrderWage {
+  orderId     String   @id @map("order_id") @db.Uuid
+  courierId   String   @map("courier_id") @db.Uuid
+  day         DateTime @db.Date
+  firstOfDay  Boolean  @map("first_of_day")
+  meters      Int?
+  missingKm   Boolean  @map("missing_km")
+  orderFeeVnd Int      @map("order_fee_vnd")
+  kmFeeVnd    Int      @map("km_fee_vnd")
+  totalVnd    Int      @map("total_vnd")
+  rateId      String   @map("rate_id") @db.Uuid
+  shiftId     String?  @map("shift_id") @db.Uuid
+  note        String   @default("") @db.Text
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier User     @relation(fields: [courierId], references: [id])
+  rate    WageRate @relation(fields: [rateId], references: [id])
+  shift   Shift?   @relation(fields: [shiftId], references: [id])
+
+  @@index([courierId, day])
+  @@index([shiftId])
+  @@map("order_wages")
+}
+
+/// Ca làm nhân viên đã chốt (specs/011 R3).
+model Shift {
+  id         String   @id @db.Uuid
+  courierId  String   @map("courier_id") @db.Uuid
+  closedAt   DateTime @map("closed_at") @db.Timestamptz(6)
+  orderCount Int      @map("order_count")
+  cashVnd    Int      @map("cash_vnd")
+  wageVnd    Int      @map("wage_vnd")
+  dueVnd     Int      @map("due_vnd")
+
+  courier User        @relation(fields: [courierId], references: [id])
+  wages   OrderWage[]
+
+  @@index([courierId, closedAt])
+  @@map("shifts")
+}
+
+/// Phiếu đối soát quản lý tạo cho các đơn được tick (specs/011 R4).
+model Reconciliation {
+  id            String   @id @db.Uuid
+  number        Int      @unique @default(autoincrement())
+  createdById   String   @map("created_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  orderCount    Int      @map("order_count")
+  cashVnd       Int      @map("cash_vnd")
+  transferVnd   Int      @map("transfer_vnd")
+  transferCount Int      @map("transfer_count")
+  wageVnd       Int      @map("wage_vnd")
+  dueVnd        Int      @map("due_vnd")
+  receivedVnd   Int      @map("received_vnd")
+  note          String   @default("") @db.Text
+
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  completions OrderCompletion[]
+
+  @@index([createdAt])
+  @@map("reconciliations")
 }

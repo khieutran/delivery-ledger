@@ -73,4 +73,27 @@ void main() {
     expect(find.text('trên nền'), findsOneWidget);
     expect(find.byType(CustomPaint), findsWidgets);
   });
+
+  // CanvasKit vẽ lại cả khung mỗi lần cuộn: nền nhiều nét phải lát từ một ô ảnh vẽ sẵn (đo: cuộn bảng đơn bị khựng).
+  testWidgets('nền vân rạn và dải sen lát từ ô ảnh vẽ sẵn, không vẽ lại từng nét mỗi khung', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: 18, child: LotusBand()),
+            Expanded(child: MenLamBackground(child: SizedBox.expand())),
+          ],
+        ),
+      ),
+    );
+    for (final key in ['men-crackle', 'lotus-band']) {
+      final box = tester.renderObject(find.byKey(Key(key)));
+      expect(box, paintsExactlyCountTimes(#drawPath, 0), reason: key);
+      expect(box, paints..rect(), reason: key);
+    }
+  });
 }

@@ -7,5 +7,6 @@ import { CourierOrdersService } from './courier-orders.service';
   imports: [AuthModule],
   controllers: [CourierOrdersController],
   providers: [CourierOrdersService],
+  exports: [CourierOrdersService],
 })
 export class CourierOrdersModule {}

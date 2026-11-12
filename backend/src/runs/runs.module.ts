@@ -11,6 +11,6 @@ import { RunsService } from './runs.service';
   imports: [AuthModule, ConfigModule],
   controllers: [CourierRunsController, RunsController],
   providers: [RunsService, PhotoStore, RetentionService],
-  exports: [RunsService],
+  exports: [RunsService, PhotoStore],
 })
 export class RunsModule {}

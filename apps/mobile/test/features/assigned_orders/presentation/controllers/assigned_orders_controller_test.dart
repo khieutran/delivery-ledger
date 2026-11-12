@@ -161,7 +161,7 @@ void main() {
   test('số trên đầu tab Đang giao: chờ giao gồm đang chạy, đã giao, trễ theo giờ hẹn', () async {
     now = vn(11, 9, 20);
     api.items = [
-      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
+      order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
       order('2', '2026-11-11', status: 'ON_THE_WAY', time: '09:30'),
       order('3', '2026-11-11', time: '09:00'),
       order('4', '2026-11-11', time: '14:00'),
@@ -172,6 +172,10 @@ void main() {
     expect((counts.waiting, counts.done, counts.late), (3, 1, 1));
     now = vn(11, 9, 31);
     expect(controller.deliveryCounts().late, 2);
+    // Phase 6: Đã giao chỉ đếm Hoàn thành; đơn Đã tới còn ảnh và thu tiền nên vẫn là Chờ giao.
+    controller.statusOf = (id, server) => id == '1' ? 'ARRIVED' : server;
+    expect(controller.deliveryCounts().done, 0);
+    expect(controller.deliveryCounts().waiting, 4);
   });
 
   test('số trên đầu tab Chờ liên hệ: chờ liên hệ, đã liên hệ, chưa gọi được', () async {
@@ -183,7 +187,22 @@ void main() {
     ];
     await controller.refresh();
     final counts = controller.contactCounts();
-    expect((counts.waiting, counts.contacted, counts.notReached), (2, 2, 1));
+    expect((counts.waiting, counts.contacted, counts.notReached), (2, 1, 1));
+    expect(controller.contactDay, DateTime(2026, 11, 12));
+  });
+
+  test('đã liên hệ chỉ tính đơn từ ngày mai trở đi, đơn hôm nay (kể cả đã giao) nằm bên tab Đang giao', () async {
+    api.items = [
+      order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
+      order('2', '2026-11-11', status: 'ON_THE_WAY'),
+      order('3', '2026-11-11'),
+      order('4', '2026-11-13'),
+      order('5', '2026-11-12', status: 'ASSIGNED'),
+    ];
+    await controller.refresh();
+    final counts = controller.contactCounts();
+    expect((counts.waiting, counts.contacted, counts.notReached), (1, 1, 0));
+    expect(controller.tomorrowPending(), 1);
   });
 
   test('tuyến các ngày tới: gom đơn đã liên hệ sau hôm nay theo ngày, gần trước, kèm trạng thái chốt', () async {
@@ -237,5 +256,19 @@ void main() {
     await controller.refresh();
     expect(api.confirmed.single, ['2', '1']);
     expect(ids(controller.today().stops), ['2', '1']);
+  });
+
+  test('isFresh: vừa tải xong thì mới, quá hạn hoặc đang xem bản lưu thì không (specs/010 R1)', () async {
+    expect(controller.isFresh(const Duration(seconds: 30)), isFalse);
+    api.items = [order('1', '2026-11-11')];
+    await controller.refresh();
+    expect(controller.isFresh(const Duration(seconds: 30)), isTrue);
+    now = now.add(const Duration(seconds: 31));
+    expect(controller.isFresh(const Duration(seconds: 30)), isFalse);
+    await controller.refresh();
+    expect(controller.isFresh(const Duration(seconds: 30)), isTrue);
+    api.offline = true;
+    await controller.refresh();
+    expect(controller.isFresh(const Duration(seconds: 30)), isFalse);
   });
 }

@@ -17,14 +17,14 @@ describe('company settings', () => {
   afterAll(async () => {
     await server?.stop();
     try {
-      await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, updated_by_id = NULL");
+      await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, bank_bin = '', bank_account = '', bank_account_name = '', updated_by_id = NULL");
     } finally {
       await pool.end();
     }
   });
   beforeEach(async () => {
     await clearAuthTestData();
-    await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, updated_by_id = NULL");
+    await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, bank_bin = '', bank_account = '', bank_account_name = '', updated_by_id = NULL");
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     token = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
   });
@@ -37,6 +37,9 @@ describe('company settings', () => {
       address: '',
       nearMinutes: 60,
       lateMinutes: 30,
+      bankBin: '',
+      bankAccount: '',
+      bankAccountName: '',
       updatedAt: expect.any(String),
       updatedBy: null,
     });
@@ -55,6 +58,9 @@ describe('company settings', () => {
       address: '1 Nguyễn Huệ, Quận 1',
       nearMinutes: 90,
       lateMinutes: 45,
+      bankBin: '',
+      bankAccount: '',
+      bankAccountName: '',
       updatedAt: expect.any(String),
       updatedBy: { id: adminId, fullName: 'Người Mẫu' },
     });
@@ -85,5 +91,45 @@ describe('company settings', () => {
     ]) {
       expect((await call()('PUT', '/settings', body)).status).toBe(400);
     }
+  });
+
+  describe('tài khoản nhận tiền (Phase 6)', () => {
+    const base = { name: 'Công ty', address: '1 Nguyễn Huệ', nearMinutes: 60 };
+    const bank = { bankBin: '970436', bankAccount: '0123456789', bankAccountName: 'CONG TY MAU' };
+    const COURIER_PHONE = '0900000936';
+
+    it('saves the bank account, keeps it when an older client leaves it out, and clears it with empty strings', async () => {
+      const saved = await call()('PUT', '/settings', { ...base, ...bank, bankAccountName: ' cong ty mau ' });
+      expect(saved.status).toBe(200);
+      expect(saved.body).toMatchObject(bank);
+      expect((await call()('PUT', '/settings', base)).body).toMatchObject(bank);
+      const cleared = await call()('PUT', '/settings', { ...base, bankBin: '', bankAccount: '', bankAccountName: '' });
+      expect(cleared.body).toMatchObject({ bankBin: '', bankAccount: '', bankAccountName: '' });
+    });
+
+    it('rejects an unknown bank, a bad account number or name, and a half-filled account', async () => {
+      for (const body of [
+        { ...bank, bankBin: '123456' },
+        { ...bank, bankAccount: '12345' },
+        { ...bank, bankAccount: '12345678901234567890' },
+        { ...bank, bankAccount: '01234abc' },
+        { ...bank, bankAccountName: 'Công ty Mẫu' },
+        { ...bank, bankAccountName: 'X'.repeat(51) },
+        { ...bank, bankAccount: '' },
+      ]) {
+        expect((await call()('PUT', '/settings', { ...base, ...body })).status).toBe(400);
+      }
+    });
+
+    it('lets couriers read only the payment account', async () => {
+      await createAuthUser({ phone: COURIER_PHONE, role: 'COURIER' });
+      const courierToken = await loginToken(server.url, COURIER_PHONE, 'COURIER_APP');
+      const courier = apiCaller(server.url, () => courierToken);
+      expect((await courier('GET', '/me/payment-account')).body).toBeNull();
+      await call()('PUT', '/settings', { ...base, ...bank });
+      expect((await courier('GET', '/me/payment-account')).body).toEqual({ ...bank, bankName: 'Vietcombank' });
+      expect((await courier('GET', '/settings')).status).toBe(403);
+      expect((await courier('PUT', '/settings', { ...base, ...bank })).status).toBe(403);
+    });
   });
 });

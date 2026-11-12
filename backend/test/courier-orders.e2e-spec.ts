@@ -51,7 +51,7 @@ describe('courier reads and works on assigned orders', () => {
   }
 
   describe('reading', () => {
-    it('lists only my held orders in the date range, with items and contacts but no price', async () => {
+    it('lists only my held orders in the date range, with items, contacts and the amount to collect', async () => {
       const [mine, contacted, late, other, cancelled, unassigned] = await insertOrders(adminId, [
         { name: 'của A', date: today(1) },
         { name: 'đã gọi', date: today(2) },
@@ -97,14 +97,18 @@ describe('courier reads and works on assigned orders', () => {
         packageName: 'Gói 2',
         templateName: '',
         items: [{ name: 'Gà luộc', unit: 'con', quantity: 1, note: '' }],
+        // Phase 6: nhân viên thu tiền nên thấy giá và còn phải thu (specs/011 US1 kịch bản 4).
+        priceVnd: 1990000,
         depositVnd: 0,
+        dueVnd: 1990000,
         gifts: '',
         note: '',
         failedContactCount: 0,
         contacts: [],
         run: null,
+        completion: null,
+        wage: null,
       });
-      expect(first).not.toHaveProperty('priceVnd');
       expect(second.status).toBe('CONTACTED');
       expect(second.contacts).toEqual([
         { id: expect.any(String), result: 'REACHED', phone: '0900000911', note: '', recordedAt: '2026-11-08T02:00:00.000Z' },

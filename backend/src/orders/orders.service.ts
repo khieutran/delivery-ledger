@@ -13,18 +13,30 @@ import { recordEvents } from './order-events';
 import { LIVE_RUN, toRun } from '../runs/dto/run.dto';
 import { RunsService } from '../runs/runs.service';
 import { lateOf, lateSql } from './late';
+import { dueOf, toCompletion } from '../completions/dto/completion.dto';
+import { toManagerWage } from '../earnings/dto/wage.dto';
 
 /** Đơn đang trong tay nhân viên: thay đổi hay hủy thì phải báo cho người đó. */
 const HELD: readonly string[] = ['ASSIGNED', 'CONTACTED', 'ON_THE_WAY', 'ARRIVED'];
 
 export const orderNotFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đơn');
 const orderLocked = () => new ApiError(409, 'ORDER_LOCKED', 'Đơn đã hủy, không sửa được');
+const orderCompleted = () =>
+  new ApiError(409, 'ORDER_COMPLETED', 'Đơn đã hoàn thành, không sửa hay hủy được (đã tính tiền)');
 
 /** Đọc đơn kèm người giữ. */
 const WITH_ASSIGNEE = { assignee: PERSON, returnedBy: PERSON, runs: LIVE_RUN } satisfies Prisma.OrderInclude;
+/** Dòng danh sách của quản lý: thêm thanh toán, công, ca và số phiếu để đối soát (Phase 6). */
+const LIST_ROW = {
+  ...WITH_ASSIGNEE,
+  completion: { include: { reconciliation: { select: { number: true } } } },
+  wage: { select: { totalVnd: true, shiftId: true } },
+} satisfies Prisma.OrderInclude;
 /** Đọc đủ một đơn: hàng hóa, người giữ, lịch sử mới nhất trước. */
 const DETAIL = {
   items: true,
+  completion: { include: { photos: true, reconciliation: { select: { id: true, number: true } } } },
+  wage: { include: { rate: true, shift: { select: { id: true, closedAt: true } } } },
   assignee: PERSON,
   returnedBy: PERSON,
   runs: LIVE_RUN,
@@ -68,6 +80,9 @@ export class OrdersService {
     if (query.status) where.status = query.status;
     if (query.assignee) where.assigneeId = query.assignee === 'none' ? null : query.assignee;
     if (query.returned !== undefined) where.returnedById = query.returned ? { not: null } : null;
+    if (query.reconciled !== undefined) {
+      where.completion = { is: { reconciliationId: query.reconciled ? { not: null } : null } };
+    }
     if (query.q) {
       const number = numberFromCode(query.q);
       where.OR = [
@@ -106,7 +121,7 @@ export class OrdersService {
     const where = query.districts.length ? { ...base, district: { in: query.districts } } : base;
     const now = new Date();
     const [orders, counts] = await Promise.all([
-      this.prisma.order.findMany({ where, orderBy: this.orderBy(query), include: WITH_ASSIGNEE }),
+      this.prisma.order.findMany({ where, orderBy: this.orderBy(query), include: LIST_ROW }),
       this.prisma.order.groupBy({
         by: ['district'],
         where: base,
@@ -114,7 +129,22 @@ export class OrdersService {
       }),
     ]);
     return {
-      items: orders.map((order) => ({ ...toOrderSummary(order), ...tracking(order, lateMinutes, now) })),
+      items: orders.map((order) => ({
+        ...toOrderSummary(order),
+        ...tracking(order, lateMinutes, now),
+        completion: order.completion
+          ? {
+              completedAt: order.completion.completedAt.toISOString(),
+              method: order.completion.method,
+              cashVnd: order.completion.cashVnd,
+              transferVnd: order.completion.transferVnd,
+              note: order.completion.note,
+            }
+          : null,
+        wageVnd: order.wage?.totalVnd ?? null,
+        shiftId: order.wage?.shiftId ?? null,
+        reconciliationNumber: order.completion?.reconciliation?.number ?? null,
+      })),
       total: orders.length,
       districtCounts: Object.fromEntries(counts.map((row) => [row.district, row._count._all])),
     };
@@ -124,7 +154,15 @@ export class OrdersService {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({ where: { id }, include: DETAIL });
     if (!order) throw orderNotFound();
-    return { ...toOrderDetail(order), ...tracking(order, await this.lateMinutes(), new Date()) };
+    return {
+      ...toOrderDetail(order),
+      ...tracking(order, await this.lateMinutes(), new Date()),
+      dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),
+      completion: order.completion ? toCompletion(order.completion) : null,
+      wage: order.wage ? toManagerWage(order.wage) : null,
+      shift: order.wage?.shift ? { id: order.wage.shift.id, closedAt: order.wage.shift.closedAt.toISOString() } : null,
+      reconciliation: order.completion?.reconciliation ?? null,
+    };
   }
 
   async create(input: OrderInput, createdById: string) {
@@ -193,7 +231,7 @@ export class OrdersService {
     };
   }
 
-  /** Đơn đã hủy không sửa hoặc hủy lại được. */
+  /** Đơn đã hủy hoặc đã hoàn thành không sửa hoặc hủy được. */
   private async openOrder(id: string) {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({
@@ -202,6 +240,7 @@ export class OrdersService {
     });
     if (!order) throw orderNotFound();
     if (order.status === 'CANCELLED') throw orderLocked();
+    if (order.status === 'COMPLETED') throw orderCompleted();
     return order;
   }
 }

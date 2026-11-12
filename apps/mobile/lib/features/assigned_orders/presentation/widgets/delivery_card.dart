@@ -7,7 +7,7 @@ import '../../data/late_level.dart';
 import '../../data/track_meter.dart';
 
 /// Nút chính ở đáy thẻ giao.
-enum DeliveryPrimary { none, startSolid, startOutline, arrive }
+enum DeliveryPrimary { none, startSolid, startOutline, arrive, report, complete }
 
 /// Giờ Việt Nam HH:mm, không theo múi giờ của máy.
 String vnClock(DateTime time) {
@@ -26,6 +26,8 @@ class DeliveryCard extends StatelessWidget {
     this.dayNote,
     this.startedAt,
     this.arrivedAt,
+    this.completedAt,
+    this.wageVnd,
     this.meters,
     this.unsynced = false,
     this.primary = DeliveryPrimary.none,
@@ -34,7 +36,7 @@ class DeliveryCard extends StatelessWidget {
     this.onDirections,
     this.onPrimary,
     this.late = LateLevel.none,
-    this.flashColor,
+    this.flashing = false,
   });
 
   final CourierOrder order;
@@ -47,7 +49,10 @@ class DeliveryCard extends StatelessWidget {
 
   /// Ghi chú thay số thứ tự, ví dụ "Hẹn 10/11".
   final String? dayNote;
-  final DateTime? startedAt, arrivedAt;
+  final DateTime? startedAt, arrivedAt, completedAt;
+
+  /// Công giao của đơn do máy chủ tính (Phase 6); null khi chưa có.
+  final int? wageVnd;
   final int? meters;
   final bool unsynced;
   final DeliveryPrimary primary;
@@ -56,14 +61,16 @@ class DeliveryCard extends StatelessWidget {
   /// Gần trễ hoặc trễ: dải trên đầu thẻ, nền vàng hoặc đỏ, chữ màu mực.
   final LateLevel late;
 
-  /// Màu nền lúc này của nhịp chớp (từ [FlashingCard]); null thì dùng màu đứng yên.
-  final Color? flashColor;
+  /// Thẻ nằm trên nền chớp của `FlashingCard`: nền thẻ trong suốt để thấy nền chớp phía sau.
+  final bool flashing;
 
   bool get _warning => late.kind != LateKind.none;
   WarningColors get _warn => late.kind == LateKind.late ? WarningColors.late : WarningColors.soon;
 
-  bool get _done => status == 'ARRIVED';
-  bool get _going => status == 'ON_THE_WAY';
+  /// Hoàn thành (Phase 6): thẻ đậm, nhãn xanh, không có hàng nút. Đã tới vẫn còn việc (ảnh, thu tiền).
+  bool get _done => status == 'COMPLETED';
+  bool get _arrived => status == 'ARRIVED';
+  bool get _going => status == 'ON_THE_WAY' || _arrived;
 
   OrderStatusStyle get _style => _done
       ? OrderStatusStyle.done
@@ -77,7 +84,7 @@ class DeliveryCard extends StatelessWidget {
     final fg = _warning ? AppPalette.ink : style.foreground;
     return Material(
       key: Key('delivery-card-${order.id}'),
-      color: _warning ? flashColor ?? _warn.still : style.background,
+      color: _warning ? (flashing ? Colors.transparent : _warn.still) : style.background,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -199,9 +206,15 @@ class DeliveryCard extends StatelessWidget {
     ],
   );
 
+  String _doneText(DateTime? at) {
+    final head = at == null ? 'Hoàn thành' : 'Hoàn thành ${vnClock(at)}';
+    if (wageVnd != null) return '$head · công ${Vnd.format(wageVnd!)}';
+    return unsynced ? '$head · công tính sau khi gửi' : head;
+  }
+
   Widget _status(Color fg) {
     if (_done) {
-      final at = arrivedAt;
+      final at = completedAt ?? arrivedAt;
       return Align(
         alignment: Alignment.centerLeft,
         child: Container(
@@ -215,7 +228,7 @@ class DeliveryCard extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  at == null ? 'Đã giao' : 'Đã giao ${vnClock(at)} · ${formatKm(meters)}',
+                  _doneText(at),
                   style: const TextStyle(color: CourierColors.doneTagText, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -224,7 +237,9 @@ class DeliveryCard extends StatelessWidget {
         ),
       );
     }
-    final text = _going && startedAt != null
+    final text = _arrived
+        ? (arrivedAt == null ? 'Đã tới' : 'Đã tới ${vnClock(arrivedAt!)} · ${formatKm(meters)}')
+        : _going && startedAt != null
         ? 'Đang giao · xuất phát ${vnClock(startedAt!)}'
         : (_going ? 'Đang giao' : 'Chờ giao');
     return Row(
@@ -285,8 +300,12 @@ class DeliveryCard extends StatelessWidget {
   );
 
   Widget _primary() {
-    final label = primary == DeliveryPrimary.arrive ? 'Tới nơi' : 'Xuất phát';
-    final icon = primary == DeliveryPrimary.arrive ? Icons.photo_camera_outlined : Icons.two_wheeler;
+    final (label, icon) = switch (primary) {
+      DeliveryPrimary.arrive => ('Tới nơi', Icons.photo_camera_outlined),
+      DeliveryPrimary.report => ('Ảnh báo cáo', Icons.add_a_photo_outlined),
+      DeliveryPrimary.complete => ('Hoàn thành đơn', Icons.task_alt),
+      _ => ('Xuất phát', Icons.two_wheeler),
+    };
     final content = FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon), const SizedBox(width: 8), Text(label)]),
@@ -310,6 +329,18 @@ class DeliveryCard extends StatelessWidget {
         key: Key('run-start-${order.id}'),
         onPressed: onPrimary,
         style: _outlined(CourierColors.start),
+        child: content,
+      ),
+      DeliveryPrimary.report || DeliveryPrimary.complete => FilledButton(
+        key: Key(primary == DeliveryPrimary.report ? 'primary-report-${order.id}' : 'primary-complete-${order.id}'),
+        onPressed: onPrimary,
+        style: FilledButton.styleFrom(
+          backgroundColor: CourierColors.start,
+          foregroundColor: Colors.white,
+          minimumSize: size,
+          shape: shape,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
         child: content,
       ),
       _ => FilledButton(

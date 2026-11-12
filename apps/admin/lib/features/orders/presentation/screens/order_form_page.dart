@@ -9,6 +9,7 @@ import '../../data/order_input.dart';
 import '../../data/order_models.dart';
 import '../../data/orders_repository.dart';
 import '../widgets/message_panel.dart';
+import '../widgets/completion_section.dart';
 import '../widgets/order_history.dart';
 import '../widgets/order_labels.dart';
 
@@ -53,7 +54,11 @@ class _OrderFormPageState extends State<OrderFormPage> {
   List<OrderEvent> _events = const [];
 
   OrderSummary? get _order => widget.order;
-  bool get _readOnly => _order?.isCancelled ?? false;
+  /// Đơn đã hủy hoặc đã hoàn thành (đã tính tiền) không sửa được; máy chủ cũng từ chối.
+  bool get _readOnly => (_order?.isCancelled ?? false) || _order?.status == 'COMPLETED';
+
+  /// Chi tiết đơn vừa tải (có bản hoàn thành từ Phase 6).
+  OrderSummary? _detail;
 
   @override
   void initState() {
@@ -83,6 +88,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
         if (existing != null) {
           _fill(existing);
           _events = existing.events;
+          _detail = existing;
         }
       });
     } on Exception catch (error) {
@@ -454,6 +460,20 @@ class _OrderFormPageState extends State<OrderFormPage> {
                         }),
                       ),
                     ),
+                    if (_detail?.completion case final completion?) ...[
+                      const SizedBox(height: 20),
+                      AdminPanel(
+                        title: 'Hoàn thành',
+                        child: CompletionSection(
+                          completion: completion,
+                          dueVnd: _detail!.dueVnd ?? 0,
+                          wage: _detail!.wage,
+                          loadPhoto: widget.orders.completionPhoto,
+                          shiftClosedAt: _detail!.shiftClosedAt,
+                          reconciliationNumber: _detail!.reconciliationNumber,
+                        ),
+                      ),
+                    ],
                     if (order != null && _events.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       AdminPanel(

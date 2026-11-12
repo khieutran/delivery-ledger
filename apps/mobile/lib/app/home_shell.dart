@@ -7,7 +7,10 @@ import '../features/assigned_orders/presentation/controllers/run_controller.dart
 import '../features/assigned_orders/presentation/widgets/run_actions.dart';
 import '../features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
 import '../features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
+import '../features/completion/presentation/controllers/completion_controller.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
+import '../features/shift/presentation/controllers/shift_controller.dart';
+import '../features/shift/presentation/screens/shift_screen.dart';
 import '../features/more/presentation/screens/more_page.dart';
 import '../features/push/push_service.dart';
 
@@ -20,6 +23,8 @@ class HomeShell extends StatefulWidget {
     this.push,
     this.healthCheck,
     this.runs,
+    this.completion,
+    this.shift,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -29,6 +34,12 @@ class HomeShell extends StatefulWidget {
 
   /// Chạy đơn (Phase 5).
   final RunController? runs;
+
+  /// Hoàn thành đơn (Phase 6).
+  final CompletionController? completion;
+
+  /// Ca làm (Phase 6).
+  final ShiftController? shift;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -98,6 +109,12 @@ class _HomeShellState extends State<HomeShell> {
     await widget.session.logout();
   }
 
+  VoidCallback? get _openShift {
+    final shift = widget.shift;
+    if (shift == null) return null;
+    return () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShiftScreen(controller: shift)));
+  }
+
   void _openConnectionCheck() => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => ConnectionCheckScreen(check: widget.healthCheck)));
@@ -107,8 +124,19 @@ class _HomeShellState extends State<HomeShell> {
     body: IndexedStack(
       index: _index,
       children: [
-        AssignedOrdersScreen(controller: widget.orders, initialDate: _selectedDate, runs: widget.runs),
-        MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),
+        AssignedOrdersScreen(
+          controller: widget.orders,
+          initialDate: _selectedDate,
+          runs: widget.runs,
+          completion: widget.completion,
+          onOpenShift: _openShift,
+        ),
+        MorePage(
+          controller: widget.session,
+          onCheckConnection: _openConnectionCheck,
+          onLogout: _logout,
+          onOpenShift: _openShift,
+        ),
       ],
     ),
     bottomNavigationBar: NavigationBar(

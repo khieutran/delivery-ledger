@@ -18,6 +18,7 @@ class IntroScene extends StatelessWidget {
     this.showButton = true,
     this.buttonOpacity = 0,
     this.onStart,
+    this.loading = false,
   });
 
   final String title;
@@ -35,6 +36,9 @@ class IntroScene extends StatelessWidget {
 
   /// Null thì nút không bấm được.
   final VoidCallback? onStart;
+
+  /// Đang đăng nhập hoặc tải sẵn: chỗ nút Đăng nhập thành vòng tải "Đang vào…".
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -101,28 +105,30 @@ class IntroScene extends StatelessWidget {
                   SizedBox(height: height * 0.04),
                   SizedBox(
                     height: 56,
-                    child: IgnorePointer(
-                      ignoring: onStart == null,
-                      child: Opacity(
-                        opacity: buttonOpacity,
-                        child: Transform.translate(
-                          offset: Offset(0, 12 * (1 - buttonOpacity)),
-                          child: ElevatedButton(
-                            key: const Key('intro-start'),
-                            onPressed: onStart ?? () {},
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: AppPalette.skyBottom,
-                              elevation: 0,
-                              fixedSize: const Size(232, 56),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                              textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    child: loading
+                        ? const _Loading()
+                        : IgnorePointer(
+                            ignoring: onStart == null,
+                            child: Opacity(
+                              opacity: buttonOpacity,
+                              child: Transform.translate(
+                                offset: Offset(0, 12 * (1 - buttonOpacity)),
+                                child: ElevatedButton(
+                                  key: const Key('intro-start'),
+                                  onPressed: onStart ?? () {},
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: AppPalette.skyBottom,
+                                    elevation: 0,
+                                    fixedSize: const Size(232, 56),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                                    textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                                  ),
+                                  child: const Text('Đăng nhập'),
+                                ),
+                              ),
                             ),
-                            child: const Text('Đăng nhập'),
                           ),
-                        ),
-                      ),
-                    ),
                   ),
                 ],
                 const Spacer(flex: 3),
@@ -138,6 +144,27 @@ class IntroScene extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Vòng tải trắng kèm chữ, đứng đúng chỗ nút Đăng nhập.
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      key: Key('intro-loading'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(dimension: 26, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white)),
+        SizedBox(width: 14),
+        Text(
+          'Đang vào…',
+          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 }
