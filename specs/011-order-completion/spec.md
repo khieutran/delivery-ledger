@@ -96,7 +96,7 @@ Trên trang quản lý, quản lý xem đơn hoàn thành kèm ảnh báo cáo, 
 **Acceptance Scenarios**:
 
 1. **Given** chi tiết đơn Hoàn thành trên web, **Then** hiện ba ảnh có nhãn và ảnh thêm (bấm phóng to), cách trả, tiền mặt nhận và lý do lệch nếu có, ảnh chuyển khoản, phí đơn, phí km, tổng công, mức giá đã áp dụng, ca chứa đơn, phiếu đối soát nếu có.
-2. **Given** mục Đối soát trên web, **Then** liệt kê đơn hoàn thành chưa đối soát, lọc theo nhân viên và ngày, mỗi dòng có ô tick, cách trả, tiền mặt nhận, công; có ô tick tất cả theo bộ lọc.
+2. **Given** mục Đối soát trên web, **Then** liệt kê đơn hoàn thành chưa đối soát, nhóm theo ca đã chốt (tick cả ca một lần), lọc theo nhân viên và ngày, mỗi dòng có ô tick, cách trả, tiền mặt nhận, công; có ô tick tất cả theo bộ lọc.
 3. **Given** đã tick ít nhất một đơn, **Then** thanh dưới hiện tổng của các đơn đã tick: tiền mặt đã nhận, số đơn chuyển khoản và tổng tiền chuyển khoản, tiền công, tiền phải nộp (tiền mặt − công).
 4. **Given** bấm **Tạo phiếu đối soát**, **Then** quản lý xác nhận đã đối chiếu chuyển khoản với sao kê, nhập số tiền mặt thực nhận (điền sẵn tiền phải nộp; số âm thì là tiền công ty trả nhân viên) và ghi chú nếu lệch; lưu tạo phiếu có số thứ tự, người tạo, giờ, danh sách đơn và các tổng; các đơn đó chuyển Đã đối soát.
 5. **Given** đơn đã thuộc một phiếu, **Then** không tick được để đưa vào phiếu khác; phiếu không sửa, không xóa từ giao diện.
@@ -151,7 +151,7 @@ Quản lý vào Cài đặt, xem và sửa bảng giá công giao (phí đơn đ
 - **FR-008**: Không có tiền tip ở bất kỳ màn hình, dữ liệu hay tổng nào.
 - **FR-009**: Ca làm: nhân viên chốt ca gồm mọi đơn hoàn thành của mình chưa thuộc ca nào; chỉ chốt được khi có ít nhất 1 đơn như vậy, tab Đang giao không còn đơn chưa hoàn thành, có mạng và không còn bản hoàn thành chờ gửi (máy chủ kiểm lại điều kiện); máy chủ lưu tiền mặt đã nhận, tiền công, tiền phải nộp (có thể âm) và khóa các đơn đó; gửi lặp không tạo ca thứ hai.
 - **FR-010**: Màn Ca làm trên app hiện đơn chưa chốt và ba tổng do máy chủ tính; đơn hoàn thành còn chờ gửi được liệt kê với nhãn "Chưa gửi, công tính sau khi gửi" và không cộng vào tổng (app không tự tính tiền); lịch sử ca đã chốt với trạng thái.
-- **FR-011**: Quản lý xem đơn Hoàn thành với ảnh, thanh toán, công; lọc trạng thái Hoàn thành và trạng thái đối soát; xem danh sách ca đã chốt của nhân viên.
+- **FR-011**: Quản lý xem đơn Hoàn thành với ảnh, thanh toán, công; lọc trạng thái Hoàn thành và trạng thái đối soát; trong mục Đối soát, đơn chờ được nhóm theo ca đã chốt (nhân viên, giờ chốt, tiền ca phải nộp, chọn cả ca một lần), đơn chưa vào ca ở nhóm riêng. (Chủ dự án chốt 2026-11-12: bỏ tab Ca làm riêng.)
 - **FR-012**: Quản lý tick các đơn hoàn thành chưa đối soát và tạo một phiếu đối soát: phiếu có số thứ tự, người tạo, giờ, danh sách đơn, tổng tiền mặt, tổng chuyển khoản, tổng công, tiền phải nộp, số tiền mặt thực nhận, ghi chú; mỗi đơn thuộc tối đa một phiếu; phiếu không sửa, không xóa; ca chuyển Đã đối soát khi mọi đơn của ca đã thuộc phiếu.
 - **FR-013**: Cài đặt có bảng giá công (có lịch sử) và tài khoản nhận tiền (ngân hàng, số tài khoản, tên chủ tài khoản); chỉ quản lý xem và sửa.
 - **FR-014**: Chịu mất mạng như Phase 5: ảnh và bản hoàn thành lưu trên máy, tự gửi khi có mạng, mỗi bản có mã riêng để không tạo trùng, thẻ ghi "Chưa đồng bộ" khi còn chờ gửi.

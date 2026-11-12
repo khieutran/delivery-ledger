@@ -13,6 +13,9 @@ class ReconciliationController extends ChangeNotifier {
   ReconFilter filter = const ReconFilter();
   List<ReconPerson> couriers = const [];
   List<ReconOrder> orders = const [];
+
+  /// Ca đã chốt theo mã, để đặt tên nhóm đơn (nhân viên, giờ chốt, tiền phải nộp của ca).
+  Map<String, ShiftRow> shifts = const {};
   final Set<String> selected = {};
   ReconPreview? preview;
   bool loading = true;
@@ -35,7 +38,12 @@ class ReconciliationController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      orders = await _repository.openOrders(filter);
+      final results = await Future.wait([
+        _repository.openOrders(filter),
+        _repository.shifts(ReconFilter(courierId: filter.courierId)),
+      ]);
+      orders = results[0] as List<ReconOrder>;
+      shifts = {for (final shift in results[1] as List<ShiftRow>) shift.id: shift};
       selected.removeWhere((id) => !orders.any((order) => order.id == id));
     } catch (failure) {
       error = errorMessage(failure);
@@ -52,6 +60,37 @@ class ReconciliationController extends ChangeNotifier {
 
   Future<void> toggle(String id) async {
     if (!selected.remove(id)) selected.add(id);
+    notifyListeners();
+    await _refreshPreview();
+  }
+
+  /// Nhóm đơn theo ca: các ca mới chốt trước, đơn chưa vào ca ở nhóm cuối (khóa null).
+  List<({ShiftRow? shift, List<ReconOrder> orders})> get groups {
+    final byShift = <String?, List<ReconOrder>>{};
+    for (final order in orders) {
+      byShift.putIfAbsent(order.shiftId, () => []).add(order);
+    }
+    final ids = byShift.keys.whereType<String>().toList()
+      ..sort((a, b) {
+        final at = shifts[a]?.closedAt, bt = shifts[b]?.closedAt;
+        if (at == null || bt == null) return at == null ? 1 : -1;
+        return bt.compareTo(at);
+      });
+    return [
+      for (final id in ids) (shift: shifts[id], orders: byShift[id]!),
+      if (byShift[null] case final unshifted?) (shift: null, orders: unshifted),
+    ];
+  }
+
+  bool shiftSelected(List<ReconOrder> group) => group.every((order) => selected.contains(order.id));
+
+  /// Tick hoặc bỏ tick cả nhóm đơn của một ca.
+  Future<void> toggleGroup(List<ReconOrder> group) async {
+    if (shiftSelected(group)) {
+      selected.removeAll(group.map((order) => order.id));
+    } else {
+      selected.addAll(group.map((order) => order.id));
+    }
     notifyListeners();
     await _refreshPreview();
   }

@@ -14,5 +14,5 @@
 - **Chi tiết đơn**: mục `completion-section`: ảnh có nhãn Trước/Sau/Toàn cảnh/Thêm, ảnh chuyển khoản; cách trả, tiền, ghi chú; phí đơn, phí km, tổng công, mức giá; ca; phiếu.
 - **Đối soát** (`ReconciliationPage`, menu "Đối soát"): lọc nhân viên, khoảng ngày; bảng đơn hoàn thành chưa đối soát có ô tick (`recon-check-<id>`), tick tất cả; nhãn "Nhân viên chưa chốt ca"; thanh tổng `recon-summary` (gọi preview); nút `recon-create` mở hộp thoại: ô đã đối chiếu chuyển khoản, `recon-received` điền sẵn phải nộp, ghi chú khi lệch.
 - **Phiếu đối soát**: danh sách, chi tiết phiếu kèm đơn.
-- **Ca làm**: danh sách ca theo nhân viên, ngày, ba số, trạng thái.
-- **Cài đặt**: mục Tài khoản nhận tiền (chọn ngân hàng, số tài khoản, tên; xem trước VietQR 10.000đ); mục Bảng giá công (mức hiện tại, lịch sử, thêm mức mới có ngày hiệu lực).
+- **Ca làm**: không còn tab riêng (chủ dự án chốt 2026-11-12); đơn chờ đối soát nhóm theo ca, đầu nhóm `recon-shift-<id>` ghi nhân viên, giờ chốt, tiền ca phải nộp, ô `recon-shift-check-<id>` chọn cả ca; đơn chưa vào ca ở nhóm `recon-unshifted`.
+- **Cài đặt** (lưới hai cột, chủ dự án chốt 2026-11-12): hàng trên là Công ty và Tài khoản nhận tiền (ô nhập bên trái, mã VietQR mẫu 10.000đ bên phải) cạnh nhau; hàng dưới là Bảng giá công trải ngang: mức đang áp dụng, nút `rate-add` mở hộp thoại thêm mức mới, bảng lịch sử có nhãn Đang áp dụng / Sắp áp dụng.

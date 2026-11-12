@@ -255,16 +255,25 @@ void main() {
     expect(find.text('1.463.000đ'), findsWidgets);
   });
 
-  testWidgets('lists closed shifts with their state', (tester) async {
+  testWidgets('groups waiting orders by closed shift; one tick picks the whole shift', (tester) async {
     await show(tester);
-    await tester.tap(find.text('Ca làm'));
+    // Không còn tab Ca làm: ca nằm ngay trong Chờ đối soát.
+    expect(find.text('Ca làm'), findsNothing);
+    final header = find.byKey(const Key('recon-shift-s1'));
+    expect(find.descendant(of: header, matching: find.textContaining('Lê Thị Lan')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.textContaining('3 đơn')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.textContaining('1.463.000đ')), findsOneWidget);
+    // Đơn chưa vào ca nằm nhóm riêng, sau các ca.
+    final unshifted = find.byKey(const Key('recon-unshifted'));
+    expect(tester.getTopLeft(unshifted).dy, greaterThan(tester.getTopLeft(header).dy));
+    expect(tester.getTopLeft(find.text('Khách 4')).dy, greaterThan(tester.getTopLeft(unshifted).dy));
+
+    await tester.tap(find.byKey(const Key('recon-shift-check-s1')));
     await tester.pumpAndSettle();
-    expect(find.text('Lê Thị Lan'), findsWidgets);
-    expect(
-      find.descendant(of: find.byKey(const Key('shift-state-s1')), matching: find.text('Chờ đối soát')),
-      findsOneWidget,
-    );
-    expect(find.text('1.463.000đ'), findsOneWidget);
+    expect(repository.previews.last.toSet(), {'1', '2', '3'});
+    await tester.tap(find.byKey(const Key('recon-shift-check-s1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('recon-summary')), findsNothing);
   });
 
   testWidgets('fits a narrow window', (tester) async {

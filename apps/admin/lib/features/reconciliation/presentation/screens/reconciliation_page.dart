@@ -20,7 +20,7 @@ class ReconciliationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -38,7 +38,6 @@ class ReconciliationPage extends StatelessWidget {
               tabs: [
                 Tab(text: 'Chờ đối soát'),
                 Tab(text: 'Phiếu đối soát'),
-                Tab(text: 'Ca làm'),
               ],
             ),
           ),
@@ -47,7 +46,6 @@ class ReconciliationPage extends StatelessWidget {
               children: [
                 _OpenOrdersTab(repository: repository),
                 _TicketsTab(repository: repository),
-                _ShiftsTab(repository: repository),
               ],
             ),
           ),
@@ -207,12 +205,21 @@ class _OpenOrdersTabState extends State<_OpenOrdersTab> with AutomaticKeepAliveC
           title: Text('Chọn tất cả ${controller.orders.length} đơn theo bộ lọc'),
         ),
         const Divider(height: 1),
-        for (final order in controller.orders)
-          _OrderRow(
-            order: order,
-            checked: controller.selected.contains(order.id),
-            onTap: () => controller.toggle(order.id),
+        // Nhân viên nộp tiền theo ca: mỗi ca một nhóm, tick một lần chọn cả ca.
+        for (final group in controller.groups) ...[
+          _GroupHeader(
+            shift: group.shift,
+            waiting: group.orders.length,
+            checked: controller.shiftSelected(group.orders),
+            onTap: () => controller.toggleGroup(group.orders),
           ),
+          for (final order in group.orders)
+            _OrderRow(
+              order: order,
+              checked: controller.selected.contains(order.id),
+              onTap: () => controller.toggle(order.id),
+            ),
+        ],
       ],
     );
   }
@@ -264,7 +271,6 @@ class _OrderRow extends StatelessWidget {
                       Text(methodLabel(order.method)),
                       _Pair(label: 'Tiền mặt', value: order.cashVnd),
                       _Pair(label: 'Công', value: order.wageVnd),
-                      if (order.shiftId == null) const _Tag(text: 'Nhân viên chưa chốt ca'),
                     ],
                   ),
                 ],
@@ -294,22 +300,22 @@ class _Pair extends StatelessWidget {
   );
 }
 
+/// Nhãn cảnh báo viền son.
 class _Tag extends StatelessWidget {
-  const _Tag({super.key, required this.text, this.color = AdminColors.son});
+  const _Tag({required this.text});
 
   final String text;
-  final Color color;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
-      border: Border.all(color: color),
+      border: Border.all(color: AdminColors.son),
       borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
+      style: const TextStyle(fontSize: 12, color: AdminColors.son, fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -523,67 +529,60 @@ class _TicketDialog extends StatelessWidget {
   }
 }
 
-class _ShiftsTab extends StatefulWidget {
-  const _ShiftsTab({required this.repository});
+/// Đầu nhóm đơn của một ca: nhân viên, giờ chốt, số đơn còn chờ và tiền ca phải nộp (máy chủ tính lúc chốt ca).
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.shift, required this.waiting, required this.checked, required this.onTap});
 
-  final ReconciliationRepository repository;
-
-  @override
-  State<_ShiftsTab> createState() => _ShiftsTabState();
-}
-
-class _ShiftsTabState extends State<_ShiftsTab> {
-  late Future<List<ShiftRow>> _shifts = widget.repository.shifts(const ReconFilter());
-
-  void _reload() => setState(() => _shifts = widget.repository.shifts(const ReconFilter()));
+  final ShiftRow? shift;
+  final int waiting;
+  final bool checked;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<ShiftRow>>(
-      future: _shifts,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return LoadView(error: errorMessage(snapshot.error!), onRetry: _reload);
-        final shifts = snapshot.data!;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          children: [
-            DoubleRuleFrame(
-              padding: const EdgeInsets.all(8),
-              child: shifts.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text('Chưa có ca nào được chốt', style: TextStyle(color: AdminColors.muted)),
-                    )
-                  : Column(
-                      children: [
-                        for (final shift in shifts)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            child: Wrap(
-                              spacing: 20,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(shift.courier.fullName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                Text('Chốt ${vnTime(shift.closedAt)} · ${shift.orderCount} đơn'),
-                                _Pair(label: 'Tiền mặt', value: shift.cashVnd),
-                                _Pair(label: 'Công', value: shift.wageVnd),
-                                _Pair(label: dueLabel(shift.dueVnd), value: shift.dueVnd.abs()),
-                                _Tag(
-                                  key: Key('shift-state-${shift.id}'),
-                                  text: shift.reconciled ? 'Đã đối soát' : 'Chờ đối soát',
-                                  color: shift.reconciled ? AdminColors.lam : AdminColors.kimEdge,
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
+    final shift = this.shift;
+    final title = shift == null
+        ? 'Nhân viên chưa chốt ca'
+        : '${shift.courier.fullName} · chốt ca ${vnTime(shift.closedAt)}';
+    final detail = shift == null
+        ? '$waiting đơn · tick từng đơn nếu nhân viên đã nộp tiền'
+        : [
+            waiting == shift.orderCount ? '$waiting đơn' : 'còn $waiting/${shift.orderCount} đơn chờ',
+            '${dueLabel(shift.dueVnd).toLowerCase()} cả ca ${Vnd.format(shift.dueVnd.abs())}',
+          ].join(' · ');
+    return Container(
+      key: Key(shift == null ? 'recon-unshifted' : 'recon-shift-${shift.id}'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: const BoxDecoration(
+        color: AdminColors.lamSoft,
+        border: Border(left: BorderSide(color: AdminColors.lam, width: 3)),
+      ),
+      child: Row(
+        children: [
+          if (shift != null)
+            Checkbox(key: Key('recon-shift-check-${shift.id}'), value: checked, onChanged: (_) => onTap())
+          else
+            const SizedBox(width: 12),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: shift == null ? AdminColors.son : AdminColors.lamDeep,
+                  ),
+                ),
+                Text(detail, style: const TextStyle(fontSize: 13, color: AdminColors.muted)),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+          if (shift != null) TextButton(onPressed: onTap, child: Text(checked ? 'Bỏ chọn ca' : 'Chọn cả ca')),
+        ],
+      ),
     );
   }
 }
