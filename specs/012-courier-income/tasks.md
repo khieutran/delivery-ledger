@@ -26,20 +26,20 @@ description: "Danh sách task Phase 012: tab Thu nhập và tab Giao hàng"
 
 ### Tests ⚠️
 
-- [ ] T002 [P] Test e2e `backend/test/income.e2e-spec.ts` cho `GET /me/income/day`: đơn của ngày theo ngày giao, sắp theo giờ hoàn thành, mỗi đơn có phí đơn, phí km, km, công, đơn đầu, `closed`; `wageVnd` gồm cả đơn chưa chốt; `pending` true/false; ca chốt trong ngày (giờ VN) kèm `reconciled`; ca chốt sau nửa đêm thuộc ngày chốt, đơn thuộc ngày giao; ngày không có đơn trả mảng rỗng; `day` sai dạng hoặc sau hôm nay → 400; nhân viên khác không thấy đơn của mình; quản lý 403
-- [ ] T003 [P] Test e2e trong cùng file cho `GET /me/income/month`: chỉ đơn đã vào ca vào `wageVnd`, `orderFeeVnd`, `kmFeeVnd`, `orderCount`, `dayCount`; đơn chưa chốt vào `pending`; `days` CLOSED / PENDING (ngày có cả đơn đã chốt và chưa chốt là CLOSED); chốt ca thì ngày chuyển CLOSED và tổng tăng đúng; `shifts` mới nhất trước theo giờ chốt trong tháng; tháng trống trả 0; `month` sai dạng hoặc sau tháng hiện tại → 400; quản lý 403; chạy được với `TZ=UTC`
-- [ ] T004 [P] Thêm hai route vào `backend/test/permission-matrix.e2e-spec.ts` (ẩn danh 401, nhân viên 200, quản lý 403)
-- [ ] T005 [P] Test `apps/mobile/test/features/income/data/income_models_test.dart`: `IncomeDay.fromJson` và `IncomeMonth.fromJson` đọc đúng JSON như `contracts/api.md` (dán nguyên mẫu máy chủ trả, bài học Phase 6), thiếu trường tùy chọn không lỗi
-- [ ] T006 [P] Test `apps/mobile/test/features/income/data/income_cache_test.dart`: lưu, đọc lại theo khóa `day:`/`month:`/`shift:current` kèm giờ tải; xóa hết khi đăng xuất (box dạng bytes như Phase 6)
-- [ ] T007 [P] Test `apps/mobile/test/features/income/presentation/controllers/income_controller_test.dart`: tải ngày/tháng; mất mạng dùng bản lưu và cờ offline kèm giờ; không có bản lưu thì lỗi; đổi ngày, đổi tháng; không tiến quá hôm nay/tháng hiện tại; ngày VN tính đúng khi máy chạy `TZ=UTC`
-- [ ] T008 [P] Sửa `apps/mobile/test/app/home_shell_test.dart`: ba tab theo thứ tự Giao Hàng, Thu nhập, Khác (`tab-income`), mở app chọn Giao Hàng, chọn Thu nhập thì hiện `IncomeScreen`
+- [X] T002 [P] Test e2e `backend/test/income.e2e-spec.ts` cho `GET /me/income/day`: đơn của ngày theo ngày giao, sắp theo giờ hoàn thành, mỗi đơn có phí đơn, phí km, km, công, đơn đầu, `closed`; `wageVnd` gồm cả đơn chưa chốt; `pending` true/false; ca chốt trong ngày (giờ VN) kèm `reconciled`; ca chốt sau nửa đêm thuộc ngày chốt, đơn thuộc ngày giao; ngày không có đơn trả mảng rỗng; `day` sai dạng hoặc sau hôm nay → 400; nhân viên khác không thấy đơn của mình; quản lý 403
+- [X] T003 [P] Test e2e trong cùng file cho `GET /me/income/month`: chỉ đơn đã vào ca vào `wageVnd`, `orderFeeVnd`, `kmFeeVnd`, `orderCount`, `dayCount`; đơn chưa chốt vào `pending`; `days` CLOSED / PENDING (ngày có cả đơn đã chốt và chưa chốt là CLOSED); chốt ca thì ngày chuyển CLOSED và tổng tăng đúng; `shifts` mới nhất trước theo giờ chốt trong tháng; tháng trống trả 0; `month` sai dạng hoặc sau tháng hiện tại → 400; quản lý 403; chạy được với `TZ=UTC`
+- [X] T004 [P] Thêm hai route vào `backend/test/permission-matrix.e2e-spec.ts` (ẩn danh 401, nhân viên 200, quản lý 403)
+- [X] T005 [P] Test `apps/mobile/test/features/income/data/income_models_test.dart`: `IncomeDay.fromJson` và `IncomeMonth.fromJson` đọc đúng JSON như `contracts/api.md` (dán nguyên mẫu máy chủ trả, bài học Phase 6), thiếu trường tùy chọn không lỗi
+- [X] T006 [P] Test `apps/mobile/test/features/income/data/income_cache_test.dart`: lưu, đọc lại theo khóa `day:`/`month:`/`shift:current` kèm giờ tải; xóa hết khi đăng xuất (box dạng bytes như Phase 6)
+- [X] T007 [P] Test `apps/mobile/test/features/income/presentation/controllers/income_controller_test.dart`: tải ngày/tháng; mất mạng dùng bản lưu và cờ offline kèm giờ; không có bản lưu thì lỗi; đổi ngày, đổi tháng; không tiến quá hôm nay/tháng hiện tại; ngày VN tính đúng khi máy chạy `TZ=UTC`
+- [X] T008 [P] Sửa `apps/mobile/test/app/home_shell_test.dart`: ba tab theo thứ tự Giao Hàng, Thu nhập, Khác (`tab-income`), mở app chọn Giao Hàng, chọn Thu nhập thì hiện `IncomeScreen`
 
 ### Implementation
 
-- [ ] T009 `backend/src/earnings/dto/income.dto.ts` (đọc `day`, `month`, dạng trả về), `backend/src/earnings/income.service.ts` (cộng từ `order_wages`, `shifts`, `order_completions`, `orders`; ngày giờ VN), `backend/src/earnings/income.controller.ts` (`@Roles('COURIER')`), đăng ký trong `backend/src/earnings/earnings.module.ts`; T002–T004 xanh
-- [ ] T010 [P] `apps/mobile/lib/features/income/data/income_models.dart`, `income_repository.dart`, `income_cache.dart`; T005, T006 xanh
-- [ ] T011 `apps/mobile/lib/features/income/presentation/controllers/income_controller.dart`; T007 xanh
-- [ ] T012 `apps/mobile/lib/app/home_shell.dart` (tab giữa, `IndexedStack` ba con) và `apps/mobile/lib/main.dart` (mở box `income_cache`, tạo repository/controller, xóa box khi đăng xuất); `IncomeScreen` tạm có hai tab con rỗng; T008 xanh
+- [X] T009 `backend/src/earnings/dto/income.dto.ts` (đọc `day`, `month`, dạng trả về), `backend/src/earnings/income.service.ts` (cộng từ `order_wages`, `shifts`, `order_completions`, `orders`; ngày giờ VN), `backend/src/earnings/income.controller.ts` (`@Roles('COURIER')`), đăng ký trong `backend/src/earnings/earnings.module.ts`; T002–T004 xanh
+- [X] T010 [P] `apps/mobile/lib/features/income/data/income_models.dart`, `income_repository.dart`, `income_cache.dart`; T005, T006 xanh
+- [X] T011 `apps/mobile/lib/features/income/presentation/controllers/income_controller.dart`; T007 xanh
+- [X] T012 `apps/mobile/lib/app/home_shell.dart` (tab giữa, `IndexedStack` ba con) và `apps/mobile/lib/main.dart` (mở box `income_cache`, tạo repository/controller, xóa box khi đăng xuất); `IncomeScreen` tạm có hai tab con rỗng; T008 xanh
 
 **Checkpoint**: API trả đúng số; app có tab Thu nhập.
 
@@ -53,13 +53,13 @@ description: "Danh sách task Phase 012: tab Thu nhập và tab Giao hàng"
 
 ### Tests ⚠️
 
-- [ ] T013 [P] [US1] Test `apps/mobile/test/features/income/presentation/widgets/open_shift_card_test.dart` và bổ sung test `ShiftController` (mất mạng dùng bản lưu `shift:current`: hiện ba số đã tải kèm giờ, Chốt ca tắt; chưa có bản lưu thì báo chưa có mạng): ba số `shift-cash`/`shift-wage`/`shift-due`, số âm "Công ty trả bạn", thanh chia, `shift-close` tắt kèm ba lý do Phase 6 (còn đơn đang giao, còn đơn chưa gửi, chưa có đơn), hỏi lại rồi chốt, mất mạng báo lỗi và bấm lại không tạo ca thứ hai (dùng `ShiftController` giả)
-- [ ] T014 [P] [US1] Test `apps/mobile/test/features/income/presentation/widgets/day_view_test.dart`: đầu màn "Công hôm nay" + "· chờ chốt ca" khi `pending`; đơn có phần tách "Đơn đầu 120.000đ + km 11.000đ (17,2 km)" và công, không có cách trả hay tiền thu; đơn chưa gửi "công tính sau khi gửi"; ca đã chốt trong ngày kèm nhãn đối soát; ngày khác hôm nay không có `open-shift`; `income-next` tắt ở hôm nay; dòng `income-offline` khi dùng bản lưu; màn 320 điểm chữ 1,5 lần không tràn
+- [X] T013 [P] [US1] Test `apps/mobile/test/features/income/presentation/widgets/open_shift_card_test.dart` và bổ sung test `ShiftController` (mất mạng dùng bản lưu `shift:current`: hiện ba số đã tải kèm giờ, Chốt ca tắt; chưa có bản lưu thì báo chưa có mạng): ba số `shift-cash`/`shift-wage`/`shift-due`, số âm "Công ty trả bạn", thanh chia, `shift-close` tắt kèm ba lý do Phase 6 (còn đơn đang giao, còn đơn chưa gửi, chưa có đơn), hỏi lại rồi chốt, mất mạng báo lỗi và bấm lại không tạo ca thứ hai (dùng `ShiftController` giả)
+- [X] T014 [P] [US1] Test `apps/mobile/test/features/income/presentation/widgets/day_view_test.dart`: đầu màn "Công hôm nay" + "· chờ chốt ca" khi `pending`; đơn có phần tách "Đơn đầu 120.000đ + km 11.000đ (17,2 km)" và công, không có cách trả hay tiền thu; đơn chưa gửi "công tính sau khi gửi"; ca đã chốt trong ngày kèm nhãn đối soát; ngày khác hôm nay không có `open-shift`; `income-next` tắt ở hôm nay; dòng `income-offline` khi dùng bản lưu; màn 320 điểm chữ 1,5 lần không tràn
 
 ### Implementation
 
-- [ ] T015 [US1] `apps/mobile/lib/features/income/presentation/widgets/open_shift_card.dart` (dùng `ShiftController`); sửa `apps/mobile/lib/features/shift/presentation/controllers/shift_controller.dart` nhận `IncomeCache` để lưu/đọc `shift:current`; T013 xanh
-- [ ] T016 [US1] `apps/mobile/lib/features/income/presentation/widgets/day_view.dart` và tab con Ngày trong `apps/mobile/lib/features/income/presentation/screens/income_screen.dart` (kéo để làm mới, tải lại sau khi chốt ca hoặc hoàn thành đơn; với hôm nay ghép thêm các đơn đã bấm hoàn thành trên máy mà chưa gửi, lấy từ `CompletionController`, ghi "công tính sau khi gửi" và không cộng vào số máy chủ); T014 xanh
+- [X] T015 [US1] `apps/mobile/lib/features/income/presentation/widgets/open_shift_card.dart` (dùng `ShiftController`); sửa `apps/mobile/lib/features/shift/presentation/controllers/shift_controller.dart` nhận `IncomeCache` để lưu/đọc `shift:current`; T013 xanh
+- [X] T016 [US1] `apps/mobile/lib/features/income/presentation/widgets/day_view.dart` và tab con Ngày trong `apps/mobile/lib/features/income/presentation/screens/income_screen.dart` (kéo để làm mới, tải lại sau khi chốt ca hoặc hoàn thành đơn; với hôm nay ghép thêm các đơn đã bấm hoàn thành trên máy mà chưa gửi, lấy từ `CompletionController`, ghi "công tính sau khi gửi" và không cộng vào số máy chủ); T014 xanh
 - [ ] T017 [US1] Chạy quickstart mục 2 trên máy ảo, chụp ảnh `specs/012-courier-income/screens/`, ghi `verification.md`
 
 **Checkpoint**: Chốt ca làm được ở tab Thu nhập.
@@ -74,13 +74,13 @@ description: "Danh sách task Phase 012: tab Thu nhập và tab Giao hàng"
 
 ### Tests ⚠️
 
-- [ ] T018 [P] [US3] Sửa `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`: `section-going` "Đang giao · N" mở sẵn với đơn chưa Hoàn thành theo thứ tự tuyến; `section-done` "Đã giao · M" thu gọn, có tổng công, mở ra là thẻ Hoàn thành theo giờ hoàn thành; bấm tiêu đề mở/đóng; hoàn thành một đơn (kể cả bản chưa gửi) chuyển mục ngay; kéo đổi thứ tự chỉ trong Đang giao, đơn đã tới vẫn cố định; Đang giao trống hiện `all-delivered` với câu chỉ sang tab Thu nhập; không còn `shift-open`; đơn quá hạn mang sang (carry-over) nằm đầu mục Đang giao; 20 đơn (12 đã giao, 8 chưa giao): 8 thẻ chưa giao hiện ngay sau tiêu đề Đang giao, không có thẻ Hoàn thành nào trước chúng (SC-003)
-- [ ] T019 [P] [US3] Sửa `apps/mobile/test/features/assigned_orders/presentation/screens/assigned_orders_screen_test.dart`: tab trên "Giao hàng (n)" và "Chờ liên hệ (n)"; ba số đầu màn giữ nguyên; dựng lại màn thì về mặc định mở/đóng
+- [X] T018 [P] [US3] Sửa `apps/mobile/test/features/assigned_orders/presentation/screens/today_view_test.dart`: `section-going` "Đang giao · N" mở sẵn với đơn chưa Hoàn thành theo thứ tự tuyến; `section-done` "Đã giao · M" thu gọn, có tổng công, mở ra là thẻ Hoàn thành theo giờ hoàn thành; bấm tiêu đề mở/đóng; hoàn thành một đơn (kể cả bản chưa gửi) chuyển mục ngay; kéo đổi thứ tự chỉ trong Đang giao, đơn đã tới vẫn cố định; Đang giao trống hiện `all-delivered` với câu chỉ sang tab Thu nhập; không còn `shift-open`; đơn quá hạn mang sang (carry-over) nằm đầu mục Đang giao; 20 đơn (12 đã giao, 8 chưa giao): 8 thẻ chưa giao hiện ngay sau tiêu đề Đang giao, không có thẻ Hoàn thành nào trước chúng (SC-003)
+- [X] T019 [P] [US3] Sửa `apps/mobile/test/features/assigned_orders/presentation/screens/assigned_orders_screen_test.dart`: tab trên "Giao hàng (n)" và "Chờ liên hệ (n)"; ba số đầu màn giữ nguyên; dựng lại màn thì về mặc định mở/đóng
 
 ### Implementation
 
-- [ ] T020 [US3] Sửa `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` (tiêu đề mục trong `header`, mục Đã giao ở `footer`, trạng thái mở/đóng, bỏ `shift-open` và `onOpenShift`, ô `all-delivered` gọi `onOpenIncome`); T018 xanh
-- [ ] T021 [US3] Sửa `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` (nhãn tab, truyền `onOpenIncome` thay `onOpenShift`) và `apps/mobile/lib/app/home_shell.dart` (chuyển sang tab Thu nhập); T019 xanh
+- [X] T020 [US3] Sửa `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` (tiêu đề mục trong `header`, mục Đã giao ở `footer`, trạng thái mở/đóng, bỏ `shift-open` và `onOpenShift`, ô `all-delivered` gọi `onOpenIncome`); T018 xanh
+- [X] T021 [US3] Sửa `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` (nhãn tab, truyền `onOpenIncome` thay `onOpenShift`) và `apps/mobile/lib/app/home_shell.dart` (chuyển sang tab Thu nhập); T019 xanh
 - [ ] T022 [US3] Chạy quickstart mục 1 bước 1–5 trên máy ảo, ghi `verification.md`
 
 ---

@@ -60,6 +60,17 @@ class FakeApi implements ApiClient {
     calls.add('$method $path');
     if (path == '/me') return {...testUser.toJson(), 'isActive': true};
     if (path.startsWith('/me/orders')) return {'items': <dynamic>[], 'serverTime': '2026-11-08T02:00:00Z'};
+    if (path.startsWith('/me/income/day')) {
+      return {
+        'day': path.split('=').last,
+        'wageVnd': 0,
+        'pending': false,
+        'orders': <dynamic>[],
+        'shifts': <dynamic>[],
+      };
+    }
+    if (path.startsWith('/me/income/month'))
+      return {'month': path.split('=').last, 'days': <dynamic>[], 'shifts': <dynamic>[]};
     return null;
   }
 }

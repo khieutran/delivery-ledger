@@ -194,7 +194,7 @@ void main() {
     await show(tester, pending: false);
     expect(tester.getTopLeft(find.byKey(const Key('tab-delivery'))).dx,
         lessThan(tester.getTopLeft(find.byKey(const Key('tab-pending'))).dx));
-    expect(find.text('Đang giao (2)'), findsOneWidget);
+    expect(find.text('Giao hàng (2)'), findsOneWidget);
     expect(find.text('Chờ liên hệ (1)'), findsOneWidget);
     expect(find.byKey(const Key('delivery-card-4')), findsOneWidget);
     expect(find.byKey(const Key('day-picker')), findsNothing);

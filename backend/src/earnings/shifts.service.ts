@@ -56,7 +56,8 @@ export class ShiftsService {
     return open === 0;
   }
 
-  private async toShift(shift: Shift) {
+  /** Ca đã chốt như app và trang quản lý thấy, kèm trạng thái đối soát. */
+  async view(shift: Shift) {
     return {
       id: shift.id,
       closedAt: shift.closedAt.toISOString(),
@@ -73,7 +74,7 @@ export class ShiftsService {
     const existing = await this.prisma.shift.findUnique({ where: { id } });
     if (existing) {
       if (existing.courierId !== courierId) throw new ApiError(404, 'SHIFT_NOT_FOUND', 'Không có ca này');
-      return { created: false, shift: await this.toShift(existing) };
+      return { created: false, shift: await this.view(existing) };
     }
     const shift = await this.prisma.$transaction(async (tx) => {
       // Khóa theo nhân viên để hai lần bấm cùng lúc không chốt hai ca cho cùng các đơn.
@@ -99,7 +100,7 @@ export class ShiftsService {
       });
       return created;
     });
-    return { created: true, shift: await this.toShift(shift) };
+    return { created: true, shift: await this.view(shift) };
   }
 
   /** Ca đã chốt cho quản lý, lọc theo nhân viên và ngày chốt (giờ Việt Nam), mới nhất trước. */
@@ -114,12 +115,12 @@ export class ShiftsService {
       take: 200,
     });
     return {
-      items: await Promise.all(shifts.map(async (shift) => ({ ...(await this.toShift(shift)), courier: shift.courier }))),
+      items: await Promise.all(shifts.map(async (shift) => ({ ...(await this.view(shift)), courier: shift.courier }))),
     };
   }
 
   async history(courierId: string) {
     const shifts = await this.prisma.shift.findMany({ where: { courierId }, orderBy: { closedAt: 'desc' }, take: 60 });
-    return { items: await Promise.all(shifts.map((shift) => this.toShift(shift))) };
+    return { items: await Promise.all(shifts.map((shift) => this.view(shift))) };
   }
 }

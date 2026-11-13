@@ -8,13 +8,17 @@ import 'package:so_giao_hang/app/home_shell.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/contact_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
+import 'package:so_giao_hang/features/income/data/income_cache.dart';
+import 'package:so_giao_hang/features/income/data/income_repository.dart';
+import 'package:so_giao_hang/features/income/presentation/controllers/income_controller.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../support/test_app.dart';
 
 void main() {
   late Directory directory;
-  late Box<dynamic> ordersBox, contactsBox;
+  late Box<dynamic> ordersBox, contactsBox, incomeBox;
+  late IncomeController income;
   late FakeApi api;
   late SessionController session;
   late AssignedOrdersController orders;
@@ -24,12 +28,17 @@ void main() {
     Hive.init(directory.path);
     ordersBox = await Hive.openBox<dynamic>('assigned_orders', bytes: Uint8List(0));
     contactsBox = await Hive.openBox<dynamic>('pending_contacts', bytes: Uint8List(0));
+    incomeBox = await Hive.openBox<dynamic>('income_cache', bytes: Uint8List(0));
     api = FakeApi();
     session = await testSession(api);
     contacts = ContactQueue(api: api, box: contactsBox, token: () => session.token);
     orders = AssignedOrdersController(
       CourierOrdersRepository(api: api, box: ordersBox, token: () => session.token),
       queue: contacts,
+    );
+    income = IncomeController(
+      repository: IncomeRepository(api: api, token: () => session.token),
+      cache: IncomeCache(incomeBox),
     );
   });
   tearDown(() async {
@@ -39,11 +48,17 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  testWidgets('chỉ còn hai tab Đơn và Khác', (tester) async {
-    await pumpScreen(tester, HomeShell(session: session, orders: orders, contacts: contacts));
-    expect(find.text('Giao Hàng'), findsOneWidget);
-    expect(find.text('Khác'), findsOneWidget);
-    expect(find.text('Thu Nhập'), findsNothing);
+  testWidgets('ba tab Giao Hàng, Thu nhập, Khác theo thứ tự; mở app ở Giao Hàng (Phase 012)', (tester) async {
+    await pumpScreen(tester, HomeShell(session: session, orders: orders, contacts: contacts, income: income));
+    final x = [
+      for (final key in ['tab-orders', 'tab-income', 'tab-more']) tester.getCenter(find.byKey(Key(key))).dx,
+    ];
+    expect(x[0] < x[1] && x[1] < x[2], isTrue);
+    expect(find.text('Thu nhập'), findsOneWidget);
+    expect(find.byKey(const Key('income-screen')), findsNothing);
+    await tester.tap(find.byKey(const Key('tab-income')));
+    await settle(tester);
+    expect(find.byKey(const Key('income-screen')), findsOneWidget);
     expect(find.text('Bắt đầu ca'), findsNothing);
     expect(find.byIcon(Icons.add), findsNothing);
     await tester.tap(find.byKey(const Key('tab-more')));
@@ -54,22 +69,24 @@ void main() {
   testWidgets('thanh tab không tràn với chữ 1,5 lần', (tester) async {
     await pumpScreen(
       tester,
-      HomeShell(session: session, orders: orders, contacts: contacts),
+      HomeShell(session: session, orders: orders, contacts: contacts, income: income),
       size: const Size(320, 568),
       textScale: 1.5,
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('đăng xuất xóa hai box', (tester) async {
+  testWidgets('đăng xuất xóa box đơn, liên hệ và bản lưu thu nhập', (tester) async {
     await ordersBox.put('snapshot', {'fetchedAt': '2026-11-08T02:00:00Z', 'orders': <dynamic>[]});
     await contactsBox.put('items', <String>[]);
-    await pumpScreen(tester, HomeShell(session: session, orders: orders, contacts: contacts));
+    await incomeBox.put('month:2026-11', {'json': <String, dynamic>{}, 'fetchedAt': '2026-11-13T02:00:00Z'});
+    await pumpScreen(tester, HomeShell(session: session, orders: orders, contacts: contacts, income: income));
     await tester.tap(find.byKey(const Key('tab-more')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('more-logout')));
     await settle(tester);
     expect(ordersBox.isEmpty, isTrue);
     expect(contactsBox.isEmpty, isTrue);
+    expect(incomeBox.isEmpty, isTrue);
   });
 }

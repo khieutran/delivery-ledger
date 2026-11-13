@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../../../../app/app_theme.dart';
 import '../../../../shared/formatters.dart';
 import '../../data/courier_order.dart';
 import '../../data/maps_links.dart';
@@ -17,7 +18,8 @@ import '../widgets/route_maps.dart';
 import '../widgets/run_actions.dart';
 import '../../data/order_status.dart';
 
-/// Tab Đang giao: tuyến hôm nay, thẻ ba tầng, Xuất phát và Tới nơi ngay trên thẻ.
+/// Tab Giao hàng: tuyến hôm nay chia hai mục Đang giao (mở sẵn) và Đã giao (thu gọn sẵn); thẻ ba tầng,
+/// Xuất phát và Tới nơi ngay trên thẻ (specs/012 US3).
 class TodayView extends StatefulWidget {
   const TodayView({
     super.key,
@@ -30,7 +32,7 @@ class TodayView extends StatefulWidget {
     this.onDragging,
     this.onScrolling,
     this.onComplete,
-    this.onOpenShift,
+    this.onOpenIncome,
   });
 
   final AssignedOrdersController controller;
@@ -55,8 +57,8 @@ class TodayView extends StatefulWidget {
   /// Mở Ảnh báo cáo, Thanh toán cho đơn đã tới (Phase 6); null thì thẻ đã tới không có nút chính.
   final void Function(CourierOrder order)? onComplete;
 
-  /// Mở Ca làm; nút Chốt ca thay chỗ Cả tuyến khi mọi đơn hôm nay đã hoàn thành (Phase 6).
-  final VoidCallback? onOpenShift;
+  /// Sang tab Thu nhập (chốt ca ở đó) từ ô "Đã giao hết đơn hôm nay" (Phase 012).
+  final VoidCallback? onOpenIncome;
 
   @override
   State<TodayView> createState() => _TodayViewState();
@@ -64,6 +66,10 @@ class TodayView extends StatefulWidget {
 
 class _TodayViewState extends State<TodayView> {
   AssignedOrdersController get _orders => widget.controller;
+
+  /// Mở/thu gọn hai mục; không lưu, mỗi lần mở app về mặc định (FR-010).
+  bool _goingOpen = true;
+  bool _doneOpen = false;
 
   /// Mã đơn đã hiện từ trước; đơn có mã mới (sau lần tải đầu) xuất hiện bằng hiệu ứng (specs/010 R4).
   Set<String>? _seen;
@@ -77,7 +83,10 @@ class _TodayViewState extends State<TodayView> {
       _seen = {for (final order in items) order.id};
       return;
     }
-    final fresh = {for (final order in items) if (!seen.contains(order.id)) order.id};
+    final fresh = {
+      for (final order in items)
+        if (!seen.contains(order.id)) order.id,
+    };
     if (fresh.isEmpty) return;
     seen.addAll(fresh);
     _arrived = fresh;
@@ -127,15 +136,15 @@ class _TodayViewState extends State<TodayView> {
   Widget build(BuildContext context) {
     final runs = widget.runs;
     return ListenableBuilder(
-      listenable: Listenable.merge([_orders, ?runs, if (runs?.completions case final Listenable completions) completions]),
+      listenable: Listenable.merge([
+        _orders,
+        ?runs,
+        if (runs?.completions case final Listenable completions) completions,
+      ]),
       builder: (context, _) {
         final today = _orders.today();
         final day = _orders.todayDay;
-        final allDone =
-            today.stops.isNotEmpty &&
-            today.carryOver.isEmpty &&
-            today.stops.every((stop) => _statusOf(stop) == 'COMPLETED');
-        final header = Padding(
+        final dateRow = Padding(
           padding: const EdgeInsets.fromLTRB(2, 8, 0, 8),
           child: Row(
             children: [
@@ -146,22 +155,13 @@ class _TodayViewState extends State<TodayView> {
                 ),
               ),
               const SizedBox(width: 8),
-              if (widget.onOpenShift != null && allDone)
-                FilledButton.icon(
-                  key: const Key('shift-open'),
-                  onPressed: widget.onOpenShift,
-                  style: FilledButton.styleFrom(minimumSize: const Size(44, 44)),
-                  icon: const Icon(Icons.point_of_sale, size: 20),
-                  label: const Text('Chốt ca'),
-                )
-              else
-                OutlinedButton.icon(
-                  key: const Key('whole-route'),
-                  onPressed: today.stops.isEmpty ? null : _wholeRoute,
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
-                  icon: const Icon(Icons.map_outlined, size: 20),
-                  label: const Text('Cả tuyến'),
-                ),
+              OutlinedButton.icon(
+                key: const Key('whole-route'),
+                onPressed: today.stops.isEmpty ? null : _wholeRoute,
+                style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
+                icon: const Icon(Icons.map_outlined, size: 20),
+                label: const Text('Cả tuyến'),
+              ),
             ],
           ),
         );
@@ -170,7 +170,7 @@ class _TodayViewState extends State<TodayView> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
             children: [
-              header,
+              dateRow,
               const SizedBox(height: 48),
               const Icon(Icons.event_available_outlined, size: 48, color: AppPalette.muted),
               const SizedBox(height: 12),
@@ -191,14 +191,52 @@ class _TodayViewState extends State<TodayView> {
           );
         }
         final firstOpen = today.stops.where((stop) => !isArrivedOrDone(_statusOf(stop))).firstOrNull?.id;
-        final items = [...today.carryOver, ...today.stops];
-        _track(items);
-        final fixed = today.carryOver.length + today.stops.where((stop) => isArrivedOrDone(_statusOf(stop))).length;
+        final openStops = today.stops.where((stop) => _statusOf(stop) != 'COMPLETED').toList();
+        final going = [...today.carryOver, ...openStops];
+        final done = today.stops.where((stop) => _statusOf(stop) == 'COMPLETED').toList()
+          ..sort((a, b) => (_completedAt(a) ?? DateTime(0)).compareTo(_completedAt(b) ?? DateTime(0)));
+        _track([...going, ...done]);
+        final items = _goingOpen ? going : const <CourierOrder>[];
+        final fixed = today.carryOver.length + openStops.where((stop) => isArrivedOrDone(_statusOf(stop))).length;
+        final wage = done.fold<int>(0, (sum, order) => sum + (order.wageVnd ?? 0));
         final list = ReorderableListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
           buildDefaultDragHandles: false,
-          header: header,
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              dateRow,
+              _SectionHeader(
+                key: const Key('section-going'),
+                title: 'Đang giao',
+                count: going.length,
+                open: _goingOpen,
+                onTap: () => setState(() => _goingOpen = !_goingOpen),
+              ),
+            ],
+          ),
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_goingOpen && going.isEmpty) _AllDelivered(onOpenIncome: widget.onOpenIncome),
+              _SectionHeader(
+                key: const Key('section-done'),
+                title: 'Đã giao',
+                count: done.length,
+                open: _doneOpen,
+                done: true,
+                summary: wage > 0 ? 'công ${Vnd.format(wage)}' : null,
+                onTap: () => setState(() => _doneOpen = !_doneOpen),
+              ),
+              if (_doneOpen)
+                for (final order in done)
+                  KeyedSubtree(
+                    key: ValueKey('done-${order.id}'),
+                    child: _card(order, index: today.stops.indexOf(order) + 1),
+                  ),
+            ],
+          ),
           itemCount: items.length,
           onReorder: (from, to) => _reorder(items, fixed, from, to),
           proxyDecorator: liftedCardDecorator,
@@ -214,7 +252,7 @@ class _TodayViewState extends State<TodayView> {
               animate: _arrived.contains(order.id),
               child: carried
                   ? _card(order, dayNote: 'Hẹn ${_dayMonth(order.ceremonyDate)}')
-                  : _card(order, index: index - today.carryOver.length + 1, firstOpen: firstOpen),
+                  : _card(order, index: today.stops.indexOf(order) + 1, firstOpen: firstOpen),
             );
             if (index < fixed) return KeyedSubtree(key: ValueKey(order.id), child: card);
             return Semantics(
@@ -289,5 +327,132 @@ class _TodayViewState extends State<TodayView> {
     );
   }
 
+  DateTime? _completedAt(CourierOrder order) =>
+      order.completion?.completedAt ?? widget.runs?.completions?.completedAt(order.id);
+
   String _dayMonth(DateTime day) => '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}';
+}
+
+/// Tiêu đề một mục: mũi tên mở/đóng, tên mục, số đơn; mục Đã giao có thêm tổng công bên phải.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    super.key,
+    required this.title,
+    required this.count,
+    required this.open,
+    required this.onTap,
+    this.done = false,
+    this.summary,
+  });
+
+  final String title;
+  final int count;
+  final bool open, done;
+  final String? summary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: open,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: Row(
+            children: [
+              AnimatedRotation(
+                turns: open ? 0 : -0.25,
+                duration: const Duration(milliseconds: 180),
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: CourierColors.line),
+                  ),
+                  child: const Icon(Icons.expand_more, size: 18, color: AppPalette.ink),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppPalette.ink),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+                decoration: BoxDecoration(
+                  color: done ? CourierColors.start : AppPalette.skyBottom,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (summary != null)
+                Expanded(
+                  child: Text(
+                    summary!,
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+                  ),
+                )
+              else
+                const Spacer(),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Mục Đang giao trống: báo đã giao hết, chốt ca ở tab Thu nhập (không có nút Chốt ca ở đây, FR-011).
+class _AllDelivered extends StatelessWidget {
+  const _AllDelivered({this.onOpenIncome});
+
+  final VoidCallback? onOpenIncome;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('all-delivered'),
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFF9CC3A0), width: 1.5),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Column(
+      children: [
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.check, color: CourierColors.start),
+            SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Đã giao hết đơn hôm nay',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: CourierColors.start),
+              ),
+            ),
+          ],
+        ),
+        if (onOpenIncome != null)
+          TextButton(
+            key: const Key('open-income'),
+            onPressed: onOpenIncome,
+            child: const Text('Chốt ca ở tab Thu nhập'),
+          ),
+      ],
+    ),
+  );
 }
