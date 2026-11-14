@@ -54,6 +54,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
   List<OrderEvent> _events = const [];
 
   OrderSummary? get _order => widget.order;
+
   /// Đơn đã hủy hoặc đã hoàn thành (đã tính tiền) không sửa được; máy chủ cũng từ chối.
   bool get _readOnly => (_order?.isCancelled ?? false) || _order?.status == 'COMPLETED';
 
@@ -124,9 +125,14 @@ class _OrderFormPageState extends State<OrderFormPage> {
       ..addAll(items.map(ItemRow.fromJson));
     for (final row in _items) {
       for (final controller in [row.name, row.unit, row.quantity, row.note]) {
-        controller.addListener(() => _itemsTouched = true);
+        controller.addListener(_touchItems);
       }
     }
+  }
+
+  /// Bảng hàng đã khác bản máy chủ so sánh: ẩn nhãn cũ cho tới khi lưu.
+  void _touchItems() {
+    if (!_itemsTouched && mounted) setState(() => _itemsTouched = true);
   }
 
   void _readMessage() {
@@ -149,49 +155,158 @@ class _OrderFormPageState extends State<OrderFormPage> {
       _deposit.text = _money(parsed.deposit);
       _gifts.text = parsed.gifts ?? '';
       _note.text = parsed.notes ?? '';
-      _package = catalog.packageNamed(parsed.packageName)?.name ?? parsed.packageName;
+      final package = catalog.packageNamed(parsed.packageName);
+      _package = package?.name ?? parsed.packageName;
       final template = catalog.templateNamed(parsed.ceremonyType);
       _template = template?.name ?? (parsed.ceremonyType.isEmpty ? null : parsed.ceremonyType);
-      if (template != null) _replaceItems(template.items.map((item) => item.toJson()));
+      // Hàng hóa lấy từ hàng chuẩn của gói (specs/013 FR-002).
+      if (package != null) _replaceItems(package.items.map((item) => item.toJson()));
       _itemsTouched = false;
     });
   }
 
-  void _choosePackage(String? name) {
+  /// Chọn gói thì điền giá và hàng chuẩn của gói; bảng hàng đã sửa thì hỏi trước khi thay (specs/013 FR-002).
+  Future<void> _choosePackage(String? name) async {
     final package = _catalog?.packageNamed(name);
+    var replace = package != null;
+    if (package != null && _itemsTouched && _items.isNotEmpty) {
+      replace =
+          await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Thay hàng hóa?'),
+              content: Text('Bảng hàng hóa đã sửa sẽ được thay bằng hàng chuẩn của ${package.name}.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Giữ hàng hóa')),
+                FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Thay')),
+              ],
+            ),
+          ) ==
+          true;
+    }
+    if (!mounted) return;
     setState(() {
       _package = name;
       if (package != null) _price.text = _money(package.priceVnd);
+      if (replace) {
+        _replaceItems(package!.items.map((item) => item.toJson()));
+        _itemsTouched = true;
+      }
     });
   }
 
-  Future<void> _chooseTemplate(String? name) async {
-    final template = _catalog?.templateNamed(name);
-    if (template != null && _itemsTouched && _items.isNotEmpty) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Thay hàng hóa?'),
-          content: Text('Bảng hàng hóa đã sửa sẽ được thay bằng hàng hóa mặc định của mẫu ${template.name}.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Giữ hàng hóa')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Thay')),
-          ],
-        ),
-      );
-      if (replace != true) {
-        setState(() => _template = name);
-        return;
-      }
+  /// Mẫu chỉ là cách bày, không đổi hàng hóa (specs/013 R1).
+  void _chooseTemplate(String? name) => setState(() => _template = name);
+
+  /// Hàng chuẩn để "Về đúng chuẩn gói": bản chụp trong đơn, hoặc hàng chuẩn hiện tại của gói đang chọn.
+  List<OrderLine>? get _standard =>
+      _detail?.itemDiff?.standardItems ??
+      _catalog
+          ?.packageNamed(_package)
+          ?.items
+          .map((item) => OrderLine(name: item.name, unit: item.unit, quantity: item.quantity, note: item.note))
+          .toList();
+
+  void _resetToStandard() => setState(() {
+    _replaceItems(_standard!.map((item) => item.toJson()));
+    _itemsTouched = true;
+  });
+
+  void _restoreRemoved(OrderLine item) => setState(() {
+    final row = ItemRow.fromJson(item.toJson());
+    for (final controller in [row.name, row.unit, row.quantity, row.note]) {
+      controller.addListener(_touchItems);
     }
-    setState(() {
-      _template = name;
-      if (template != null) {
-        _replaceItems(template.items.map((item) => item.toJson()));
-        _itemsTouched = false;
-      }
-    });
+    _items.add(row);
+    _itemsTouched = true;
+  });
+
+  /// Nhãn so sánh đọc từ máy chủ, chỉ đúng khi bảng hàng chưa sửa.
+  OrderItemDiff? get _freshDiff => _itemsTouched ? null : _detail?.itemDiff;
+
+  Widget _itemsPanelBody() {
+    final diff = _freshDiff;
+    final lines = _detail?.items ?? const <OrderLine>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (diff != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              diff.summary,
+              key: const Key('items-diff-summary'),
+              style: const TextStyle(fontWeight: FontWeight.w600, color: AppPalette.muted),
+            ),
+          )
+        else if (_itemsTouched && _detail?.itemDiff != null)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Text('Lưu để cập nhật nhãn so với gói', style: TextStyle(color: AppPalette.muted)),
+          ),
+        ItemsEditor(
+          rows: _items,
+          labels: [
+            for (final line in lines)
+              if (diff == null) null else _changeTag(line),
+          ],
+          onAdd: () => setState(() {
+            _items.add(ItemRow());
+            _itemsTouched = true;
+          }),
+          onRemove: (index) => setState(() {
+            _items.removeAt(index).dispose();
+            _itemsTouched = true;
+          }),
+        ),
+        if (diff != null)
+          for (final (index, item) in diff.removedItems.indexed)
+            Padding(
+              key: Key('item-removed-$index'),
+              padding: const EdgeInsets.only(bottom: 6, left: 28),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${item.name} · ${item.quantity} ${item.unit}',
+                      style: const TextStyle(decoration: TextDecoration.lineThrough, color: AppPalette.muted),
+                    ),
+                  ),
+                  const _Tag('bớt', Color(0xFFFDECEA), Color(0xFFC62828)),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    key: Key('item-restore-$index'),
+                    onPressed: _readOnly ? null : () => _restoreRemoved(item),
+                    child: const Text('Hoàn lại'),
+                  ),
+                ],
+              ),
+            ),
+        if (_standard != null && !_readOnly)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('items-reset-standard'),
+              onPressed: _resetToStandard,
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('Về đúng chuẩn gói'),
+            ),
+          ),
+      ],
+    );
   }
+
+  static Widget? _changeTag(OrderLine line) => switch (line.change) {
+    ItemChange.added => const _Tag('thêm', Color(0xFFE3F6E5), Color(0xFF2E7D32)),
+    ItemChange.changed => _Tag(
+      line.fromUnit != null && line.fromUnit != line.unit
+          ? 'đổi từ ${line.fromQuantity} ${line.fromUnit}'
+          : 'đổi từ ${line.fromQuantity}',
+      const Color(0xFFFFF3E0),
+      const Color(0xFFB7791F),
+    ),
+    null => null,
+  };
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -448,17 +563,7 @@ class _OrderFormPageState extends State<OrderFormPage> {
                           onChanged: _readOnly ? null : _chooseTemplate,
                         ),
                       ),
-                      child: ItemsEditor(
-                        rows: _items,
-                        onAdd: () => setState(() {
-                          _items.add(ItemRow());
-                          _itemsTouched = true;
-                        }),
-                        onRemove: (index) => setState(() {
-                          _items.removeAt(index).dispose();
-                          _itemsTouched = true;
-                        }),
-                      ),
+                      child: _itemsPanelBody(),
                     ),
                     if (_detail?.completion case final completion?) ...[
                       const SizedBox(height: 20),
@@ -516,4 +621,23 @@ class _OrderFormPageState extends State<OrderFormPage> {
       ),
     );
   }
+}
+
+/// Nhãn nhỏ "thêm", "bớt", "đổi từ N" (bản mẫu specs/013).
+class _Tag extends StatelessWidget {
+  const _Tag(this.text, this.background, this.foreground);
+
+  final String text;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(5)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: foreground),
+    ),
+  );
 }

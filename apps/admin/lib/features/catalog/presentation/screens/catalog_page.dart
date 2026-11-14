@@ -67,6 +67,7 @@ class _CatalogPageState extends State<CatalogPage> {
             _Row(
               icon: mamKindFor(templateName: '', packageName: item.name),
               title: item.name,
+              detail: '${item.items.length} món chuẩn',
               trailing: Vnd.format(item.priceVnd),
               badge: item.isActive ? null : 'Ngừng dùng',
               editTooltip: 'Sửa ${item.name}',
@@ -91,7 +92,7 @@ class _CatalogPageState extends State<CatalogPage> {
             _Row(
               icon: mamKindFor(templateName: item.name, packageName: ''),
               title: item.name,
-              trailing: '${item.items.length} món',
+              trailing: '',
               badge: item.isActive ? null : 'Ngừng dùng',
               editTooltip: 'Sửa ${item.name}',
               onEdit: () => _open(TemplateDialog(repository: widget.repository, template: item)),
@@ -142,10 +143,14 @@ class _Row extends StatelessWidget {
     required this.editTooltip,
     required this.onEdit,
     this.badge,
+    this.detail,
   });
 
   final MamKind icon;
   final String title;
+
+  /// Dòng phụ nhỏ dưới tên (ví dụ "3 món chuẩn").
+  final String? detail;
   final String trailing;
   final String? badge;
   final String editTooltip;
@@ -176,6 +181,7 @@ class _Row extends StatelessWidget {
                     color: inactive ? AdminColors.muted : AdminColors.ink,
                   ),
                 ),
+                if (detail != null) Text(detail!, style: const TextStyle(fontSize: 13, color: AdminColors.muted)),
                 if (inactive)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

@@ -16,6 +16,54 @@ SĐT: 0900000101 - 0900000501;
 Note: Gói 1, đã cọc 500k, tặng 2 tháp sen;
 Giá: 999.000đ;''';
 
+/// Đơn đã lưu có so sánh với Gói 1 (đổi Trái cây 1 → 2, thêm Xôi gấc, bớt Hoa cúng).
+OrderSummary diffOrder() => OrderSummary.fromJson({
+  'id': 'o1',
+  'code': 'DH000001',
+  'customerName': 'chị Lan',
+  'phones': ['0900000101'],
+  'district': 'Quận 1',
+  'address': '12 Đường Mẫu',
+  'ceremonyDate': '2030-11-08',
+  'ceremonyTime': '09:00',
+  'packageId': 'p1',
+  'packageName': 'Gói 1',
+  'priceVnd': 999000,
+  'templateId': 't7',
+  'templateName': 'Nhà mới',
+  'depositVnd': 0,
+  'status': 'NEW',
+  'items': [
+    {
+      'name': 'Trái cây',
+      'unit': 'mâm',
+      'quantity': 2,
+      'note': '',
+      'change': 'CHANGED',
+      'fromQuantity': 1,
+      'fromUnit': 'mâm',
+    },
+    {'name': 'Nhang đèn', 'unit': 'bộ', 'quantity': 1, 'note': '', 'change': null},
+    {'name': 'Xôi gấc', 'unit': 'đĩa', 'quantity': 1, 'note': '', 'change': 'ADDED'},
+  ],
+  'itemDiff': {
+    'standardPackageName': 'Gói 1',
+    'standardPriceVnd': 999000,
+    'standardItems': [
+      {'name': 'Trái cây', 'unit': 'mâm', 'quantity': 1, 'note': ''},
+      {'name': 'Hoa cúng', 'unit': 'bình', 'quantity': 1, 'note': ''},
+      {'name': 'Nhang đèn', 'unit': 'bộ', 'quantity': 1, 'note': ''},
+    ],
+    'removedItems': [
+      {'name': 'Hoa cúng', 'unit': 'bình', 'quantity': 1, 'note': ''},
+    ],
+    'added': 1,
+    'removed': 1,
+    'changed': 1,
+    'matchesStandard': false,
+  },
+});
+
 void main() {
   late FakeOrders orders;
   final save = find.byKey(const Key('order-save'));
@@ -82,23 +130,78 @@ void main() {
     expect(find.text('đã lưu'), findsOneWidget);
   });
 
-  testWidgets('chọn gói thì điền giá, chọn mẫu thì điền hàng hóa', (tester) async {
+  testWidgets('chọn gói thì điền giá và hàng chuẩn; chọn mẫu không đổi hàng hóa (specs/013 FR-002)', (tester) async {
     await show(tester);
-    await chooseDropdown(tester, const Key('order-package'), 'Gói Xe');
-    expect(find.widgetWithText(TextFormField, '790.000'), findsOneWidget);
+    await chooseDropdown(tester, const Key('order-package'), 'Gói 1');
+    expect(find.widgetWithText(TextFormField, '999.000'), findsOneWidget);
+    expect(find.byKey(const Key('item-name')), findsNWidgets(3));
+    expect(find.widgetWithText(TextFormField, 'Hoa cúng'), findsOneWidget);
     await chooseDropdown(tester, const Key('order-template'), 'Nhà mới');
-    expect(find.widgetWithText(TextFormField, 'Trái cây'), findsOneWidget);
+    expect(find.byKey(const Key('item-name')), findsNWidgets(3));
   });
 
-  testWidgets('đổi mẫu khi đã sửa hàng hóa thì hỏi trước khi thay', (tester) async {
+  testWidgets('đổi gói khi đã sửa hàng hóa thì hỏi trước khi thay', (tester) async {
     await show(tester);
-    await chooseDropdown(tester, const Key('order-template'), 'Nhà mới');
+    await chooseDropdown(tester, const Key('order-package'), 'Gói 1');
     await tester.enterText(find.byKey(const Key('item-name')).first, 'Trái cây sửa');
-    await chooseDropdown(tester, const Key('order-template'), 'Cúng xe mới');
+    await chooseDropdown(tester, const Key('order-package'), 'Gói 2');
     expect(find.text('Thay hàng hóa?'), findsOneWidget);
     await tester.tap(find.text('Giữ hàng hóa'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, 'Trái cây sửa'), findsOneWidget);
+
+    await chooseDropdown(tester, const Key('order-package'), 'Gói Xe');
+    await tester.tap(find.text('Thay'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('item-name')), findsOneWidget);
+  });
+
+  testWidgets('dán tin nhắn có tên gói thì hàng hóa điền từ gói', (tester) async {
+    await show(tester);
+    await tester.enterText(find.byKey(const Key('order-message')), _message);
+    await tester.tap(find.byKey(const Key('order-read-message')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('item-name')), findsNWidgets(3));
+    expect(find.widgetWithText(TextFormField, 'Nhang đèn'), findsOneWidget);
+  });
+
+  testWidgets('sửa đơn đã lưu: nhãn thêm, đổi, món bớt có Hoàn lại, Về đúng chuẩn gói', (tester) async {
+    orders.orders[0] = diffOrder();
+    await show(tester, order: diffOrder());
+    expect(find.text('Gói 1 · thêm 1, bớt 1, đổi 1'), findsOneWidget);
+    expect(find.text('đổi từ 1'), findsOneWidget);
+    expect(find.text('thêm'), findsOneWidget);
+    expect(find.byKey(const Key('item-removed-0')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('item-restore-0')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Hoa cúng'), findsOneWidget);
+    expect(find.text('Lưu để cập nhật nhãn so với gói'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('items-reset-standard')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('item-name')), findsNWidgets(3));
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect((orders.updated['o1']!['items'] as List).map((item) => (item as Map)['name']), [
+      'Trái cây',
+      'Hoa cúng',
+      'Nhang đèn',
+    ]);
+  });
+
+  testWidgets('form đơn không tràn ở cửa sổ 1280×800', (tester) async {
+    orders.orders[0] = diffOrder();
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OrderFormPage(orders: orders, catalog: FakeCatalogRepository(), order: diffOrder()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('thiếu trường bắt buộc thì báo lỗi cạnh trường', (tester) async {

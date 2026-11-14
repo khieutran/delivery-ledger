@@ -26,31 +26,57 @@ const BABY: SampleItem[] = [
   ['Nhang đèn', 'bộ', 1],
 ];
 
-const SAMPLE_TEMPLATES: Array<[string, SampleItem[]]> = [
-  ['Đầy tháng bé gái', BABY],
-  ['Đầy tháng bé trai', BABY],
-  ['Thôi nôi bé gái', [...BABY, ['Bộ đồ chơi thôi nôi', 'bộ', 1]]],
-  ['Thôi nôi bé trai', [...BABY, ['Bộ đồ chơi thôi nôi', 'bộ', 1]]],
-  ['Cúng mụ bé gái', [...BABY, ['Hài giấy', 'đôi', 12]]],
-  ['Cúng mụ bé trai', [...BABY, ['Hài giấy', 'đôi', 12]]],
-  ['Thần tài thổ địa', [['Heo quay', 'miếng', 1], ['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 2], ['Nhang đèn', 'bộ', 1]]],
-  ['Nhà mới', [['Gà luộc', 'con', 1], ['Xôi', 'dĩa', 1], ['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 2], ['Nhang đèn', 'bộ', 1]]],
-  ['Cúng xe mới', [['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 1], ['Nhang đèn', 'bộ', 1]]],
+const BASIC: SampleItem[] = [
+  ['Trái cây', 'mâm', 1],
+  ['Hoa cúng', 'bình', 1],
+  ['Nhang đèn', 'bộ', 1],
 ];
 
-/** Chỉ tạo khi chưa có, không ghi đè giá hoặc hàng hóa quản lý đã sửa. */
+/** Hàng chuẩn giả của từng gói (specs/013 R1): hàng hóa của đơn điền sẵn từ đây. */
+const SAMPLE_PACKAGE_ITEMS: Record<string, SampleItem[]> = {
+  'Gói 1': BASIC,
+  'Gói 2': [...BASIC, ['Xôi', 'dĩa', 1], ['Gà luộc', 'con', 1]],
+  'Gói Mụ cao cấp': [...BABY, ['Hài giấy', 'đôi', 12]],
+  'Gói Đầy tháng cao cấp': BABY,
+  'Gói Thần tài': [['Heo quay', 'miếng', 1], ['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 2], ['Nhang đèn', 'bộ', 1]],
+  'Gói Nhà mới': [['Gà luộc', 'con', 1], ['Xôi', 'dĩa', 1], ['Trái cây', 'mâm', 1], ['Hoa cúng', 'bình', 2], ['Nhang đèn', 'bộ', 1]],
+  'Gói Xe': BASIC,
+};
+
+const SAMPLE_TEMPLATES = [
+  'Đầy tháng bé gái',
+  'Đầy tháng bé trai',
+  'Thôi nôi bé gái',
+  'Thôi nôi bé trai',
+  'Cúng mụ bé gái',
+  'Cúng mụ bé trai',
+  'Thần tài thổ địa',
+  'Nhà mới',
+  'Cúng xe mới',
+];
+
+/** Chỉ tạo khi chưa có, không ghi đè giá hoặc hàng chuẩn quản lý đã sửa. */
 async function seedCatalog(prisma: PrismaClient): Promise<void> {
   for (const [index, [name, priceVnd]] of SAMPLE_PACKAGES.entries()) {
-    await prisma.package.upsert({ where: { name }, create: { name, priceVnd, sortOrder: index + 1 }, update: {} });
-  }
-  for (const [name, items] of SAMPLE_TEMPLATES) {
-    if (await prisma.ceremonyTemplate.findUnique({ where: { name } })) continue;
-    await prisma.ceremonyTemplate.create({
-      data: {
-        name,
-        items: { create: items.map(([itemName, unit, quantity], position) => ({ name: itemName, unit, quantity, position })) },
-      },
+    const pkg = await prisma.package.upsert({
+      where: { name },
+      create: { name, priceVnd, sortOrder: index + 1 },
+      update: {},
+      include: { _count: { select: { items: true } } },
     });
+    if (pkg._count.items > 0) continue;
+    await prisma.packageItem.createMany({
+      data: (SAMPLE_PACKAGE_ITEMS[name] ?? BASIC).map(([itemName, unit, quantity], position) => ({
+        packageId: pkg.id,
+        name: itemName,
+        unit,
+        quantity,
+        position,
+      })),
+    });
+  }
+  for (const name of SAMPLE_TEMPLATES) {
+    await prisma.ceremonyTemplate.upsert({ where: { name }, create: { name }, update: {} });
   }
 }
 

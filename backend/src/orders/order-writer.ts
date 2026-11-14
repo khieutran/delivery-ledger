@@ -1,6 +1,7 @@
 import { ApiError } from '../common/api-error';
 import type { Prisma } from '../generated/prisma/client';
 import type { OrderInput } from './dto/order-input.dto';
+import { snapshotColumn, takeSnapshot } from './standard-snapshot';
 
 type Tx = Prisma.TransactionClient;
 
@@ -68,6 +69,7 @@ export async function createOrder(tx: Tx, input: OrderInput, createdById: string
       createdById,
       importId,
       items: { create: itemRows(input) },
+      standardItems: snapshotColumn(await takeSnapshot(tx, input.packageId)),
     },
     include: { items: true },
   });

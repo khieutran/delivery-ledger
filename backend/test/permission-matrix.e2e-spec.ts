@@ -105,13 +105,13 @@ const MATRIX: Case[] = [
   {
     method: 'POST',
     path: '/templates',
-    body: { name: 'Mẫu Quyền', items: [] },
+    body: { name: 'Mẫu Quyền' },
     expected: { anonymous: 401, courier: 403, admin: 201 },
   },
   {
     method: 'PATCH',
     path: '/templates/:template',
-    body: { items: [] },
+    body: { isActive: true },
     expected: { anonymous: 401, courier: 403, admin: 200 },
   },
   {

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
 import '../../../../shared/widgets/admin_panel.dart';
-import '../../../../shared/widgets/items_editor.dart';
 import '../../data/catalog_repository.dart';
 
-/// Thêm hoặc sửa một mẫu cùng hàng hóa mặc định. Trả về true khi đã lưu.
+/// Thêm hoặc sửa một mẫu bày trí. Hàng hóa nằm ở gói (specs/013 R1). Trả về true khi đã lưu.
 class TemplateDialog extends StatefulWidget {
   const TemplateDialog({super.key, required this.repository, this.template});
 
@@ -18,9 +19,6 @@ class TemplateDialog extends StatefulWidget {
 class _TemplateDialogState extends State<TemplateDialog> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.template?.name);
-  late final _rows = [
-    for (final item in widget.template?.items ?? const <CatalogItem>[]) ItemRow.fromJson(item.toJson()),
-  ];
   late bool _active = widget.template?.isActive ?? true;
   bool _saving = false;
   String? _error;
@@ -28,9 +26,6 @@ class _TemplateDialogState extends State<TemplateDialog> {
   @override
   void dispose() {
     _name.dispose();
-    for (final row in _rows) {
-      row.dispose();
-    }
     super.dispose();
   }
 
@@ -40,13 +35,12 @@ class _TemplateDialogState extends State<TemplateDialog> {
       _saving = true;
       _error = null;
     });
-    final items = _rows.map((row) => CatalogItem.fromJson(row.toJson())).toList();
     try {
       final existing = widget.template;
       if (existing == null) {
-        await widget.repository.createTemplate(_name.text.trim(), items);
+        await widget.repository.createTemplate(_name.text.trim());
       } else {
-        await widget.repository.updateTemplate(existing.id, name: _name.text.trim(), isActive: _active, items: items);
+        await widget.repository.updateTemplate(existing.id, name: _name.text.trim(), isActive: _active);
       }
       if (mounted) Navigator.of(context).pop(true);
     } on Exception catch (error) {
@@ -87,13 +81,21 @@ class _TemplateDialogState extends State<TemplateDialog> {
                     onChanged: (value) => setState(() => _active = value),
                   ),
                 const SizedBox(height: 12),
-                const Text('Hàng hóa mặc định', style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
-                ItemsEditor(
-                  rows: _rows,
-                  onAdd: () => setState(() => _rows.add(ItemRow())),
-                  onRemove: (index) => setState(() => _rows.removeAt(index).dispose()),
+                Container(
+                  key: const Key('template-items-moved'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF6E2),
+                    border: Border.all(color: const Color(0xFFF2D48F)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Danh sách hàng hóa của mẫu đã chuyển sang hàng chuẩn của gói',
+                    style: TextStyle(color: Color(0xFF6B4B00)),
+                  ),
                 ),
+                const SizedBox(height: 8),
+                const Text('Mẫu chỉ còn ảnh và cách bày.', style: TextStyle(fontSize: 12.5, color: AppPalette.muted)),
                 if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ],
             ),

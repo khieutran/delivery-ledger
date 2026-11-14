@@ -60,9 +60,9 @@ Khóa chính `(announcement_id, user_id)`: đánh dấu đọc lần hai không 
 
 | Bảng | Thay đổi |
 |---|---|
-| `ceremony_templates` | thêm `steps text[] not null default '{}'` (≤ 20 phần tử, mỗi phần tử 1–300 ký tự) |
+| `ceremony_templates` | thêm `steps text[] default '{}'` (cho phép null như các cột mảng Prisma khác, code coi null là rỗng; ≤ 20 phần tử, mỗi phần tử 1–300 ký tự) |
 | `template_items` | **xóa bảng** (hàng hóa chuyển sang gói, R1) bằng migration thứ hai `013_drop_template_items`, làm ở US1 cùng lúc sửa seed và test cũ. Đơn đã tạo không bị ảnh hưởng vì hàng của đơn nằm ở `order_items` |
-| `orders` | thêm `standard_items jsonb null`: bản chụp hàng chuẩn của gói lúc tạo đơn hoặc lúc đổi gói. Dạng `[{ name, unit, quantity, note }]` theo thứ tự chuẩn. `null` = không so sánh (đơn cũ hoặc không có gói) |
+| `orders` | thêm `standard_items jsonb null`: bản chụp gói lúc tạo đơn hoặc lúc đổi gói, dạng `{ packageName, priceVnd, items: [{ name, unit, quantity, note }] }` (món theo thứ tự chuẩn; tên và giá là của gói lúc chụp, không phải giá quản lý sửa trên đơn). `null` = không so sánh (đơn cũ hoặc không có gói) |
 | `company_settings` | thêm `phone text not null default ''` (rỗng hoặc `^0\d{9}$`) |
 | enum `notification_kind` | thêm `ANNOUNCEMENT` |
 

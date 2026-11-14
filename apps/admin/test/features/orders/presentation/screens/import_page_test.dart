@@ -139,7 +139,8 @@ void main() {
     expect(row, containsPair('templateId', 't7'));
     expect(row, containsPair('depositVnd', 500000));
     expect(row, containsPair('source', 'EXCEL'));
-    expect((row['items'] as List), hasLength(1));
+    // Hàng hóa lấy từ hàng chuẩn của gói trong file, không từ mẫu (specs/013 FR-002).
+    expect((row['items'] as List).map((item) => (item as Map)['name']), ['Gà luộc', 'Xôi']);
     expect(find.text('đã lưu'), findsOneWidget);
   });
 

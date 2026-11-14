@@ -14,6 +14,7 @@ import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assig
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/run_fakes.dart';
+import '../../data/courier_order_test.dart' show orderJson;
 
 class DetailApi implements ApiClient {
   @override
@@ -108,6 +109,53 @@ void main() {
     }
     expect(find.textContaining('Giá bán'), findsNothing);
     // Hàng đợi hẹn giờ gửi lại khi mất mạng; dọn trước khi test kết thúc.
+    queue.dispose();
+  });
+
+  Future<void> showOrder(
+    WidgetTester tester,
+    CourierOrder shown, {
+    Size size = const Size(800, 2400),
+    double scale = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+          child: AssignedOrderDetailScreen(order: shown, queue: queue),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('khung Hàng hóa: tóm tắt, nhãn thêm, đổi từ, món bớt gạch ngang (specs/013 FR-004)', (tester) async {
+    await showOrder(tester, CourierOrder.fromJson(orderJson()));
+    expect(find.text('Gói 1 · thêm 1, bớt 1, đổi 1'), findsOneWidget);
+    expect(find.byKey(const Key('items-diff-summary')), findsOneWidget);
+    expect(find.text('đổi từ 1'), findsOneWidget);
+    expect(find.text('thêm'), findsOneWidget);
+    final removed = find.byKey(const Key('order-item-removed-0'));
+    expect(removed, findsOneWidget);
+    expect(find.descendant(of: removed, matching: find.text('bớt')), findsOneWidget);
+    final struck = tester.widget<Text>(find.descendant(of: removed, matching: find.text('Hoa cúng')));
+    expect(struck.style?.decoration, TextDecoration.lineThrough);
+    queue.dispose();
+  });
+
+  testWidgets('đơn cũ không có so sánh: không có tóm tắt hay nhãn', (tester) async {
+    await showOrder(tester, order);
+    expect(find.byKey(const Key('items-diff-summary')), findsNothing);
+    expect(find.text('thêm'), findsNothing);
+    queue.dispose();
+  });
+
+  testWidgets('khung Hàng hóa có so sánh không tràn ở màn 320 điểm, chữ 1,5 lần', (tester) async {
+    await showOrder(tester, CourierOrder.fromJson(orderJson()), size: const Size(320, 2400), scale: 1.5);
+    expect(tester.takeException(), isNull);
     queue.dispose();
   });
 

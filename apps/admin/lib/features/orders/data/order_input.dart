@@ -27,7 +27,7 @@ class CatalogSnapshot {
   Set<String> get templateNames => activeTemplates.map((item) => item.name).toSet();
 }
 
-/// Dữ liệu gửi máy chủ cho một đơn đọc từ file. Mẫu có trong danh mục thì kèm hàng hóa mặc định.
+/// Dữ liệu gửi máy chủ cho một đơn đọc từ file. Gói có trong danh mục thì kèm hàng chuẩn của gói (specs/013 FR-002).
 Map<String, dynamic> draftToInput(OrderDraft draft, CatalogSnapshot catalog, {required String source}) {
   final package = catalog.packageNamed(draft.packageName);
   final template = catalog.templateNamed(draft.templateName);
@@ -47,6 +47,6 @@ Map<String, dynamic> draftToInput(OrderDraft draft, CatalogSnapshot catalog, {re
     'note': draft.note,
     'staffLabel': draft.staffLabel,
     'source': source,
-    'items': [for (final item in template?.items ?? const <CatalogItem>[]) item.toJson()],
+    'items': [for (final item in package?.items ?? const <CatalogItem>[]) item.toJson()],
   };
 }

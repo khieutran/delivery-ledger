@@ -81,17 +81,31 @@ class HttpApiClient implements ApiClient {
     throw _toApiException(response);
   }
 
+  /// Tải lên dữ liệu nhị phân (ví dụ ảnh mẫu bày trí) bằng POST, thân là [bytes] với [contentType];
+  /// trả JSON của máy chủ, lỗi trả về như [request].
+  Future<dynamic> upload(String path, Uint8List bytes, String contentType, {String? token}) async {
+    final http.Response response;
+    try {
+      final request = http.Request('POST', Uri.parse('$baseUrl$path'));
+      if (token != null) request.headers['authorization'] = 'Bearer $token';
+      request.headers['content-type'] = contentType;
+      request.bodyBytes = bytes;
+      response = await http.Response.fromStream(await _client.send(request).timeout(timeout));
+    } on Exception {
+      throw const ConnectionException();
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
+    }
+    if (response.statusCode == 401 && token != null) onUnauthorized?.call();
+    throw _toApiException(response);
+  }
+
   ApiException _toApiException(http.Response response) {
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      if (decoded is Map<String, dynamic> &&
-          decoded['code'] is String &&
-          decoded['message'] is String) {
-        return ApiException(
-          decoded['code'] as String,
-          decoded['message'] as String,
-          response.statusCode,
-        );
+      if (decoded is Map<String, dynamic> && decoded['code'] is String && decoded['message'] is String) {
+        return ApiException(decoded['code'] as String, decoded['message'] as String, response.statusCode);
       }
     } on FormatException {
       // Phản hồi không phải JSON, dùng thông báo chung bên dưới.

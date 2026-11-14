@@ -37,24 +37,24 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Tests ⚠️
 
-- [ ] T002 [P] Test e2e `backend/test/info-schema.e2e-spec.ts` kiểm tra lược đồ sau migration:
+- [X] T002 [P] Test e2e `backend/test/info-schema.e2e-spec.ts` kiểm tra lược đồ sau migration:
   - Có các bảng `package_items`, `template_photos`, `announcements`, `announcement_reads`.
   - Có các cột `ceremony_templates.steps` (mặc định rỗng), `orders.standard_items` (cho phép rỗng), `company_settings.phone` (mặc định `''`).
   - Enum `notification_kind` có `ANNOUNCEMENT`.
   - Bảng `template_items` **vẫn còn** ở bước này (xóa ở T015, cùng lúc sửa seed và test cũ, để `make check` không đỏ giữa chừng).
   - Khóa chính `(announcement_id, user_id)` chặn dòng đọc trùng.
   - Xóa mẫu thì `template_photos` xóa theo; xóa gói thì `package_items` xóa theo.
-- [ ] T003 [P] Test `packages/core/test/text/fold_vietnamese_test.dart`: "Cúng xe mới" → "cung xe moi", "ĐẦY THÁNG" → "day thang", chuỗi rỗng, khoảng trắng thừa.
-- [ ] T004 [P] Test `packages/core/test/network/api_client_upload_test.dart` cho `HttpApiClient.upload(path, bytes, contentType, token)` (dùng `MockClient`):
+- [X] T003 [P] Test `packages/core/test/text/fold_vietnamese_test.dart`: "Cúng xe mới" → "cung xe moi", "ĐẦY THÁNG" → "day thang", chuỗi rỗng, khoảng trắng thừa.
+- [X] T004 [P] Test `packages/core/test/network/api_client_upload_test.dart` cho `HttpApiClient.upload(path, bytes, contentType, token)` (dùng `MockClient`):
   - gửi đúng thân nhị phân, header `Content-Type` và `Authorization`;
   - trả JSON khi 201;
   - lỗi 400/409/413 ném `ApiException` với `code` từ máy chủ.
 
 ### Implementation
 
-- [ ] T005 Thêm phần mới của lược đồ trong `backend/prisma/schema.prisma` và migration `backend/prisma/migrations/<ts>_013_company_info/migration.sql`, theo `data-model.md`: các bảng mới, các cột mới, enum mới. **Chưa xóa** `template_items`. Sinh lại client Prisma; T002 xanh.
-- [ ] T006 [P] Viết `packages/core/lib/src/text/fold_vietnamese.dart` và export trong `packages/core/lib/so_giao_hang_core.dart`; T003 xanh.
-- [ ] T007 [P] Viết `HttpApiClient.upload` trong `packages/core/lib/src/network/api_client.dart`; T004 xanh.
+- [X] T005 Thêm phần mới của lược đồ trong `backend/prisma/schema.prisma` và migration `backend/prisma/migrations/<ts>_013_company_info/migration.sql`, theo `data-model.md`: các bảng mới, các cột mới, enum mới. **Chưa xóa** `template_items`. Sinh lại client Prisma; T002 xanh.
+- [X] T006 [P] Viết `packages/core/lib/src/text/fold_vietnamese.dart` và export trong `packages/core/lib/so_giao_hang_core.dart`; T003 xanh.
+- [X] T007 [P] Viết `HttpApiClient.upload` trong `packages/core/lib/src/network/api_client.dart`; T004 xanh.
 
 **Checkpoint**: lược đồ mới chạy được; `make check` vẫn xanh vì chưa đụng `template_items`.
 
@@ -71,20 +71,20 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Tests ⚠️
 
-- [ ] T008 [P] [US1] Unit test `backend/src/orders/item-diff.spec.ts`:
+- [X] T008 [P] [US1] Unit test `backend/src/orders/item-diff.spec.ts`:
   - đúng chuẩn;
   - từng loại thêm, bớt, đổi số lượng, đổi đơn vị;
   - tên khác hoa thường hoặc thừa khoảng trắng vẫn khớp; tên khác dấu ("Hoa"/"Họa") không khớp;
   - tên trùng trong cùng danh sách;
   - chuẩn rỗng; `standard = null` trả `null`;
   - tóm tắt `added`/`removed`/`changed`/`matchesStandard`; món bớt theo thứ tự chuẩn.
-- [ ] T009 [P] [US1] Sửa `backend/test/catalog.e2e-spec.ts`:
+- [X] T009 [P] [US1] Sửa `backend/test/catalog.e2e-spec.ts`:
   - `POST`/`PATCH /packages` nhận và trả `items` đúng thứ tự;
   - 41 món, số lượng 0 hoặc 1000, tên rỗng đều trả 400;
   - `POST`/`PATCH /templates` có `items` trả 400 `ITEMS_MOVED`;
   - `GET /templates` không còn `items`;
   - bảng `template_items` không còn (kiểm trong `backend/test/info-schema.e2e-spec.ts`).
-- [ ] T010 [P] [US1] Test e2e `backend/test/order-standard-items.e2e-spec.ts`. Chụp hàng chuẩn:
+- [X] T010 [P] [US1] Test e2e `backend/test/order-standard-items.e2e-spec.ts`. Chụp hàng chuẩn:
   - tạo đơn có gói thì `standard_items` đúng hàng chuẩn lúc tạo; nhập Excel qua `POST /orders/import` cũng vậy;
   - sửa hàng chuẩn của gói sau đó thì đơn không đổi;
   - `PATCH` đổi gói thì chụp lại; bỏ gói thì `itemDiff = null`.
@@ -95,11 +95,11 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
   - `GET /me/orders` và `GET /me/orders/:id` của nhân viên cũng có;
   - đơn tạo trước migration (`standard_items` rỗng) có `itemDiff = null`;
   - `GET /orders` (danh sách) không có `itemDiff`.
-- [ ] T011 [P] [US1] Test dữ liệu của trang quản lý:
+- [X] T011 [P] [US1] Test dữ liệu của trang quản lý:
   - `apps/admin/test/features/catalog/data/catalog_repository_test.dart`: gói đọc `items` từ JSON thật; mẫu không còn `items`.
   - `apps/admin/test/features/orders/data/order_input_test.dart`: `draftToInput` lấy `items` từ hàng chuẩn của gói có tên trong file; gói không có trong danh mục thì `items` rỗng; mẫu không còn ảnh hưởng.
   - `apps/admin/test/features/orders/data/order_models_test.dart`: đọc `change`, `fromQuantity`, `fromUnit`, `itemDiff` từ JSON thật; thiếu `itemDiff` (danh sách) không lỗi.
-- [ ] T012 [P] [US1] Test widget của trang quản lý:
+- [X] T012 [P] [US1] Test widget của trang quản lý:
   - `package_dialog_test.dart`: thêm, xóa, đổi thứ tự món bằng kéo thả; tối đa 40.
   - `template_dialog_test.dart`: không còn bảng hàng; có dòng "Danh sách hàng hóa của mẫu đã chuyển sang hàng chuẩn của gói".
   - Các màn mới hoặc sửa của trang quản lý không tràn ở cửa sổ 1280×800.
@@ -107,7 +107,7 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
     - chọn gói thì điền hàng chuẩn; đã sửa hàng thì hỏi "Thay hàng hóa?" trước khi thay; chọn mẫu không đổi hàng;
     - dán tin nhắn có tên gói thì điền hàng của gói;
     - sửa đơn đã lưu thì hiện nhãn thêm, bớt, đổi; có nút "Về đúng chuẩn gói".
-- [ ] T013 [P] [US1] Test app nhân viên:
+- [X] T013 [P] [US1] Test app nhân viên:
   - `apps/mobile/test/features/assigned_orders/data/courier_order_test.dart`: đọc `change`/`fromQuantity`/`fromUnit`/`itemDiff` (gồm `standardItems`, `standardPriceVnd`) từ JSON thật; `itemDiff = null` không lỗi.
   - `assigned_order_detail_screen_test.dart`:
     - nhãn `items-diff-summary` ghi "Gói 1 · thêm 1, bớt 1, đổi 1" hoặc "Đúng chuẩn Gói 2 · 6 món";
@@ -117,26 +117,26 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Implementation
 
-- [ ] T014 [US1] Viết `backend/src/orders/item-diff.ts`; T008 xanh.
-- [ ] T015 [US1] Hàng chuẩn và bỏ hàng của mẫu ở backend; T009 xanh:
+- [X] T014 [US1] Viết `backend/src/orders/item-diff.ts`; T008 xanh.
+- [X] T015 [US1] Hàng chuẩn và bỏ hàng của mẫu ở backend; T009 xanh:
   - `backend/src/catalog/dto/catalog.dto.ts`: `items` của gói; mẫu nhận `items` thì báo `ITEMS_MOVED`.
   - `packages.service.ts`: hàng chuẩn, thay cả danh sách trong transaction.
   - `templates.service.ts`: bỏ `items`.
   - Migration thứ hai `backend/prisma/migrations/<ts>_013_drop_template_items/migration.sql` xóa bảng `template_items`; bỏ model `TemplateItem` khỏi `schema.prisma`.
   - `backend/src/seed/seed.ts`: bỏ phần tạo hàng cho mẫu (`SAMPLE_TEMPLATES` chỉ còn tên); làm cùng T017.
   - Sửa các test backend cũ còn tạo `template_items`.
-- [ ] T016 [US1] Chụp hàng chuẩn và trả nhãn so sánh; T010 xanh:
+- [X] T016 [US1] Chụp hàng chuẩn và trả nhãn so sánh; T010 xanh:
   - `backend/src/orders/order-writer.ts`: chụp `standard_items` từ `package_items` trong transaction tạo đơn.
   - `orders.service.ts`: chụp lại khi đổi gói; trả `items[].change` và `itemDiff` ở chi tiết, tạo, sửa.
   - `backend/src/courier-orders/courier-orders.service.ts`: trả `itemDiff`.
-- [ ] T017 [P] [US1] Seed `backend/src/seed/…`: hàng chuẩn giả cho các gói giả (3–6 món mỗi gói, tên đồ cúng chung chung).
-- [ ] T018 [US1] Trang quản lý, phần danh mục; T011 (phần danh mục) và T012 (dialog) xanh:
+- [X] T017 [P] [US1] Seed `backend/src/seed/…`: hàng chuẩn giả cho các gói giả (3–6 món mỗi gói, tên đồ cúng chung chung).
+- [X] T018 [US1] Trang quản lý, phần danh mục; T011 (phần danh mục) và T012 (dialog) xanh:
   - `apps/admin/lib/features/catalog/data/catalog_repository.dart`: `CatalogPackage.items`; mẫu bỏ `items`.
   - `presentation/widgets/package_dialog.dart`: bảng hàng chuẩn.
   - `template_dialog.dart`: bỏ bảng hàng, thêm dòng báo.
   - Sửa test hiện có `apps/admin/test/features/catalog/presentation/screens/catalog_page_test.dart` (mẫu không còn hàng; gói có hàng chuẩn).
-- [ ] T019 [US1] Trang quản lý, phần đơn: `apps/admin/lib/features/orders/data/order_input.dart` (hàng từ gói), `order_models.dart` (`itemDiff`) và `presentation/screens/order_form_page.dart` (chọn gói điền hàng, nhãn so sánh, "Về đúng chuẩn gói"); sửa test hiện có `apps/admin/test/features/orders/presentation/screens/import_page_test.dart` (hàng hóa lấy theo gói trong file); T011, T012 xanh.
-- [ ] T020 [US1] App nhân viên: `apps/mobile/lib/features/assigned_orders/data/courier_order.dart` và `presentation/screens/assigned_order_detail_screen.dart` (tóm tắt, nhãn, món bớt cuối khung); T013 xanh.
+- [X] T019 [US1] Trang quản lý, phần đơn: `apps/admin/lib/features/orders/data/order_input.dart` (hàng từ gói), `order_models.dart` (`itemDiff`) và `presentation/screens/order_form_page.dart` (chọn gói điền hàng, nhãn so sánh, "Về đúng chuẩn gói"); sửa test hiện có `apps/admin/test/features/orders/presentation/screens/import_page_test.dart` (hàng hóa lấy theo gói trong file); T011, T012 xanh.
+- [X] T020 [US1] App nhân viên: `apps/mobile/lib/features/assigned_orders/data/courier_order.dart` và `presentation/screens/assigned_order_detail_screen.dart` (tóm tắt, nhãn, món bớt cuối khung); T013 xanh.
 - [ ] T021 [US1] Chạy quickstart mục 1 trên trang quản lý bản release và máy ảo; ghi `verification.md`.
 
 **Checkpoint**: US1 chạy độc lập; quản lý và nhân viên thấy đúng phần thêm, bớt, đổi.

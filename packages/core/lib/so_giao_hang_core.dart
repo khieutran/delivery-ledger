@@ -24,3 +24,4 @@ export 'src/payments/vietqr.dart';
 export 'src/payments/vietqr_view.dart';
 export 'src/orders/order_table_row.dart';
 export 'src/routes/route_legs.dart';
+export 'src/text/fold_vietnamese.dart';
