@@ -6,14 +6,11 @@ import '../../../../shared/widgets/gradient_header.dart';
 
 /// Hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.controller, required this.onCheckConnection, this.onLogout, this.onOpenShift});
+  const MorePage({super.key, required this.controller, required this.onCheckConnection, this.onLogout});
 
   final SessionController controller;
   final VoidCallback onCheckConnection;
   final VoidCallback? onLogout;
-
-  /// Mở Ca làm (Phase 6).
-  final VoidCallback? onOpenShift;
 
   void _open(BuildContext context, Widget screen) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -49,15 +46,6 @@ class MorePage extends StatelessWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
-                      if (onOpenShift != null) ...[
-                        _Item(
-                          key: const Key('more-shift'),
-                          icon: Icons.point_of_sale,
-                          label: 'Ca làm',
-                          onTap: onOpenShift!,
-                        ),
-                        const Divider(height: 1),
-                      ],
                       _Item(
                         key: const Key('more-profile'),
                         icon: Icons.person_outline,

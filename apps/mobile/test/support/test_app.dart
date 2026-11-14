@@ -69,8 +69,9 @@ class FakeApi implements ApiClient {
         'shifts': <dynamic>[],
       };
     }
-    if (path.startsWith('/me/income/month'))
+    if (path.startsWith('/me/income/month')) {
       return {'month': path.split('=').last, 'days': <dynamic>[], 'shifts': <dynamic>[]};
+    }
     return null;
   }
 }

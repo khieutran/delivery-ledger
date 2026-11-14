@@ -311,6 +311,25 @@ class ShiftLine extends StatelessWidget {
     final title = showDate
         ? '$date · ${vnClock(shift.closedAt)} · ${shift.orderCount} đơn'
         : 'Chốt lúc ${vnClock(shift.closedAt)} · ${shift.orderCount} đơn';
+    final tag = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: shift.reconciled ? CourierColors.doneTag : AppPalette.noticeSurface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        shift.reconciled ? 'Đã đối soát' : 'Chờ đối soát',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: shift.reconciled ? CourierColors.doneTagText : AppPalette.noticeText,
+        ),
+      ),
+    );
+    final text = [
+      Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      Text('Công ${Vnd.format(shift.wageVnd)}', style: const TextStyle(fontSize: 13, color: AppPalette.muted)),
+    ];
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -324,30 +343,22 @@ class ShiftLine extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                  Text(
-                    'Công ${Vnd.format(shift.wageVnd)}',
-                    style: const TextStyle(fontSize: 13, color: AppPalette.muted),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: shift.reconciled ? CourierColors.doneTag : AppPalette.noticeSurface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                shift.reconciled ? 'Đã đối soát' : 'Chờ đối soát',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: shift.reconciled ? CourierColors.doneTagText : AppPalette.noticeText,
-                ),
+              // Màn hẹp hoặc chữ to: nhãn đối soát xuống dưới, không ép chữ ca thành cột hẹp.
+              child: LayoutBuilder(
+                builder: (context, box) => box.maxWidth < 240
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [...text, const SizedBox(height: 4), tag],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: text),
+                          ),
+                          const SizedBox(width: 8),
+                          tag,
+                        ],
+                      ),
               ),
             ),
           ],

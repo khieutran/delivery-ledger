@@ -89,7 +89,8 @@ class OpenShiftCard extends StatelessWidget {
   Widget _body(BuildContext context, OpenShift open) {
     final reason = controller.blockedReason;
     final negative = open.dueVnd < 0;
-    final total = (open.cashVnd + open.wageVnd).clamp(1, 1 << 62);
+    // Tiền mặt = công giữ lại + phần nộp công ty; công lớn hơn tiền mặt thì cả thanh là công.
+    final total = (open.wageVnd + (open.dueVnd > 0 ? open.dueVnd : 0)).clamp(1, 1 << 62);
     Widget tile(String key, String label, int value) => Expanded(
       child: Container(
         key: Key(key),
@@ -176,6 +177,7 @@ class OpenShiftCard extends StatelessWidget {
           child: SizedBox(
             height: 10,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   flex: open.wageVnd.clamp(0, total),

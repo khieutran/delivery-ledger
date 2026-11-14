@@ -10,7 +10,6 @@ import '../features/assigned_orders/presentation/screens/assigned_orders_screen.
 import '../features/completion/presentation/controllers/completion_controller.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
 import '../features/shift/presentation/controllers/shift_controller.dart';
-import '../features/shift/presentation/screens/shift_screen.dart';
 import '../features/income/data/income_models.dart';
 import '../features/income/presentation/controllers/income_controller.dart';
 import '../features/income/presentation/screens/income_screen.dart';
@@ -117,12 +116,6 @@ class _HomeShellState extends State<HomeShell> {
     await widget.session.logout();
   }
 
-  VoidCallback? get _openShift {
-    final shift = widget.shift;
-    if (shift == null) return null;
-    return () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShiftScreen(controller: shift)));
-  }
-
   void _openConnectionCheck() => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => ConnectionCheckScreen(check: widget.healthCheck)));
@@ -161,12 +154,7 @@ class _HomeShellState extends State<HomeShell> {
             onOpenIncome: income == null ? null : () => _select(1),
           ),
           if (income != null) IncomeScreen(controller: income, shift: widget.shift, unsent: _unsent),
-          MorePage(
-            controller: widget.session,
-            onCheckConnection: _openConnectionCheck,
-            onLogout: _logout,
-            onOpenShift: _openShift,
-          ),
+          MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),
         ],
       ),
       bottomNavigationBar: NavigationBar(

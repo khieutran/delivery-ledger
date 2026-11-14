@@ -113,7 +113,12 @@ void main() {
     expect(text(tester, 'shift-wage'), contains('337.000đ'));
     expect(text(tester, 'shift-due'), contains('Tiền phải nộp'));
     expect(text(tester, 'shift-due'), contains('1.463.000đ'));
-    expect(find.byKey(const Key('shift-split')), findsOneWidget);
+    // Thanh chia phải nhìn thấy được: các ô màu có chiều cao (lỗi thấy trên máy ảo: thanh không hiện).
+    final bars = find.descendant(of: find.byKey(const Key('shift-split')), matching: find.byType(ColoredBox));
+    expect(bars, findsNWidgets(3));
+    for (final bar in bars.evaluate()) {
+      expect(tester.getSize(find.byWidget(bar.widget)).height, 10);
+    }
     expect(find.textContaining('tip'), findsNothing);
   });
 

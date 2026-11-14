@@ -60,7 +60,7 @@ description: "Danh sách task Phase 012: tab Thu nhập và tab Giao hàng"
 
 - [X] T015 [US1] `apps/mobile/lib/features/income/presentation/widgets/open_shift_card.dart` (dùng `ShiftController`); sửa `apps/mobile/lib/features/shift/presentation/controllers/shift_controller.dart` nhận `IncomeCache` để lưu/đọc `shift:current`; T013 xanh
 - [X] T016 [US1] `apps/mobile/lib/features/income/presentation/widgets/day_view.dart` và tab con Ngày trong `apps/mobile/lib/features/income/presentation/screens/income_screen.dart` (kéo để làm mới, tải lại sau khi chốt ca hoặc hoàn thành đơn; với hôm nay ghép thêm các đơn đã bấm hoàn thành trên máy mà chưa gửi, lấy từ `CompletionController`, ghi "công tính sau khi gửi" và không cộng vào số máy chủ); T014 xanh
-- [ ] T017 [US1] Chạy quickstart mục 2 trên máy ảo, chụp ảnh `specs/012-courier-income/screens/`, ghi `verification.md`
+- [X] T017 [US1] Chạy quickstart mục 2 trên máy ảo, chụp ảnh `specs/012-courier-income/screens/`, ghi `verification.md`
 
 **Checkpoint**: Chốt ca làm được ở tab Thu nhập.
 
@@ -81,7 +81,7 @@ description: "Danh sách task Phase 012: tab Thu nhập và tab Giao hàng"
 
 - [X] T020 [US3] Sửa `apps/mobile/lib/features/assigned_orders/presentation/screens/today_view.dart` (tiêu đề mục trong `header`, mục Đã giao ở `footer`, trạng thái mở/đóng, bỏ `shift-open` và `onOpenShift`, ô `all-delivered` gọi `onOpenIncome`); T018 xanh
 - [X] T021 [US3] Sửa `apps/mobile/lib/features/assigned_orders/presentation/screens/assigned_orders_screen.dart` (nhãn tab, truyền `onOpenIncome` thay `onOpenShift`) và `apps/mobile/lib/app/home_shell.dart` (chuyển sang tab Thu nhập); T019 xanh
-- [ ] T022 [US3] Chạy quickstart mục 1 bước 1–5 trên máy ảo, ghi `verification.md`
+- [X] T022 [US3] Chạy quickstart mục 1 bước 1–5 trên máy ảo, ghi `verification.md`
 
 ---
 
@@ -93,30 +93,30 @@ description: "Danh sách task Phase 012: tab Thu nhập và tab Giao hàng"
 
 ### Tests ⚠️
 
-- [ ] T023 [P] [US2] Test `apps/mobile/test/features/income/presentation/widgets/month_calendar_test.dart`: tuần bắt đầu thứ Hai, ngày tháng trước/sau mờ; CLOSED tròn xanh, PENDING nét đứt, hôm nay có vòng; chú thích ba kiểu; bấm ngày có đơn gọi `onOpenDay`, ngày không đi làm không bấm được; ô bấm ≥ 44 điểm
-- [ ] T024 [P] [US2] Test `apps/mobile/test/features/income/presentation/widgets/month_view_test.dart`: đầu màn "Tổng tháng N"; hàng `month-<m>` 6 tháng, tháng sau tắt; `pending-box` khi có đơn chờ, không có thì ẩn; thẻ Ngày làm / Đơn hàng / Phí đơn / Phí km, không có tiền mặt hay chuyển khoản; danh sách ca mới nhất trước kèm nhãn đối soát, bấm ca mở ngày chốt; tháng trống "Chưa chốt ca nào trong tháng"; màn 320 điểm chữ 1,5 lần không tràn
+- [X] T023 [P] [US2] Test `apps/mobile/test/features/income/presentation/widgets/month_calendar_test.dart`: tuần bắt đầu thứ Hai, ngày tháng trước/sau mờ; CLOSED tròn xanh, PENDING nét đứt, hôm nay có vòng; chú thích ba kiểu; bấm ngày có đơn gọi `onOpenDay`, ngày không đi làm không bấm được; ô bấm ≥ 44 điểm
+- [X] T024 [P] [US2] Test `apps/mobile/test/features/income/presentation/widgets/month_view_test.dart`: đầu màn "Tổng tháng N"; hàng `month-<m>` 6 tháng, tháng sau tắt; `pending-box` khi có đơn chờ, không có thì ẩn; thẻ Ngày làm / Đơn hàng / Phí đơn / Phí km, không có tiền mặt hay chuyển khoản; danh sách ca mới nhất trước kèm nhãn đối soát, bấm ca mở ngày chốt; tháng trống "Chưa chốt ca nào trong tháng"; màn 320 điểm chữ 1,5 lần không tràn
 
 ### Implementation
 
-- [ ] T025 [P] [US2] `apps/mobile/lib/features/income/presentation/widgets/month_calendar.dart` (nét đứt bằng `CustomPainter`); T023 xanh
-- [ ] T026 [US2] `apps/mobile/lib/features/income/presentation/widgets/month_view.dart`, tab con Tháng và chọn năm trong `income_screen.dart`, bấm ngày/ca chuyển sang tab Ngày; T024 xanh
-- [ ] T027 [US2] Chạy quickstart mục 3 trên máy ảo, ghi `verification.md`
+- [X] T025 [P] [US2] `apps/mobile/lib/features/income/presentation/widgets/month_calendar.dart` (nét đứt bằng `CustomPainter`); T023 xanh
+- [X] T026 [US2] `apps/mobile/lib/features/income/presentation/widgets/month_view.dart`, tab con Tháng và chọn năm trong `income_screen.dart`, bấm ngày/ca chuyển sang tab Ngày; T024 xanh
+- [X] T027 [US2] Chạy quickstart mục 3 trên máy ảo, ghi `verification.md`
 
 ---
 
 ## Phase 6: User Story 4 - Bỏ chỗ cũ của Ca làm (Priority: P3)
 
-- [ ] T028 [P] [US4] Sửa `apps/mobile/test/features/more/presentation/screens/more_page_test.dart` (không còn `more-shift`); xóa `apps/mobile/test/features/shift/presentation/screens/shift_screen_test.dart` sau khi đối chiếu mọi trường hợp chốt ca trong đó đã có ở `open_shift_card_test.dart` (T013), thiếu thì chuyển sang trước khi xóa
-- [ ] T029 [US4] Xóa `apps/mobile/lib/features/shift/presentation/screens/shift_screen.dart`, mục Ca làm trong `apps/mobile/lib/features/more/presentation/screens/more_page.dart`, tham số `onOpenShift` còn lại trong `home_shell.dart`; `grep -rn "ShiftScreen\|more-shift\|shift-open\|onOpenShift" apps/mobile` không còn; T028 xanh
-- [ ] T030 [US4] Chạy quickstart mục 1 bước 6, ghi `verification.md`
+- [X] T028 [P] [US4] Sửa `apps/mobile/test/features/more/presentation/screens/more_page_test.dart` (không còn `more-shift`); xóa `apps/mobile/test/features/shift/presentation/screens/shift_screen_test.dart` sau khi đối chiếu mọi trường hợp chốt ca trong đó đã có ở `open_shift_card_test.dart` (T013), thiếu thì chuyển sang trước khi xóa
+- [X] T029 [US4] Xóa `apps/mobile/lib/features/shift/presentation/screens/shift_screen.dart`, mục Ca làm trong `apps/mobile/lib/features/more/presentation/screens/more_page.dart`, tham số `onOpenShift` còn lại trong `home_shell.dart`; `grep -rn "ShiftScreen\|more-shift\|shift-open\|onOpenShift" apps/mobile` không còn; T028 xanh
+- [X] T030 [US4] Chạy quickstart mục 1 bước 6, ghi `verification.md`
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T031 [P] Chạy test thu nhập (backend e2e và app) với `TZ=UTC`; rà `grep -rni "tip" apps/mobile/lib` không có
-- [ ] T032 [P] Cập nhật `README.md` (tab Thu nhập, hai mục Giao hàng), `docs/master-plan.md` (Phase 012), `docs/structure-standard.md` nếu cần thêm quy tắc test đọc JSON thật
-- [ ] T033 `make check` 6 phần đạt; đi hết quickstart; hoàn thiện `specs/012-courier-income/verification.md` (SC-001…SC-005, ảnh, đối chiếu bản mẫu, nêu rõ phần giao diện bị bỏ: nút Chốt ca trên tab Giao hàng, mục Ca làm ở tab Khác, màn Ca làm riêng)
+- [X] T031 [P] Chạy test thu nhập (backend e2e và app) với `TZ=UTC`; rà `grep -rni "tip" apps/mobile/lib` không có
+- [X] T032 [P] Cập nhật `README.md` (tab Thu nhập, hai mục Giao hàng), `docs/master-plan.md` (Phase 012), `docs/structure-standard.md` nếu cần thêm quy tắc test đọc JSON thật
+- [X] T033 `make check` 6 phần đạt; đi hết quickstart; hoàn thiện `specs/012-courier-income/verification.md` (SC-001…SC-005, ảnh, đối chiếu bản mẫu, nêu rõ phần giao diện bị bỏ: nút Chốt ca trên tab Giao hàng, mục Ca làm ở tab Khác, màn Ca làm riêng)
 
 ---
 

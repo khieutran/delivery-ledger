@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:so_giao_hang/features/shift/presentation/controllers/shift_controller.dart';
+import 'package:so_giao_hang/features/shift/data/shift_repository.dart';
 import 'package:so_giao_hang/app/home_shell.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/contact_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/courier_orders_repository.dart';
@@ -64,6 +66,23 @@ void main() {
     await tester.tap(find.byKey(const Key('tab-more')));
     await settle(tester);
     expect(find.text('Hồ sơ'), findsOneWidget);
+  });
+
+  testWidgets('tab Khác không còn mục Ca làm; chốt ca chỉ ở tab Thu nhập (Phase 012 US4)', (tester) async {
+    final shift = ShiftController(
+      repository: ShiftRepository(api: api, token: () => session.token),
+      pendingCompletions: () => const [],
+      openOrders: () => 0,
+    );
+    await pumpScreen(
+      tester,
+      HomeShell(session: session, orders: orders, contacts: contacts, income: income, shift: shift),
+    );
+    await tester.tap(find.byKey(const Key('tab-more')));
+    await settle(tester);
+    expect(find.text('Hồ sơ'), findsOneWidget);
+    expect(find.byKey(const Key('more-shift')), findsNothing);
+    expect(find.text('Ca làm'), findsNothing);
   });
 
   testWidgets('thanh tab không tràn với chữ 1,5 lần', (tester) async {

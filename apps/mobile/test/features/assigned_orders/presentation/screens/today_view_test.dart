@@ -449,7 +449,7 @@ void main() {
       await tester.tap(find.byKey(const Key('section-going')));
       await settle(tester);
       expect(cardOrder(tester), ['1']);
-      expect(find.byKey(const Key('shift-open')), findsNothing);
+      expect(_closeShiftButton, findsNothing);
     });
 
     testWidgets('đơn vừa hoàn thành trên máy (chưa gửi) chuyển ngay sang mục Đã giao', (tester) async {
@@ -470,7 +470,7 @@ void main() {
       await show(tester, onOpenIncome: () => events.add('income'));
       expect(find.byKey(const Key('all-delivered')), findsOneWidget);
       expect(find.text('Đã giao hết đơn hôm nay'), findsOneWidget);
-      expect(find.byKey(const Key('shift-open')), findsNothing);
+      expect(_closeShiftButton, findsNothing);
       expect(find.byKey(const Key('whole-route')), findsOneWidget);
       await tester.tap(find.byKey(const Key('open-income')));
       expect(events, contains('income'));
@@ -503,3 +503,8 @@ void main() {
     });
   });
 }
+
+/// Nút Chốt ca ("Chốt ca" hoặc "Chốt ca (n đơn)"); chỉ có ở tab Thu nhập (Phase 012).
+final _closeShiftButton = find.byWidgetPredicate(
+  (widget) => widget is Text && RegExp(r'^Chốt ca( \(|$)').hasMatch(widget.data ?? ''),
+);

@@ -7,6 +7,7 @@ import '../../../shift/presentation/controllers/shift_controller.dart';
 import '../../data/income_models.dart';
 import '../controllers/income_controller.dart';
 import '../widgets/day_view.dart';
+import '../widgets/month_view.dart';
 
 enum _Sub { day, month }
 
@@ -69,7 +70,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
               onRefresh: _pull,
               child: _sub == _Sub.day
                   ? DayView(controller: _income, shift: shift, unsent: widget.unsent)
-                  : const SizedBox.shrink(),
+                  : MonthView(controller: _income, onOpenDay: _openDay),
             ),
           ),
         ],
@@ -77,7 +78,67 @@ class _IncomeScreenState extends State<IncomeScreen> {
     );
   }
 
-  Widget _header() {
+  /// Bấm một ngày trên lịch hoặc một ca ở tab Tháng: sang tab Ngày của ngày đó.
+  void _openDay(DateTime day) {
+    setState(() => _sub = _Sub.day);
+    _income.openDay(day);
+  }
+
+  Widget _header() => _sub == _Sub.day ? _dayHeader() : _monthHeader();
+
+  Widget _monthHeader() {
+    final selected = _income.selectedMonth;
+    final today = _income.today;
+    return GradientHeader(
+      child: Column(
+        key: const Key('income-hero'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('THU NHẬP', style: brandSerif(fontSize: 30, color: Colors.white)),
+                ),
+              ),
+              PopupMenuButton<int>(
+                key: const Key('income-year'),
+                tooltip: 'Chọn năm',
+                onSelected: (year) => _income.openMonth(year, year == today.year ? today.month : 12),
+                itemBuilder: (context) => [
+                  for (final year in [today.year, today.year - 1]) PopupMenuItem(value: year, child: Text('$year')),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${selected.year}',
+                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                      const Icon(Icons.arrow_drop_down, color: Colors.white),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text('Tổng tháng ${selected.month}', style: const TextStyle(color: Colors.white70, fontSize: 13.5)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(Vnd.format(_income.month?.wageVnd ?? 0), style: brandSerif(fontSize: 40, color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayHeader() {
     final day = _income.day;
     final selected = _income.selectedDay;
     final pending = day?.pending == true || (_income.isToday && (widget.unsent?.call().isNotEmpty ?? false));
