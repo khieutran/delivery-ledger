@@ -84,7 +84,7 @@ Khớp bố cục: đầu màn gradient, hai tab con, khối Ca đang mở (ba s
 - Test thu nhập chạy với `TZ=UTC`: app 27 test, backend `income`, `permission-matrix`, `shifts` 195 test đạt.
 - `grep -rni "tip" apps/mobile/lib`: chỉ có `tooltip`.
 
-### Còn ghi nhận, chưa sửa (chờ chủ dự án)
+### Hai điểm ghi nhận sau T033, đã sửa (2026-11-14, chủ dự án duyệt sửa trước khi push)
 
-- Mất mạng: dòng "Chưa có mạng · số liệu lúc …" hiện hai lần ở tab Ngày (đầu trang và trong khối Ca đang mở).
-- Tab Ngày: ngày có đơn chưa chốt thì dòng tóm tắt ghi "N đơn · … · chờ chốt ca" cho cả ngày, kể cả đơn đã vào ca chốt.
+- Mất mạng: dòng "Chưa có mạng · số liệu lúc …" từng hiện hai lần ở tab Ngày (đầu trang và trong khối Ca đang mở). Giờ trang đã báo thì thẻ ca không lặp lại (`OpenShiftCard.showOffline`); lý do tắt nút Chốt ca vẫn hiện. Test: `day_view_test.dart` "mất mạng có ca đang mở".
+- Nhãn khung Đơn hoàn thành từng ghi "chờ chốt ca" cho cả ngày khi chỉ một phần đơn chưa chốt. Giờ ghi số đơn chưa chốt ("4 đơn · 451.000đ · 2 chờ chốt ca", đơn chưa gửi cũng được đếm); cả ngày chưa chốt thì vẫn "chờ chốt ca" như bản mẫu. Test: `day_view_test.dart` "chỉ đếm riêng đơn chưa chốt ca".

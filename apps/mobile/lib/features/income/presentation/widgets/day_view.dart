@@ -79,7 +79,8 @@ class DayView extends StatelessWidget {
           _Notice('Chưa có mạng · số liệu lúc ${vnClock(at)}', key: const Key('income-offline')),
         if (today && shift != null) ...[
           const SizedBox(height: 8),
-          OpenShiftCard(controller: shift, onClosed: controller.refresh),
+          // Trang đã báo mất mạng ở trên thì thẻ ca không lặp lại dòng đó.
+          OpenShiftCard(controller: shift, onClosed: controller.refresh, showOffline: controller.dayOfflineAt == null),
         ],
         const SizedBox(height: 12),
         if (day == null)
@@ -94,9 +95,7 @@ class DayView extends StatelessWidget {
         else ...[
           _Box(
             title: 'Đơn hoàn thành',
-            badge:
-                '${day.orders.length + pendingOnDevice.length} đơn · ${Vnd.format(day.wageVnd)}'
-                '${day.pending || pendingOnDevice.isNotEmpty ? ' · chờ chốt ca' : ''}',
+            badge: _badge(day, pendingOnDevice.length),
             pending: day.pending || pendingOnDevice.isNotEmpty,
             child: day.orders.isEmpty && pendingOnDevice.isEmpty
                 ? const _Empty('Không có đơn hoàn thành trong ngày.')
@@ -149,6 +148,16 @@ class _Empty extends StatelessWidget {
       style: const TextStyle(color: AppPalette.muted),
     ),
   );
+}
+
+/// Nhãn khung Đơn hoàn thành: tổng đơn và công; còn đơn chưa chốt ca thì ghi số đơn đó,
+/// riêng khi cả ngày chưa chốt ca thì chỉ ghi "chờ chốt ca".
+String _badge(IncomeDay day, int unsentCount) {
+  final total = day.orders.length + unsentCount;
+  final waiting = day.orders.where((order) => !order.closed).length + unsentCount;
+  final head = '$total đơn · ${Vnd.format(day.wageVnd)}';
+  if (waiting == 0) return head;
+  return waiting == total ? '$head · chờ chốt ca' : '$head · $waiting chờ chốt ca';
 }
 
 /// Khung trắng bo tròn có tiêu đề và nhãn; nhãn viền nét đứt khi còn đơn chờ chốt ca.

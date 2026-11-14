@@ -8,7 +8,11 @@ import 'package:so_giao_hang/features/income/data/income_models.dart';
 import 'package:so_giao_hang/features/income/data/income_repository.dart';
 import 'package:so_giao_hang/features/income/presentation/controllers/income_controller.dart';
 import 'package:so_giao_hang/features/income/presentation/screens/income_screen.dart';
+import 'package:so_giao_hang/features/shift/data/shift_repository.dart';
+import 'package:so_giao_hang/features/shift/presentation/controllers/shift_controller.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+
+import 'open_shift_card_test.dart' show ShiftApi;
 
 /// Máy chủ giả trả JSON như `GET /me/income/day` (specs/012 contracts/api.md).
 class DayApi implements IncomeRepository {
@@ -61,7 +65,12 @@ void main() {
   final clock = DateTime.utc(2026, 11, 13, 2);
   var unsent = <UnsentIncome>[];
 
-  Future<IncomeController> show(WidgetTester tester, {Size size = const Size(390, 900), double scale = 1}) async {
+  Future<IncomeController> show(
+    WidgetTester tester, {
+    Size size = const Size(390, 900),
+    double scale = 1,
+    ShiftController? shift,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -75,15 +84,21 @@ void main() {
         home: MediaQuery(
           data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
           child: Scaffold(
-            body: IncomeScreen(controller: controller, unsent: () => unsent),
+            body: IncomeScreen(controller: controller, shift: shift, unsent: () => unsent),
           ),
         ),
       ),
     );
     await controller.refresh();
+    await shift?.load();
     await tester.pumpAndSettle();
     return controller;
   }
+
+  String badge(WidgetTester tester) => tester
+      .widgetList<Text>(find.textContaining(' đơn · '))
+      .map((widget) => widget.data)
+      .firstWhere((text) => text!.contains('đ'))!;
 
   setUp(() async {
     box = await Hive.openBox<dynamic>('day_view_test', bytes: Uint8List(0));
@@ -159,6 +174,51 @@ void main() {
     await tester.tap(find.byKey(const Key('income-prev')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Chưa có mạng. Cần có mạng'), findsOneWidget);
+  });
+
+  testWidgets('đơn hoàn thành: chỉ đếm riêng đơn chưa chốt ca; tất cả chưa chốt thì ghi chờ chốt ca', (tester) async {
+    await show(tester);
+    expect(badge(tester), '2 đơn · 231.000đ · chờ chốt ca');
+
+    api.byDay['2026-11-13'] = {
+      'day': '2026-11-13',
+      'wageVnd': 451000,
+      'pending': true,
+      'orders': [
+        order('30', 'Khách Sớm', first: true, closed: true),
+        order('31', 'Khách Trưa', closed: true),
+        order('40', 'chị Hồng', meters: 9500),
+        order('41', 'anh Long', km: 11000, meters: 17200),
+      ],
+      'shifts': [],
+    };
+    await tester.pumpWidget(const SizedBox());
+    await show(tester);
+    expect(badge(tester), '4 đơn · 451.000đ · 2 chờ chốt ca');
+
+    unsent = [const UnsentIncome(code: 'DH000199', customerName: 'cô Ba')];
+    await tester.pumpWidget(const SizedBox());
+    await show(tester);
+    expect(badge(tester), '5 đơn · 451.000đ · 3 chờ chốt ca');
+  });
+
+  testWidgets('mất mạng có ca đang mở: dòng chưa có mạng chỉ hiện một lần', (tester) async {
+    final shiftApi = ShiftApi();
+    final shift = ShiftController(
+      repository: ShiftRepository(api: shiftApi, token: () => 't'),
+      pendingCompletions: () => const [],
+      openOrders: () => 0,
+      cache: IncomeCache(box, now: () => clock),
+    );
+    final controller = await show(tester, shift: shift);
+    api.offline = true;
+    shiftApi.offline = true;
+    await controller.loadDay();
+    await shift.load();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chưa có mạng · số liệu lúc'), findsOneWidget);
+    expect(find.byKey(const Key('income-offline')), findsOneWidget);
+    expect(find.text('Chưa có mạng, cần có mạng để chốt ca'), findsOneWidget, reason: 'lý do tắt nút vẫn hiện');
   });
 
   testWidgets('màn 320 điểm chữ 1,5 lần không tràn', (tester) async {

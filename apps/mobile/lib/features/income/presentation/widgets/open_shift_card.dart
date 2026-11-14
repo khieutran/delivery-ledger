@@ -8,9 +8,12 @@ import '../../../shift/presentation/controllers/shift_controller.dart';
 /// Khối Ca đang mở ở tab Thu nhập (specs/012 US1): ba số do máy chủ tính, thanh chia, nút Chốt ca.
 /// Đây là chỗ duy nhất trong tab Thu nhập có tiền mặt (FR-003).
 class OpenShiftCard extends StatelessWidget {
-  const OpenShiftCard({super.key, required this.controller, this.onClosed});
+  const OpenShiftCard({super.key, required this.controller, this.onClosed, this.showOffline = true});
 
   final ShiftController controller;
+
+  /// Hiện dòng "Chưa có mạng · số liệu lúc …" trong thẻ; tắt khi trang chứa thẻ đã báo mất mạng.
+  final bool showOffline;
 
   /// Gọi sau khi chốt ca thành công, để tab Thu nhập tải lại ngày và tháng.
   final VoidCallback? onClosed;
@@ -129,7 +132,7 @@ class OpenShiftCard extends StatelessWidget {
             ),
           ],
         ),
-        if (controller.offlineAt case final at?) ...[
+        if (controller.offlineAt case final at? when showOffline) ...[
           const SizedBox(height: 8),
           Text(
             'Chưa có mạng · số liệu lúc ${_clock(at)}',
