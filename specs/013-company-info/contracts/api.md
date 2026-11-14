@@ -13,7 +13,7 @@ Lỗi theo dạng chung `{ code, message }` (tiếng Việt). Mọi route cần 
    "items": [{ "name": "Trái cây", "unit": "mâm", "quantity": 1, "note": "5 loại theo mùa" }] }]
 ```
 
-`POST /packages`, `PATCH /packages/:id` nhận thêm `items` (tùy chọn, thay cả danh sách; tối đa 40 món). Lỗi 400 `INVALID_INPUT` khi tên rỗng, số lượng ngoài 1–999, quá 40 món.
+`POST /packages`, `PATCH /packages/:id` nhận thêm `items` (tùy chọn, thay cả danh sách; tối đa 40 món). Lỗi 400 `VALIDATION_ERROR` (mã chung của hệ thống) khi tên rỗng, số lượng ngoài 1–999, quá 40 món.
 
 ### Mẫu: ảnh và cách bày
 
@@ -75,7 +75,7 @@ Mọi response đơn có `items` (`GET /orders`, `GET /orders/:id`, response t�
 | `PATCH /announcements/:id` `{ title?, body? }` | 200; đặt `editedAt`, không gửi thông báo đẩy |
 | `DELETE /announcements/:id` | 204; gỡ (đặt `removed_at`). Gỡ lần hai: 404 |
 
-Lỗi 400 `INVALID_INPUT` khi tiêu đề rỗng hoặc quá 120 ký tự, nội dung rỗng hoặc quá 2 000 ký tự.
+Lỗi 400 `VALIDATION_ERROR` (mã chung của hệ thống) khi tiêu đề rỗng hoặc quá 120 ký tự, nội dung rỗng hoặc quá 2 000 ký tự.
 
 ### Cài đặt
 

@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
-import '../features/catalog/data/catalog_repository.dart';
 
+import '../features/announcements/presentation/controllers/announcements_controller.dart';
+import '../features/announcements/presentation/screens/announcement_screen.dart';
 import '../features/assigned_orders/data/contact_queue.dart';
 import '../features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
 import '../features/assigned_orders/presentation/controllers/run_controller.dart';
-import '../features/assigned_orders/presentation/widgets/run_actions.dart';
 import '../features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
 import '../features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
+import '../features/assigned_orders/presentation/widgets/run_actions.dart';
+import '../features/catalog/data/catalog_repository.dart';
 import '../features/completion/presentation/controllers/completion_controller.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
-import '../features/shift/presentation/controllers/shift_controller.dart';
 import '../features/income/data/income_models.dart';
 import '../features/income/presentation/controllers/income_controller.dart';
 import '../features/income/presentation/screens/income_screen.dart';
 import '../features/more/presentation/screens/more_page.dart';
 import '../features/push/push_service.dart';
+import '../features/shift/presentation/controllers/shift_controller.dart';
+import 'app_theme.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({
@@ -30,6 +33,7 @@ class HomeShell extends StatefulWidget {
     this.shift,
     this.income,
     this.catalog,
+    this.announcements,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -51,6 +55,9 @@ class HomeShell extends StatefulWidget {
 
   /// Tra cứu gói, mẫu bày trí (specs/013).
   final CatalogRepository? catalog;
+
+  /// Thông báo công ty (specs/013 US3): số chưa đọc trên tab Khác, mở từ thông báo đẩy.
+  final AnnouncementsController? announcements;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -66,9 +73,13 @@ class _HomeShellState extends State<HomeShell> {
     if (push != null) {
       push.onRoute = _openRoute;
       push.onBanner = _showBanner;
-      push.onReload = () => widget.orders.refresh(date: _selectedDate);
+      push.onReload = () {
+        widget.orders.refresh(date: _selectedDate);
+        widget.announcements?.load();
+      };
       push.start().then((_) => push.signedIn());
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.announcements?.load());
   }
 
   void _showBanner(String text) {
@@ -87,6 +98,15 @@ class _HomeShellState extends State<HomeShell> {
         _selectedDate = date;
       });
       await widget.orders.refresh(date: date);
+      return;
+    }
+    final announcements = widget.announcements;
+    if (route.startsWith('announcement/') && announcements != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AnnouncementScreen(controller: announcements, id: route.substring(13)),
+        ),
+      );
       return;
     }
     if (route.startsWith('order/')) {
@@ -123,6 +143,7 @@ class _HomeShellState extends State<HomeShell> {
     await widget.orders.clear();
     await widget.contacts.clear();
     await widget.income?.cache.clear();
+    await widget.announcements?.clear();
     await widget.session.logout();
   }
 
@@ -149,6 +170,25 @@ class _HomeShellState extends State<HomeShell> {
         UnsentIncome(code: item.orderId, customerName: ''),
   ];
 
+  /// Nút tab Khác kèm số thông báo chưa đọc (ẩn khi 0).
+  Widget _moreIcon() {
+    final announcements = widget.announcements;
+    if (announcements == null) return const Icon(Icons.more_horiz);
+    return ListenableBuilder(
+      listenable: announcements,
+      builder: (context, _) {
+        final count = announcements.unreadCount;
+        return Badge(
+          key: count > 0 ? const Key('tab-more-unread') : null,
+          isLabelVisible: count > 0,
+          backgroundColor: CourierColors.end,
+          label: Text(count > 99 ? '99+' : '$count'),
+          child: const Icon(Icons.more_horiz),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final income = widget.income;
@@ -165,7 +205,12 @@ class _HomeShellState extends State<HomeShell> {
             catalog: widget.catalog,
           ),
           if (income != null) IncomeScreen(controller: income, shift: widget.shift, unsent: _unsent),
-          MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),
+          MorePage(
+            controller: widget.session,
+            onCheckConnection: _openConnectionCheck,
+            onLogout: _logout,
+            announcements: widget.announcements,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -185,7 +230,7 @@ class _HomeShellState extends State<HomeShell> {
               selectedIcon: Icon(Icons.account_balance_wallet),
               label: 'Thu nhập',
             ),
-          const NavigationDestination(key: Key('tab-more'), icon: Icon(Icons.more_horiz), label: 'Khác'),
+          NavigationDestination(key: const Key('tab-more'), icon: _moreIcon(), label: 'Khác'),
         ],
       ),
     );

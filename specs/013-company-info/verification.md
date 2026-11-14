@@ -56,3 +56,25 @@ Lỗi tìm thấy khi làm và đã sửa:
 Giao diện thay đổi so với trước: trong chi tiết đơn, dòng "Mẫu" chỉ có chữ được thay bằng dòng lối vào "Mẫu bày trí". Đơn không có `templateId` (đơn cũ) vẫn hiện dòng "Mẫu" chỉ có chữ như trước.
 
 Chưa làm ở bước này: danh sách "Gói và mẫu" (US4). Kiểm "danh sách không còn mẫu đã ngưng" làm ở T045.
+
+## T040: US3 (thông báo công ty) - trang quản lý bản release, máy chủ dev gửi FCM thật, máy ảo (2026-11-14)
+
+Chuẩn bị: `make up`, trang quản lý và APK máy ảo build lại; bot `0900000021` đăng nhập trên máy ảo. Nội dung thông báo là dữ liệu giả.
+
+| Kiểm tra | Kết quả | Ảnh |
+|---|---|---|
+| Đăng "Từ 20/11 nhận hàng lúc 7:00" trên trang quản lý | Máy chủ tạo 5 dòng `ANNOUNCEMENT` (mọi nhân viên đang hoạt động). Bot: tạo 15:25:42.100 UTC, FCM nhận 15:25:42.994 (SENT). 4 tài khoản chưa đăng nhập máy nào: `FAILED · NO_DEVICE` như thiết kế | — |
+| SC-004: từ lúc bấm Đăng tới lúc thông báo tới máy | Dưới 1 giây (giới hạn 1 phút) | — |
+| App đang mở khi có thông báo | Mục Thông báo ở tab Khác và nút tab Khác hiện số "1" ngay | `screens/app-more-unread.png` |
+| App chạy nền, đăng "Họp đầu tháng 1/12" | Khay thông báo có "Thông báo mới / Họp đầu tháng 1/12"; chạm vào mở thẳng màn đọc, giờ Việt Nam 22:26 | `screens/app-announcement-from-push.png` |
+| Sửa nội dung thông báo thứ nhất | Trang quản lý ghi "· sửa 14/11/2026"; số dòng thông báo đẩy vẫn 10 (không gửi lại) | `screens/web-announcements.png` |
+| Tắt wifi và dữ liệu, khởi động lạnh, mở Thông báo | Bản lưu kèm "Chưa có mạng · số liệu lúc 22:28", dòng "· đã sửa", "1 chưa đọc" | `screens/app-announcements-offline.png` |
+| Mở thông báo khi mất mạng | Đọc đủ nội dung đã sửa, "đã sửa 14/11/2026"; khởi động lại vẫn mất mạng thì tab Khác hết số | — |
+| Bật mạng, mở lại app | Máy chủ ghi `announcement_reads` lúc 15:30:18 (gửi từ hàng đợi) | — |
+| Gỡ "Họp đầu tháng 1/12" (có hỏi lại) | App tải lại không còn thông báo đó, "0 chưa đọc" | — |
+
+Lỗi tìm thấy khi làm và đã sửa:
+- Màn danh sách thông báo gọi tải ngay trong `initState`, controller báo thay đổi giữa lúc đang vẽ (test bắt được). Đã dời việc tải sang sau khung đầu ở màn danh sách, màn đọc và HomeShell.
+- Hợp đồng API ghi mã lỗi `INVALID_INPUT`; cả hệ thống dùng `VALIDATION_ERROR`. Đã sửa hợp đồng.
+
+Giao diện thêm mới, không bỏ gì: khối "Thông báo" đứng trên khối Hồ sơ ở tab Khác; số đỏ trên nút tab Khác; mục "Thông báo" ở thanh trái trang quản lý (giữa Bảng giá và Nhân viên).

@@ -101,7 +101,9 @@ class PushService {
   void _route(String route) {
     if (route == 'orders' ||
         RegExp(r'^orders\?date=\d{4}-\d{2}-\d{2}$').hasMatch(route) ||
-        (route.startsWith('order/') && route.length > 6)) {
+        (route.startsWith('order/') && route.length > 6) ||
+        // Thông báo công ty (specs/013 US3): chỉ nhận id gọn, bỏ route lạ.
+        RegExp(r'^announcement/[0-9A-Za-z-]{1,64}$').hasMatch(route)) {
       onRoute(route);
     }
   }

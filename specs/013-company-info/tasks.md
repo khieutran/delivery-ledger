@@ -213,8 +213,8 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Tests ⚠️
 
-- [ ] T031 [P] [US3] Unit test `backend/src/notifications/messages.spec.ts`: tin `ANNOUNCEMENT` có tiêu đề "Thông báo mới", nội dung là tiêu đề thông báo, `data.route = announcement/<id>`.
-- [ ] T032 [P] [US3] Test e2e `backend/test/announcements.e2e-spec.ts`. Phía quản lý:
+- [X] T031 [P] [US3] Unit test `backend/src/notifications/messages.spec.ts`: tin `ANNOUNCEMENT` có tiêu đề "Thông báo mới", nội dung là tiêu đề thông báo, `data.route = announcement/<id>`.
+- [X] T032 [P] [US3] Test e2e `backend/test/announcements.e2e-spec.ts`. Phía quản lý:
   - `POST` kiểm tra tiêu đề 1–120 ký tự, nội dung 1–2 000 ký tự;
   - `POST` tạo một dòng `notifications` loại `ANNOUNCEMENT` cho mỗi nhân viên đang hoạt động; tài khoản bị khóa và quản lý không nhận;
   - `PATCH` đặt `editedAt`, không tạo thông báo đẩy mới;
@@ -226,8 +226,8 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
   - nhân viên tạo sau vẫn thấy thông báo cũ, chưa đọc;
   - `POST /me/announcements/:id/read` gọi lặp vẫn 204, đọc trên một máy thì máy khác cũng thấy đã đọc;
   - đánh dấu đọc thông báo đã gỡ trả 404.
-- [ ] T033 [P] [US3] Thêm các route thông báo vào `backend/test/permission-matrix.e2e-spec.ts`.
-- [ ] T034 [P] [US3] Test trang quản lý:
+- [X] T033 [P] [US3] Thêm các route thông báo vào `backend/test/permission-matrix.e2e-spec.ts`.
+- [X] T034 [P] [US3] Test trang quản lý:
   - `apps/admin/test/features/announcements/data/announcements_repository_test.dart`: JSON thật.
   - `presentation/screens/announcements_page_test.dart`:
     - đếm "N/120" và "N/2000"; thiếu tiêu đề hoặc nội dung thì không gửi;
@@ -235,7 +235,7 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
     - Sửa hiện "sửa <ngày>"; Gỡ phải hỏi lại;
     - không tràn ở 1280×800.
   - Thanh trái `admin_shell` có mục Thông báo.
-- [ ] T035 [P] [US3] Test dữ liệu và controller thông báo trên app nhân viên:
+- [X] T035 [P] [US3] Test dữ liệu và controller thông báo trên app nhân viên:
   - `apps/mobile/test/features/announcements/data/announcement_models_test.dart`: JSON thật.
   - `announcements_cache_test.dart`: danh sách và `readQueue`; xóa khi đăng xuất.
   - `presentation/controllers/announcements_controller_test.dart`:
@@ -243,7 +243,7 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
     - mở khi mất mạng thì số giảm ngay và xếp vào `readQueue`;
     - có mạng thì gửi `readQueue`, gửi lại không lỗi;
     - thông báo bị gỡ biến mất sau lần tải kế.
-- [ ] T036 [P] [US3] Test giao diện và điều hướng thông báo trên app nhân viên:
+- [X] T036 [P] [US3] Test giao diện và điều hướng thông báo trên app nhân viên:
   - `announcements_screen_test.dart` và `announcement_screen_test.dart`: chấm chưa đọc, ngày giờ Việt Nam, "đã sửa", màn đọc đủ nội dung; màn 320 điểm, chữ 1,5 lần.
   - `more_page_test.dart`: có `more-announcements`, `more-unread`.
   - `apps/mobile/test/app/home_shell_test.dart`: `tab-more-unread`; route `announcement/<id>` mở thẳng màn đọc.
@@ -251,18 +251,18 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Implementation
 
-- [ ] T037 [US3] Backend; T031–T033 xanh:
+- [X] T037 [US3] Backend; T031–T033 xanh:
   - module `backend/src/announcements/` gồm controller quản lý, controller nhân viên, service, `dto/announcement.dto.ts`;
   - tin `ANNOUNCEMENT` trong `backend/src/notifications/messages.ts`;
   - đăng ký trong `backend/src/app.module.ts`.
-- [ ] T038 [US3] Trang quản lý: `apps/admin/lib/features/announcements/data/announcements_repository.dart`, `presentation/screens/announcements_page.dart` và mục mới trong `apps/admin/lib/app/admin_shell.dart`; T034 xanh.
-- [ ] T039 [US3] App nhân viên; T035, T036 xanh:
+- [X] T038 [US3] Trang quản lý: `apps/admin/lib/features/announcements/data/announcements_repository.dart`, `presentation/screens/announcements_page.dart` và mục mới trong `apps/admin/lib/app/admin_shell.dart`; T034 xanh.
+- [X] T039 [US3] App nhân viên; T035, T036 xanh:
   - Tính năng `apps/mobile/lib/features/announcements/` (models, repository, cache, controller, hai màn).
   - `features/more/presentation/screens/more_page.dart`: mục Thông báo.
   - `apps/mobile/lib/app/home_shell.dart`: số chưa đọc trên tab Khác, mở `announcement/<id>`.
   - `features/push/push_service.dart`: route mới.
   - `apps/mobile/lib/main.dart`: box `announcements_cache`, tải lại khi mở app và khi nhận thông báo đẩy.
-- [ ] T040 [US3] Chạy quickstart mục 3 (thông báo đẩy thật trên máy ảo, đọc khi mất mạng). Ghi giờ bấm Đăng và giờ thông báo tới máy (SC-004, ≤ 1 phút). Ghi `verification.md`.
+- [X] T040 [US3] Chạy quickstart mục 3 (thông báo đẩy thật trên máy ảo, đọc khi mất mạng). Ghi giờ bấm Đăng và giờ thông báo tới máy (SC-004, ≤ 1 phút). Ghi `verification.md`.
 
 **Checkpoint**: MVP đủ (US1–US3).
 

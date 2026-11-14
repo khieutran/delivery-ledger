@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { AnnouncementsModule } from './announcements/announcements.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { ApiExceptionFilter } from './common/api-exception.filter';
@@ -18,7 +19,7 @@ import { CompletionsModule } from './completions/completions.module';
 import { EarningsModule } from './earnings/earnings.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule, CompletionsModule, EarningsModule],
+  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule, CompletionsModule, EarningsModule, AnnouncementsModule],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule {}

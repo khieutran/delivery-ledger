@@ -64,3 +64,13 @@ export function orderChanged(order: OrderRef): PushMessage {
     data: { route: `order/${order.id}`, orderId: order.id },
   };
 }
+
+/** Thông báo công ty mới: tiêu đề cố định, nội dung là tiêu đề thông báo (specs/013 FR-014). */
+export function announcementPosted(announcement: { id: string; title: string }): PushMessage {
+  return {
+    kind: 'ANNOUNCEMENT',
+    title: 'Thông báo mới',
+    body: announcement.title,
+    data: { route: `announcement/${announcement.id}`, announcementId: announcement.id },
+  };
+}

@@ -1,4 +1,4 @@
-import { ordersAssigned, orderCancelled, orderChanged, orderUnassigned } from './messages';
+import { announcementPosted, ordersAssigned, orderCancelled, orderChanged, orderUnassigned } from './messages';
 
 const order = { id: 'o1', code: 'DH000012', customerName: 'chị Lan', ceremonyDate: '2026-11-12' };
 
@@ -42,6 +42,15 @@ describe('push messages', () => {
       title: 'Đơn DH000012 đổi thông tin',
       body: 'Ngày giờ hoặc địa chỉ mới, mở để xem',
       data: { route: 'order/o1', orderId: 'o1' },
+    });
+  });
+
+  it('announces a company notice with its title and a route to open it (specs/013 FR-014)', () => {
+    expect(announcementPosted({ id: 'a1', title: 'Từ 20/11 nhận hàng lúc 7:00' })).toEqual({
+      kind: 'ANNOUNCEMENT',
+      title: 'Thông báo mới',
+      body: 'Từ 20/11 nhận hàng lúc 7:00',
+      data: { route: 'announcement/a1', announcementId: 'a1' },
     });
   });
 });

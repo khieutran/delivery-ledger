@@ -3,12 +3,23 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../app/app_theme.dart';
 import '../../../../shared/widgets/gradient_header.dart';
+import '../../../announcements/presentation/controllers/announcements_controller.dart';
+import '../../../announcements/presentation/screens/announcements_screen.dart';
 
-/// Hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
+/// Tra cứu (thông báo, gói và mẫu, công ty), hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.controller, required this.onCheckConnection, this.onLogout});
+  const MorePage({
+    super.key,
+    required this.controller,
+    required this.onCheckConnection,
+    this.onLogout,
+    this.announcements,
+  });
 
   final SessionController controller;
+
+  /// Thông báo công ty (specs/013 US3); không có thì không có mục.
+  final AnnouncementsController? announcements;
   final VoidCallback onCheckConnection;
   final VoidCallback? onLogout;
 
@@ -40,6 +51,29 @@ class MorePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (announcements != null) ...[
+                  Material(
+                    color: AppPalette.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        ListenableBuilder(
+                          listenable: announcements!,
+                          builder: (context, _) => _Item(
+                            key: const Key('more-announcements'),
+                            icon: Icons.notifications_none,
+                            label: 'Thông báo',
+                            count: announcements!.unreadCount,
+                            countKey: const Key('more-unread'),
+                            onTap: () => _open(context, AnnouncementsScreen(controller: announcements!)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 Material(
                   color: AppPalette.surface,
                   borderRadius: BorderRadius.circular(18),
@@ -100,7 +134,13 @@ class _Item extends StatelessWidget {
     required this.onTap,
     this.color = AppPalette.ink,
     this.showArrow = true,
+    this.count = 0,
+    this.countKey,
   });
+
+  /// Số đỏ cạnh mục (ví dụ thông báo chưa đọc); 0 thì ẩn.
+  final int count;
+  final Key? countKey;
 
   final IconData icon;
   final String label;
@@ -117,8 +157,40 @@ class _Item extends StatelessWidget {
         label,
         style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600),
       ),
-      trailing: showArrow ? const Icon(Icons.chevron_right, color: AppPalette.muted) : null,
+      trailing: !showArrow
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (count > 0) UnreadBadge(key: countKey, count: count),
+                const Icon(Icons.chevron_right, color: AppPalette.muted),
+              ],
+            ),
       onTap: onTap,
     );
   }
+}
+
+/// Số chưa đọc màu đỏ, chữ trắng (bản mẫu specs/013).
+class UnreadBadge extends StatelessWidget {
+  const UnreadBadge({super.key, required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$count chưa đọc',
+    excludeSemantics: true,
+    child: Container(
+      constraints: const BoxConstraints(minWidth: 22),
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: CourierColors.end, borderRadius: BorderRadius.circular(11)),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
 }

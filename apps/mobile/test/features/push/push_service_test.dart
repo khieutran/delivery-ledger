@@ -125,4 +125,15 @@ void main() {
     expect(reloads, 1);
     expect(routes.last, 'order/a');
   });
+
+  test('thông báo công ty mở route announcement/<uuid>; route lạ bị bỏ (specs/013 US3)', () async {
+    await service.start();
+    messaging.opened.add(
+      const PushMessage(title: 'Thông báo mới', route: 'announcement/3f2a1c9e-0b7d-4e55-9a10-2c7d6e8f9a01'),
+    );
+    messaging.opened.add(const PushMessage(title: 'Lạ', route: 'announcement/../../x'));
+    messaging.opened.add(const PushMessage(title: 'Lạ', route: 'announcement/'));
+    await Future<void>.delayed(Duration.zero);
+    expect(routes, ['announcement/3f2a1c9e-0b7d-4e55-9a10-2c7d6e8f9a01']);
+  });
 }
