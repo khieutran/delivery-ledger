@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+import '../features/catalog/data/catalog_repository.dart';
 
 import '../features/assigned_orders/data/contact_queue.dart';
 import '../features/assigned_orders/presentation/controllers/assigned_orders_controller.dart';
@@ -28,6 +29,7 @@ class HomeShell extends StatefulWidget {
     this.completion,
     this.shift,
     this.income,
+    this.catalog,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -46,6 +48,9 @@ class HomeShell extends StatefulWidget {
 
   /// Tab Thu nhập (Phase 012); không có thì thanh đáy chỉ còn Giao Hàng và Khác.
   final IncomeController? income;
+
+  /// Tra cứu gói, mẫu bày trí (specs/013).
+  final CatalogRepository? catalog;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -92,7 +97,12 @@ class _HomeShellState extends State<HomeShell> {
         setState(() => _index = 0);
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => AssignedOrderDetailScreen(order: order, queue: widget.contacts, controller: widget.orders),
+            builder: (_) => AssignedOrderDetailScreen(
+              order: order,
+              queue: widget.contacts,
+              controller: widget.orders,
+              catalog: widget.catalog,
+            ),
           ),
         );
       } on Object {
@@ -152,6 +162,7 @@ class _HomeShellState extends State<HomeShell> {
             runs: widget.runs,
             completion: widget.completion,
             onOpenIncome: income == null ? null : () => _select(1),
+            catalog: widget.catalog,
           ),
           if (income != null) IncomeScreen(controller: income, shift: widget.shift, unsent: _unsent),
           MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),

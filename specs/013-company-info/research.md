@@ -38,7 +38,7 @@ Mỗi mục ghi: quyết định, lý do, phương án đã cân nhắc. Đọc 
 
 **Quyết định**:
 - Bảng `template_photos` (id, mẫu, thứ tự, tên file, kiểu `image/jpeg` hoặc `image/png`, kích thước).
-- Tải lên: `POST /templates/:id/photos` nhận **thân nhị phân** (`Content-Type: image/jpeg` hoặc `image/png`), không bọc JSON. Đăng ký thêm bộ đọc thân `raw` chỉ cho hai kiểu ảnh, giới hạn 3 MB. Kiểm tra chữ ký file (JPEG `FF D8 FF … FF D9`, PNG `89 50 4E 47`), không tin `Content-Type`.
+- Tải lên: `POST /templates/:id/photos` nhận **thân nhị phân** (`Content-Type: image/jpeg` hoặc `image/png`), không bọc JSON. Controller tự đọc thân request và dừng giữ dữ liệu khi quá 3 MB (`photo-upload.ts`), không dùng bộ đọc `raw` của body-parser: lỗi quá cỡ của body-parser đi thẳng tới Express và trả HTML, không qua bộ lọc lỗi chung nên không có mã `PHOTO_TOO_LARGE`. Kiểm tra chữ ký file (JPEG `FF D8 FF … FF D9`, PNG `89 50 4E 47`), không tin `Content-Type`.
 - **Giới hạn mỗi ảnh 3 MB** (spec ghi 10 MB, sửa lại): máy chủ không tạo ảnh thu nhỏ, nên ảnh gốc phải đủ nhẹ cho 4G. Trang quản lý báo lỗi ngay khi chọn file quá 3 MB và gợi ý chụp màn hình hoặc giảm cỡ ảnh.
 - Lưu bằng `PhotoStore` (thêm đuôi theo kiểu ảnh), phục vụ `GET /template-photos/:id` cho ADMIN và COURIER, `Cache-Control: private, max-age=604800`.
 - Xóa ảnh: `DELETE /templates/:id/photos/:photoId` xóa dòng và file. Sắp thứ tự: `PATCH /templates/:id` với `photoOrder: [id…]`.

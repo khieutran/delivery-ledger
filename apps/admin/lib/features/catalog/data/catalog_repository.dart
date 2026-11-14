@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 class CatalogPackage {
@@ -46,16 +48,49 @@ class CatalogItem {
   Map<String, dynamic> toJson() => {'name': name, 'unit': unit, 'quantity': quantity, 'note': note};
 }
 
-/// Mẫu bày trí: chỉ còn cách bày, hàng hóa nằm ở gói (specs/013 R1).
+/// Mẫu bày trí: chỉ còn ảnh và cách bày, hàng hóa nằm ở gói (specs/013 R1).
 class CatalogTemplate {
-  const CatalogTemplate({required this.id, required this.name, required this.isActive});
+  const CatalogTemplate({
+    required this.id,
+    required this.name,
+    required this.isActive,
+    this.steps = const [],
+    this.photos = const [],
+  });
 
-  factory CatalogTemplate.fromJson(Map<String, dynamic> json) =>
-      CatalogTemplate(id: json['id'] as String, name: json['name'] as String, isActive: json['isActive'] as bool);
+  factory CatalogTemplate.fromJson(Map<String, dynamic> json) => CatalogTemplate(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    isActive: json['isActive'] as bool,
+    steps: ((json['steps'] as List<dynamic>?) ?? const []).cast<String>(),
+    photos: ((json['photos'] as List<dynamic>?) ?? const [])
+        .map((photo) => TemplatePhotoInfo.fromJson(photo as Map<String, dynamic>))
+        .toList(),
+  );
 
   final String id;
   final String name;
   final bool isActive;
+
+  /// Các bước bày trí theo thứ tự.
+  final List<String> steps;
+
+  /// Ảnh mẫu theo thứ tự hiển thị, tối đa 6.
+  final List<TemplatePhotoInfo> photos;
+}
+
+class TemplatePhotoInfo {
+  const TemplatePhotoInfo({required this.id, required this.contentType, required this.sizeBytes});
+
+  factory TemplatePhotoInfo.fromJson(Map<String, dynamic> json) => TemplatePhotoInfo(
+    id: json['id'] as String,
+    contentType: json['contentType'] as String,
+    sizeBytes: json['sizeBytes'] as int,
+  );
+
+  final String id;
+  final String contentType;
+  final int sizeBytes;
 }
 
 /// Gói, giá và mẫu trên máy chủ.
@@ -92,8 +127,37 @@ class CatalogRepository {
         if (items != null) 'items': items.map((item) => item.toJson()).toList(),
       });
 
-  Future<void> createTemplate(String name) => _call('POST', '/templates', {'name': name});
+  Future<void> createTemplate(String name, {List<String> steps = const []}) =>
+      _call('POST', '/templates', {'name': name, 'steps': steps});
 
-  Future<void> updateTemplate(String id, {String? name, bool? isActive}) =>
-      _call('PATCH', '/templates/$id', {'name': ?name, 'isActive': ?isActive});
+  Future<void> updateTemplate(
+    String id, {
+    String? name,
+    bool? isActive,
+    List<String>? steps,
+    List<String>? photoOrder,
+  }) => _call('PATCH', '/templates/$id', {
+    'name': ?name,
+    'isActive': ?isActive,
+    'steps': ?steps,
+    'photoOrder': ?photoOrder,
+  });
+
+  HttpApiClient get _http {
+    final api = _api;
+    if (api is! HttpApiClient) throw const ConnectionException();
+    return api;
+  }
+
+  /// Tải một ảnh JPEG hoặc PNG lên mẫu; thân là byte ảnh, không bọc JSON (contracts/api.md).
+  Future<TemplatePhotoInfo> uploadPhoto(String templateId, Uint8List bytes, String contentType) async {
+    final result = await _http.upload('/templates/$templateId/photos', bytes, contentType, token: _token());
+    return TemplatePhotoInfo.fromJson(result as Map<String, dynamic>);
+  }
+
+  Future<void> deletePhoto(String templateId, String photoId) =>
+      _call('DELETE', '/templates/$templateId/photos/$photoId');
+
+  Future<Uint8List> photoBytes(String photoId) =>
+      _http.bytes('/template-photos/${Uri.encodeComponent(photoId)}', token: _token());
 }

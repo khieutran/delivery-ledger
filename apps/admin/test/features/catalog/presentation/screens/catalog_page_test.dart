@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:so_giao_hang_admin/features/catalog/data/catalog_repository.dart';
@@ -18,7 +20,16 @@ class FakeCatalog implements CatalogRepository {
     ),
     CatalogPackage(id: 'p2', name: 'Gói Xe', priceVnd: 790000, isActive: false),
   ];
-  List<CatalogTemplate> templates = const [CatalogTemplate(id: 't1', name: 'Nhà mới', isActive: true)];
+  List<CatalogTemplate> templates = const [
+    CatalogTemplate(id: 't1', name: 'Nhà mới', isActive: true),
+    CatalogTemplate(
+      id: 't2',
+      name: 'Cúng xe mới',
+      isActive: true,
+      steps: ['Trải khăn', 'Bày mâm'],
+      photos: [TemplatePhotoInfo(id: 'ph1', contentType: 'image/jpeg', sizeBytes: 10)],
+    ),
+  ];
   Object? failure;
   final calls = <String>[];
 
@@ -47,10 +58,26 @@ class FakeCatalog implements CatalogRepository {
   }) async => calls.add('update $id $name $priceVnd $isActive ${_items(items)}');
 
   @override
-  Future<void> createTemplate(String name) async => calls.add('createTemplate $name');
+  Future<void> createTemplate(String name, {List<String> steps = const []}) async => calls.add('createTemplate $name');
 
   @override
-  Future<void> updateTemplate(String id, {String? name, bool? isActive}) async => calls.add('updateTemplate $id $name');
+  Future<void> updateTemplate(
+    String id, {
+    String? name,
+    bool? isActive,
+    List<String>? steps,
+    List<String>? photoOrder,
+  }) async => calls.add('updateTemplate $id $name');
+
+  @override
+  Future<TemplatePhotoInfo> uploadPhoto(String templateId, Uint8List bytes, String contentType) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deletePhoto(String templateId, String photoId) => throw UnimplementedError();
+
+  @override
+  Future<Uint8List> photoBytes(String photoId) => throw UnimplementedError();
 }
 
 void main() {
@@ -82,6 +109,8 @@ void main() {
     expect(find.text('Ngừng dùng'), findsOneWidget);
     expect(find.text('Nhà mới'), findsOneWidget);
     expect(find.text('2 món chuẩn'), findsOneWidget);
+    expect(find.text('Chưa có ảnh hay hướng dẫn'), findsOneWidget);
+    expect(find.text('1 ảnh · 2 bước'), findsOneWidget);
   });
 
   testWidgets('thêm gói kiểm tra tên và giá rồi gọi lưu', (tester) async {

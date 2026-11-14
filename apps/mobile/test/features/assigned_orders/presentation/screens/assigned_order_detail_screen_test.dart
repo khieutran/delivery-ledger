@@ -11,9 +11,14 @@ import 'package:so_giao_hang/features/assigned_orders/data/run_queue.dart';
 import 'package:so_giao_hang/features/assigned_orders/data/run_repository.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/run_controller.dart';
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
+import 'package:so_giao_hang/features/catalog/data/catalog_cache.dart';
+import 'package:so_giao_hang/features/catalog/data/catalog_repository.dart';
+import 'package:so_giao_hang/features/catalog/presentation/screens/template_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/run_fakes.dart';
+import '../../../catalog/data/catalog_models_test.dart' show templateJson;
+import '../../../catalog/data/catalog_repository_test.dart' show CatalogApi;
 import '../../data/courier_order_test.dart' show orderJson;
 
 class DetailApi implements ApiClient {
@@ -117,6 +122,7 @@ void main() {
     CourierOrder shown, {
     Size size = const Size(800, 2400),
     double scale = 1,
+    CatalogRepository? catalog,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -125,7 +131,7 @@ void main() {
       MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-          child: AssignedOrderDetailScreen(order: shown, queue: queue),
+          child: AssignedOrderDetailScreen(order: shown, queue: queue, catalog: catalog),
         ),
       ),
     );
@@ -143,6 +149,35 @@ void main() {
     expect(find.descendant(of: removed, matching: find.text('bớt')), findsOneWidget);
     final struck = tester.widget<Text>(find.descendant(of: removed, matching: find.text('Hoa cúng')));
     expect(struck.style?.decoration, TextDecoration.lineThrough);
+    queue.dispose();
+  });
+
+  testWidgets('dòng Mẫu bày trí mở màn mẫu, kể cả mẫu đã ngưng (specs/013 US2)', (tester) async {
+    final api = CatalogApi()..template = templateJson(isActive: false);
+    final catalogBox = await Hive.openBox<dynamic>('catalog_cache_detail', bytes: Uint8List(0));
+    final catalog = CatalogRepository(api: api, token: () => 't', cache: CatalogCache(catalogBox));
+    await showOrder(tester, CourierOrder.fromJson(orderJson()), catalog: catalog);
+    final row = find.byKey(const Key('order-template'));
+    expect(find.descendant(of: row, matching: find.text('Mẫu bày trí')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('Cúng xe mới')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('Xem ảnh, cách bày')), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(TemplateScreen), findsOneWidget);
+    expect(api.paths, contains('/me/templates/t1'));
+    expect(find.textContaining('ngừng dùng'), findsOneWidget);
+    queue.dispose();
+  });
+
+  testWidgets('đơn không gắn mẫu thì không có dòng Mẫu bày trí', (tester) async {
+    final catalogBox = await Hive.openBox<dynamic>('catalog_cache_detail_none', bytes: Uint8List(0));
+    final catalog = CatalogRepository(api: CatalogApi(), token: () => 't', cache: CatalogCache(catalogBox));
+    await showOrder(
+      tester,
+      CourierOrder.fromJson({...orderJson(), 'templateId': null, 'templateName': ''}),
+      catalog: catalog,
+    );
+    expect(find.byKey(const Key('order-template')), findsNothing);
     queue.dispose();
   });
 

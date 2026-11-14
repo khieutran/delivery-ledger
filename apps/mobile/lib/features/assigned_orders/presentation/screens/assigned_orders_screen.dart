@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+import '../../../catalog/data/catalog_repository.dart';
 
 import '../../../completion/presentation/screens/report_photos_screen.dart';
 import '../../../completion/presentation/controllers/completion_controller.dart';
@@ -35,6 +36,7 @@ class AssignedOrdersScreen extends StatefulWidget {
     this.runs,
     this.completion,
     this.onOpenIncome,
+    this.catalog,
   });
 
   final AssignedOrdersController controller;
@@ -53,6 +55,9 @@ class AssignedOrdersScreen extends StatefulWidget {
 
   /// Sang tab Thu nhập (chốt ca ở đó) từ ô Đã giao hết đơn hôm nay (Phase 012).
   final VoidCallback? onOpenIncome;
+
+  /// Tra cứu gói, mẫu bày trí từ chi tiết đơn (specs/013).
+  final CatalogRepository? catalog;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
@@ -192,6 +197,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                   ? onMoveDown
                   : (index >= 0 && index < open.length - 1 ? () => _state.moveToday(order.id, 1) : null),
               onComplete: widget.completion == null ? null : () => _complete(order),
+              catalog: widget.catalog,
             );
           },
         ),

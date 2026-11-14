@@ -14,6 +14,8 @@ class CourierOrder {
       ceremonyTime = json['ceremonyTime'] as String? ?? '',
       packageName = json['packageName'] as String? ?? '',
       templateName = json['templateName'] as String? ?? '',
+      packageId = json['packageId'] as String?,
+      templateId = json['templateId'] as String?,
       items = (json['items'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
       priceVnd = (json['priceVnd'] as num? ?? 0).toInt(),
       depositVnd = (json['depositVnd'] as num? ?? 0).toInt(),
@@ -31,6 +33,9 @@ class CourierOrder {
 
   final Map<String, dynamic> raw;
   final String id, code, status, customerName, district, address, ceremonyTime, packageName, templateName, note;
+
+  /// Gói và mẫu của đơn để mở nhanh từ chi tiết đơn (specs/013); null khi đơn không gắn hoặc bản lưu cũ.
+  final String? packageId, templateId;
   final DateTime ceremonyDate;
   final List<String> phones;
   final List<Map<String, dynamic>> items, contacts;

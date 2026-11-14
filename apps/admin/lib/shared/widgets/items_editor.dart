@@ -128,8 +128,18 @@ class ItemsEditor extends StatelessWidget {
             decoration: const InputDecoration(labelText: 'Ghi chú', isDense: true),
           ),
         ),
-        if (index < labels.length && labels[index] != null)
-          Padding(padding: const EdgeInsets.only(top: 12, left: 8), child: labels[index]),
+        // Có nhãn ở bất kỳ dòng nào thì mọi dòng chừa cùng bề rộng để các cột thẳng hàng.
+        if (labels.any((label) => label != null))
+          SizedBox(
+            width: 92,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12, left: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: index < labels.length ? labels[index] ?? const SizedBox.shrink() : const SizedBox.shrink(),
+              ),
+            ),
+          ),
         IconButton(tooltip: 'Xóa dòng ${index + 1}', icon: const Icon(Icons.close), onPressed: () => onRemove(index)),
       ],
     ),

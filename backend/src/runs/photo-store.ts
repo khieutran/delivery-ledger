@@ -9,9 +9,9 @@ import { APP_CONFIG, type AppConfig } from '../config/env.validation';
 export class PhotoStore {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
-  async save(bytes: Buffer): Promise<string> {
+  async save(bytes: Buffer, extension: 'jpg' | 'png' = 'jpg'): Promise<string> {
     await mkdir(this.config.uploadDir, { recursive: true });
-    const fileName = `${randomUUID()}.jpg`;
+    const fileName = `${randomUUID()}.${extension}`;
     await writeFile(join(this.config.uploadDir, fileName), bytes, { flag: 'wx' });
     return fileName;
   }

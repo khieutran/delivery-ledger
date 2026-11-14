@@ -137,7 +137,7 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
   - Sửa test hiện có `apps/admin/test/features/catalog/presentation/screens/catalog_page_test.dart` (mẫu không còn hàng; gói có hàng chuẩn).
 - [X] T019 [US1] Trang quản lý, phần đơn: `apps/admin/lib/features/orders/data/order_input.dart` (hàng từ gói), `order_models.dart` (`itemDiff`) và `presentation/screens/order_form_page.dart` (chọn gói điền hàng, nhãn so sánh, "Về đúng chuẩn gói"); sửa test hiện có `apps/admin/test/features/orders/presentation/screens/import_page_test.dart` (hàng hóa lấy theo gói trong file); T011, T012 xanh.
 - [X] T020 [US1] App nhân viên: `apps/mobile/lib/features/assigned_orders/data/courier_order.dart` và `presentation/screens/assigned_order_detail_screen.dart` (tóm tắt, nhãn, món bớt cuối khung); T013 xanh.
-- [ ] T021 [US1] Chạy quickstart mục 1 trên trang quản lý bản release và máy ảo; ghi `verification.md`.
+- [X] T021 [US1] Chạy quickstart mục 1 trên trang quản lý bản release và máy ảo; ghi `verification.md`.
 
 **Checkpoint**: US1 chạy độc lập; quản lý và nhân viên thấy đúng phần thêm, bớt, đổi.
 
@@ -153,7 +153,7 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Tests ⚠️
 
-- [ ] T022 [P] [US2] Test e2e `backend/test/template-photos.e2e-spec.ts`. Tải ảnh lên:
+- [X] T022 [P] [US2] Test e2e `backend/test/template-photos.e2e-spec.ts`. Tải ảnh lên:
   - JPEG và PNG thân nhị phân trả 201;
   - chữ ký file không khớp `Content-Type` hoặc file rỗng trả 400 `PHOTO_INVALID`;
   - 3 MB + 1 byte trả 413 `PHOTO_TOO_LARGE`;
@@ -165,13 +165,13 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
   - `DELETE` xóa dòng và file trong `UPLOAD_DIR`;
   - `PATCH /templates/:id` với `photoOrder` đổi thứ tự; thiếu hoặc lạ id trả 400;
   - `steps`: tối đa 20, mỗi bước 1–300 ký tự, bước rỗng bị bỏ.
-- [ ] T023 [P] [US2] Test e2e `backend/test/courier-catalog.e2e-spec.ts` (phần mẫu): `GET /me/templates/:id` trả `name`, `steps`, `photoIds` đúng thứ tự, `isActive`, kể cả mẫu đã ngưng; id lạ trả 404.
-- [ ] T024 [P] [US2] Thêm vào `backend/test/permission-matrix.e2e-spec.ts`: `POST`/`DELETE` ảnh mẫu, `GET /me/templates/:id`, `GET /template-photos/:id` theo bảng ở `contracts/api.md`.
-- [ ] T025 [P] [US2] Test trang quản lý:
+- [X] T023 [P] [US2] Test e2e `backend/test/courier-catalog.e2e-spec.ts` (phần mẫu): `GET /me/templates/:id` trả `name`, `steps`, `photoIds` đúng thứ tự, `isActive`, kể cả mẫu đã ngưng; id lạ trả 404.
+- [X] T024 [P] [US2] Thêm vào `backend/test/permission-matrix.e2e-spec.ts`: `POST`/`DELETE` ảnh mẫu, `GET /me/templates/:id`, `GET /template-photos/:id` theo bảng ở `contracts/api.md`.
+- [X] T025 [P] [US2] Test trang quản lý:
   - `catalog_repository_test.dart`: đọc `steps` và `photos` từ JSON thật; `uploadPhoto` gọi `upload` đúng kiểu.
   - `template_photos_panel_test.dart`: hiện "Ảnh mẫu (N/6)"; chọn file quá 3 MB báo lỗi, không gửi; đủ 6 ảnh thì tắt nút thêm; xóa ảnh phải hỏi lại; đổi thứ tự.
   - `template_dialog_test.dart`: các bước thêm, xóa, đổi thứ tự (kéo thả), đếm "N/20 bước"; không tràn ở 1280×800.
-- [ ] T026 [P] [US2] Test app nhân viên:
+- [X] T026 [P] [US2] Test app nhân viên:
   - `apps/mobile/test/features/catalog/data/catalog_models_test.dart`: `TemplateInfo.fromJson` đúng JSON thật.
   - `catalog_cache_test.dart`: lưu, đọc `template:<id>` và `photo:<id>` (`Uint8List`); xóa hết khi đăng xuất.
   - `presentation/screens/template_screen_test.dart`:
@@ -183,20 +183,21 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Implementation
 
-- [ ] T027 [US2] Backend, phần ảnh và các bước mẫu; T022–T024 (phần mẫu) xanh:
-  - `backend/src/main.ts`: bộ đọc thân `raw` cho `image/jpeg`, `image/png`, giới hạn 3 MB.
+- [X] T027 [US2] Backend, phần ảnh và các bước mẫu; T022–T024 (phần mẫu) xanh:
+  - Đọc thân ảnh trong controller, giới hạn 3 MB (`backend/src/catalog/photo-upload.ts`, xem research R3); `main.ts` chỉ thêm `DELETE` vào CORS.
   - `PhotoStore` lưu theo đuôi file.
   - `backend/src/catalog/template-photos.controller.ts` cùng phần ảnh trong `templates.service.ts`.
   - `steps` và `photoOrder` trong `catalog.dto.ts`.
   - `backend/src/catalog/courier-catalog.controller.ts` với `GET /me/templates/:id`.
   - Đăng ký trong `catalog.module.ts`.
-- [ ] T028 [US2] Trang quản lý: `apps/admin/lib/features/catalog/data/catalog_repository.dart` (steps, ảnh, upload, xóa, sắp thứ tự), `presentation/widgets/template_photos_panel.dart` (chọn ảnh bằng `file_selector`), `template_dialog.dart` (các bước); T025 xanh.
-- [ ] T029 [US2] App nhân viên; T026 xanh:
+  - Đơn của nhân viên (`courier-order.dto.ts`) có thêm `packageId`, `templateId` để mở nhanh gói và mẫu (bổ sung khi làm, analyze chưa thấy).
+- [X] T028 [US2] Trang quản lý: `apps/admin/lib/features/catalog/data/catalog_repository.dart` (steps, ảnh, upload, xóa, sắp thứ tự), `presentation/widgets/template_photos_panel.dart` (chọn ảnh bằng `file_selector`), `template_dialog.dart` (các bước); T025 xanh.
+- [X] T029 [US2] App nhân viên; T026 xanh:
   - `apps/mobile/lib/features/catalog/data/catalog_models.dart`, `catalog_repository.dart`, `catalog_cache.dart`.
   - `presentation/screens/template_screen.dart`.
   - `apps/mobile/lib/main.dart`: mở box `catalog_cache`; đăng xuất thì xóa.
   - Dòng `order-template` trong `assigned_order_detail_screen.dart`.
-- [ ] T030 [US2] Chạy quickstart mục 2 (cả tắt mạng). Đo thời gian từ lúc chạm "Mẫu bày trí" tới lúc ảnh đầu hiện khi có mạng (SC-002, ≤ 2 giây, quay màn hình để đếm khung). Ghi `verification.md`.
+- [X] T030 [US2] Chạy quickstart mục 2 (cả tắt mạng). Đo thời gian từ lúc chạm "Mẫu bày trí" tới lúc ảnh đầu hiện khi có mạng (SC-002, ≤ 2 giây, quay màn hình để đếm khung). Ghi `verification.md`.
 
 **Checkpoint**: nhân viên xem được mẫu của đơn, kể cả khi mất mạng.
 

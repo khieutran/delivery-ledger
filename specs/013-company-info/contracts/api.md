@@ -107,6 +107,7 @@ Trả thân ảnh với `Content-Type` đúng kiểu đã lưu và `Cache-Contro
 ### Đơn của nhân viên
 
 `GET /me/orders` và `GET /me/orders/:id` (các route đơn của nhân viên hiện có): mỗi đơn có thêm `items[].change`, `fromQuantity`, `fromUnit` và `itemDiff` như ở phần quản lý.
+Mỗi đơn có thêm `packageId` và `templateId` (null khi đơn không gắn) để app mở nhanh gói và mẫu từ chi tiết đơn.
 
 ### Thông báo
 

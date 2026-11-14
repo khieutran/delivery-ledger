@@ -6,6 +6,7 @@ import {
   optionalText,
   positiveInteger,
   requiredText,
+  UUID,
 } from '../../common/input';
 import { ApiError } from '../../common/api-error';
 import type { Package, PackageItem } from '../../generated/prisma/client';
@@ -36,11 +37,14 @@ export interface ItemInput {
 
 export interface TemplateInput {
   name: string;
+  steps: string[];
 }
 
 export interface TemplateUpdate {
   name?: string;
   isActive?: boolean;
+  steps?: string[];
+  photoOrder?: string[];
 }
 
 export function parsePackageInput(body: unknown): PackageInput {
@@ -89,18 +93,44 @@ export function parseItems(value: unknown): ItemInput[] {
   });
 }
 
+/** Cách bày: tối đa 20 bước, mỗi bước 1–300 ký tự; bước trống bị bỏ (specs/013 FR-007). */
+const MAX_STEPS = 20;
+const MAX_STEP_LENGTH = 300;
+
+function parseSteps(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw invalidInput('Các bước không hợp lệ');
+  const kept = value
+    .map((step) => {
+      if (typeof step !== 'string') throw invalidInput('Các bước không hợp lệ');
+      return step.trim();
+    })
+    .filter((step) => step.length > 0);
+  if (kept.length > MAX_STEPS) throw invalidInput(`Tối đa ${MAX_STEPS} bước`);
+  if (kept.some((step) => step.length > MAX_STEP_LENGTH)) throw invalidInput(`Mỗi bước tối đa ${MAX_STEP_LENGTH} ký tự`);
+  return kept;
+}
+
+function parsePhotoOrder(value: unknown): string[] {
+  if (!Array.isArray(value) || value.some((id) => typeof id !== 'string' || !UUID.test(id))) {
+    throw invalidInput('Thứ tự ảnh không hợp lệ');
+  }
+  return (value as string[]).map((id) => id.toLowerCase());
+}
+
 export function parseTemplateInput(body: unknown): TemplateInput {
   const input = asObject(body);
   rejectItems(input);
-  return { name: requiredText(input.name, 'Tên mẫu') };
+  return { name: requiredText(input.name, 'Tên mẫu'), steps: parseSteps(input.steps) };
 }
-
 export function parseTemplateUpdate(body: unknown): TemplateUpdate {
   const input = asObject(body);
   rejectItems(input);
   const update: TemplateUpdate = {
     ...(input.name === undefined ? {} : { name: requiredText(input.name, 'Tên mẫu') }),
     ...(input.isActive === undefined ? {} : { isActive: optionalBoolean(input.isActive, 'Trạng thái') }),
+    ...(input.steps === undefined ? {} : { steps: parseSteps(input.steps) }),
+    ...(input.photoOrder === undefined ? {} : { photoOrder: parsePhotoOrder(input.photoOrder) }),
   };
   if (Object.keys(update).length === 0) throw invalidInput('Không có gì để cập nhật');
   return update;

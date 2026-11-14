@@ -114,6 +114,28 @@ const MATRIX: Case[] = [
     body: { isActive: true },
     expected: { anonymous: 401, courier: 403, admin: 200 },
   },
+  // specs/013 US2: thân rỗng nên quản lý nhận 400, ảnh không có nên 404; quyền vẫn được kiểm trước.
+  {
+    method: 'POST',
+    path: '/templates/:template/photos',
+    body: {},
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
+  {
+    method: 'DELETE',
+    path: '/templates/:template/photos/7c0ffee0-0000-4000-8000-000000000001',
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/template-photos/7c0ffee0-0000-4000-8000-000000000001',
+    expected: { anonymous: 401, courier: 404, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/me/templates/:template',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
   {
     method: 'GET',
     path: '/orders',

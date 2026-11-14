@@ -14,6 +14,8 @@ Map<String, dynamic> orderJson({Object? itemDiff = _diff, List<Object>? items}) 
   'ceremonyTime': '16:00',
   'packageName': 'Gói 1',
   'templateName': 'Cúng xe mới',
+  'packageId': 'p1',
+  'templateId': 't1',
   'items':
       items ??
       [
@@ -57,6 +59,15 @@ const _diff = {
 };
 
 void main() {
+  test('đọc id gói và mẫu để mở nhanh từ chi tiết đơn; đơn không gắn thì null', () {
+    final order = CourierOrder.fromJson(orderJson());
+    expect(order.packageId, 'p1');
+    expect(order.templateId, 't1');
+    final bare = CourierOrder.fromJson({...orderJson(), 'packageId': null, 'templateId': null});
+    expect(bare.packageId, isNull);
+    expect(bare.templateId, isNull);
+  });
+
   test('đọc nhãn từng món và itemDiff từ JSON thật', () {
     final order = CourierOrder.fromJson(orderJson());
     expect(order.items[0]['change'], 'CHANGED');

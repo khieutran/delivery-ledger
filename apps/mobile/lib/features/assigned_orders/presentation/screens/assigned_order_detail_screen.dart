@@ -15,6 +15,8 @@ import '../widgets/order_actions.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/run_actions.dart';
 import '../../data/order_status.dart';
+import '../../../catalog/data/catalog_repository.dart';
+import '../../../catalog/presentation/screens/template_screen.dart';
 
 class AssignedOrderDetailScreen extends StatefulWidget {
   const AssignedOrderDetailScreen({
@@ -28,8 +30,12 @@ class AssignedOrderDetailScreen extends StatefulWidget {
     this.onMoveUp,
     this.onMoveDown,
     this.onComplete,
+    this.catalog,
   });
   final CourierOrder order;
+
+  /// Tra cứu gói và mẫu (specs/013); không có thì mẫu chỉ hiện tên, không bấm được.
+  final CatalogRepository? catalog;
 
   /// Mở Ảnh báo cáo và Thanh toán khi đơn đã tới (Phase 6).
   final VoidCallback? onComplete;
@@ -149,7 +155,25 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
                   for (final phone in order.phones) _phone(phone),
                   InfoRow(icon: Icons.place_outlined, label: 'Địa chỉ', value: place),
                   InfoRow(icon: Icons.inventory_2_outlined, label: 'Gói', value: order.packageName),
-                  InfoRow(icon: Icons.table_restaurant_outlined, label: 'Mẫu', value: order.templateName),
+                  if (widget.catalog != null && order.templateId != null && order.templateName.isNotEmpty)
+                    LinkRow(
+                      key: const Key('order-template'),
+                      label: 'Mẫu bày trí',
+                      value: order.templateName,
+                      action: 'Xem ảnh, cách bày',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => TemplateScreen(
+                            repository: widget.catalog!,
+                            templateId: order.templateId!,
+                            title: order.templateName,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    InfoRow(icon: Icons.table_restaurant_outlined, label: 'Mẫu', value: order.templateName),
                   InfoRow(icon: Icons.schedule, label: 'Giờ có mặt', value: order.ceremonyTime),
                   if (order.depositVnd > 0)
                     InfoRow(

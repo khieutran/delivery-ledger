@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:so_giao_hang_admin/features/catalog/data/catalog_repository.dart';
 
 /// Danh mục giả giống dữ liệu mẫu của seed.
@@ -75,9 +78,42 @@ class FakeCatalogRepository implements CatalogRepository {
     List<CatalogItem>? items,
   }) async {}
 
-  @override
-  Future<void> createTemplate(String name) async {}
+  /// Thao tác với mẫu và ảnh, để test kiểm.
+  final calls = <String>[];
+  int _nextPhoto = 0;
 
   @override
-  Future<void> updateTemplate(String id, {String? name, bool? isActive}) async {}
+  Future<void> createTemplate(String name, {List<String> steps = const []}) async =>
+      calls.add('createTemplate $name ${steps.join('|')}');
+
+  @override
+  Future<void> updateTemplate(
+    String id, {
+    String? name,
+    bool? isActive,
+    List<String>? steps,
+    List<String>? photoOrder,
+  }) async => calls.add(
+    'updateTemplate $id'
+    '${name == null ? '' : ' name=$name'}'
+    '${steps == null ? '' : ' steps=${steps.join('|')}'}'
+    '${photoOrder == null ? '' : ' order=${photoOrder.join(',')}'}',
+  );
+
+  @override
+  Future<TemplatePhotoInfo> uploadPhoto(String templateId, Uint8List bytes, String contentType) async {
+    calls.add('upload $templateId ${bytes.length} $contentType');
+    return TemplatePhotoInfo(id: 'new${_nextPhoto++}', contentType: contentType, sizeBytes: bytes.length);
+  }
+
+  @override
+  Future<void> deletePhoto(String templateId, String photoId) async => calls.add('deletePhoto $templateId $photoId');
+
+  @override
+  Future<Uint8List> photoBytes(String photoId) async => _png;
 }
+
+/// Ảnh PNG 1×1 thật để `Image.memory` vẽ được trong test.
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);

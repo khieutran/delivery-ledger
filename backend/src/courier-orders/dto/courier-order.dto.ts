@@ -51,6 +51,9 @@ export function toCourierOrder(
     ceremonyTime: order.ceremonyTime,
     packageName: order.packageName,
     templateName: order.templateName,
+    // Mở nhanh gói và mẫu từ chi tiết đơn (specs/013 US2, US4).
+    packageId: order.packageId,
+    templateId: order.templateId,
     // Nhãn thêm, bớt, đổi so với hàng chuẩn của gói (specs/013 FR-004).
     ...withItemDiff(
       order.standardItems,

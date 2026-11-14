@@ -93,6 +93,9 @@ class _CatalogPageState extends State<CatalogPage> {
               icon: mamKindFor(templateName: item.name, packageName: ''),
               title: item.name,
               trailing: '',
+              detail: item.photos.isEmpty && item.steps.isEmpty
+                  ? 'Chưa có ảnh hay hướng dẫn'
+                  : '${item.photos.length} ảnh · ${item.steps.length} bước',
               badge: item.isActive ? null : 'Ngừng dùng',
               editTooltip: 'Sửa ${item.name}',
               onEdit: () => _open(TemplateDialog(repository: widget.repository, template: item)),
