@@ -141,7 +141,7 @@ Nên dưới 300 dòng. Quá 500 dòng thì phải tách, không tính file sinh
 1. Xác định thuộc tính năng nào. Tính năng mới thì tạo đúng cây ở mục 3 hoặc 4.
 2. Backend: tạo module, service, controller, `dto/`, và khai báo quyền.
 3. Cập nhật bảng quyền trong `backend/test/permission-matrix.e2e-spec.ts` nếu thêm route.
-4. Flutter: đặt trong `features/<tinh_nang>/`, test ở đường dẫn tương ứng.
+4. Flutter: đặt trong `features/<tinh_nang>/`, test ở đường dẫn tương ứng. Thêm hoặc đổi response của backend thì app phải có test đọc (`fromJson`) đúng JSON máy chủ trả, lấy từ test e2e hoặc `contracts/`.
 5. Dùng chung cho hai ứng dụng thì chuyển vào `packages/core`.
 6. Chạy `make check`.
 

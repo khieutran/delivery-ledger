@@ -368,6 +368,16 @@ const MATRIX: Case[] = [
     path: '/wage-rates',
     body: { firstOrderVnd: 120000, nextOrderVnd: 100000, freeMeters: 15000, perKmVnd: 5000, effectiveFrom: '2020-01-01' },
     expected: { anonymous: 401, courier: 403, admin: 400 },
+  },  // Phase 012: thu nhập của nhân viên.
+  {
+    method: 'GET',
+    path: '/me/income/day?day=2026-11-01',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/me/income/month?month=2026-11',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
   },
 ];
 

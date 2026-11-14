@@ -136,10 +136,10 @@ Không có khóa thì backend tự dùng bộ gửi giả (`PUSH_DRIVER=fake`), 
 
 Quản lý nhập tên, địa chỉ công ty và ngưỡng cảnh báo sát giờ (15–240 phút, mặc định 60) ở mục Cài đặt của trang quản lý. Địa chỉ công ty là điểm đi của chặng đầu mọi tuyến.
 
-Màn Giao Hàng của app có hai tab: **Đang giao** (bên trái, mở mặc định, chỉ đơn hôm nay) và **Chờ liên hệ** (bên phải). Ba số trên đầu đổi theo tab: Chờ giao · Đã giao · Trễ, hoặc Chờ liên hệ · Đã liên hệ · Chưa gọi được. Kéo danh sách xuống để làm mới; app tự tải lại mỗi 2 phút khi đang mở, thử lại mỗi 10 giây khi mất mạng.
+Thanh đáy của app có ba tab: **Giao Hàng**, **Thu nhập**, **Khác**. Màn Giao Hàng có hai tab: **Giao hàng** (bên trái, mở mặc định, chỉ đơn hôm nay) và **Chờ liên hệ** (bên phải). Ba số trên đầu đổi theo tab: Chờ giao · Đã giao · Trễ, hoặc Chờ liên hệ · Đã liên hệ · Chưa gọi được. Kéo danh sách xuống để làm mới; app tự tải lại mỗi 2 phút khi đang mở, thử lại mỗi 10 giây khi mất mạng.
 
 - **Chờ liên hệ:** mỗi thẻ có icon gọi, Chỉ đường (từ đơn cuối đã nhận trong ngày đó, chưa có thì từ công ty), Từ chối và Đã liên hệ. Bấm Đã liên hệ thì đơn nối vào cuối tuyến ngày đó (ghi được cả khi mất mạng). Đầu tab có ô **Tuyến ngày mai** (số đơn, trạng thái chốt, Chốt tuyến, Xem tuyến) và một dòng cho mỗi ngày sau. Màn **Xem tuyến** cho giữ lâu rồi kéo để sắp xếp, hiện cảnh báo "Sát giờ", "Sai thứ tự giờ" (kèm Từ chối có lý do gợi ý) và Chốt tuyến; tuyến tự chuyển "Cần chốt lại" kèm lý do khi có đơn mới, đơn rời đi hoặc đổi giờ, địa chỉ.
-- **Đang giao:** thẻ ba tầng (thông tin và giờ có mặt; trạng thái; hàng nút Gọi · Chỉ đường · Xuất phát hoặc Tới nơi), màu theo trạng thái chờ giao, đang giao, đã giao. Gần trễ thì cả thẻ chớp vàng "Gần trễ · Còn N phút", trễ thì chớp đỏ "Trễ giờ · Trễ N phút" (máy bật giảm chuyển động thì không chớp). Bấm thẻ mở chi tiết đơn; giữ lâu rồi kéo để đổi thứ tự trong ngày (chi tiết đơn có Đưa lên trước, Đưa xuống sau), mất mạng vẫn đổi được. Cả tuyến nằm cạnh dòng ngày, quá 8 điểm dừng thì chia phần.
+- **Giao hàng:** hai mục có tiêu đề nhỏ kèm số đơn, bấm để mở hoặc thu gọn: **Đang giao** (mở sẵn) và **Đã giao** (thu gọn sẵn, kèm tổng công); mỗi lần mở app lại về mặc định. Giao hết thì hiện ô "Đã giao hết đơn hôm nay" dẫn sang tab Thu nhập. Thẻ ba tầng (thông tin và giờ có mặt; trạng thái; hàng nút Gọi · Chỉ đường · Xuất phát hoặc Tới nơi), màu theo trạng thái chờ giao, đang giao, đã giao. Gần trễ thì cả thẻ chớp vàng "Gần trễ · Còn N phút", trễ thì chớp đỏ "Trễ giờ · Trễ N phút" (máy bật giảm chuyển động thì không chớp). Bấm thẻ mở chi tiết đơn; giữ lâu rồi kéo để đổi thứ tự trong ngày (chi tiết đơn có Đưa lên trước, Đưa xuống sau), mất mạng vẫn đổi được. Cả tuyến nằm cạnh dòng ngày, quá 8 điểm dừng thì chia phần.
 
 Quản lý xem tuyến từng nhân viên bằng nút Xem tuyến ở mục Nhân viên.
 
@@ -147,7 +147,7 @@ Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn 
 
 ## Chạy chuyến giao
 
-Ở tab Đang giao, nhân viên bấm **Xuất phát** (đơn chưa tới đầu tiên có nút nền xanh), đi theo Chỉ đường, tới nơi bấm **Tới nơi**, chụp một ảnh và xác nhận số km. Mỗi lúc chỉ chạy một đơn; bấm nhầm thì **Hủy xuất phát** trong chi tiết đơn.
+Ở tab Giao hàng, nhân viên bấm **Xuất phát** (đơn chưa tới đầu tiên có nút nền xanh), đi theo Chỉ đường, tới nơi bấm **Tới nơi**, chụp một ảnh và xác nhận số km. Mỗi lúc chỉ chạy một đơn; bấm nhầm thì **Hủy xuất phát** trong chi tiết đơn.
 
 - Km tính bằng GPS: app chỉ ghi vị trí từ lúc Xuất phát tới lúc Tới nơi, luôn có thông báo "Đang chạy đơn" trên máy, không xin quyền vị trí nền. Nhân viên sửa km được trong ngày giao, quản lý sửa bất kỳ lúc nào kèm lý do; hệ thống giữ cả số GPS gốc.
 - Mất mạng vẫn chạy đơn được: thao tác nằm trong hàng chờ trên máy, có mạng thì tự gửi, không trùng.
@@ -161,7 +161,8 @@ Chỉ đường dùng Google Maps URLs, không cần khóa API và không tốn 
 Sau **Tới nơi**, nhân viên chụp đủ ảnh báo cáo **Trước**, **Sau**, **Toàn cảnh** (3 tới 5 ảnh) rồi ghi thanh toán: tiền mặt (điền sẵn số còn phải thu = giá − cọc; lệch thì phải ghi lý do), chuyển khoản (app vẽ mã VietQR đúng số tiền, nội dung là mã đơn, chụp ảnh chuyển khoản) hoặc không thu thêm khi khách đã trả đủ. Không có tiền tip.
 
 - Công giao do máy chủ tính theo bảng giá có ngày hiệu lực (mặc định: đơn đầu tuyến trong ngày 120.000đ, đơn sau 100.000đ, 15 km đầu miễn phí, quá thì 5.000đ/km). Đơn đã hoàn thành giữ nguyên số tiền và mức giá đã áp dụng.
-- **Chốt ca** (tab Đang giao khi đã hết đơn, hoặc tab Khác > Ca làm): hiện tiền mặt đã nhận, tiền công, tiền phải nộp (âm thì ghi "Công ty trả bạn"). Còn đơn đang giao thì chưa chốt được.
+- **Chốt ca** chỉ có ở tab **Thu nhập** > Ngày: khối Ca đang mở hiện tiền mặt đã nhận, tiền công, tiền phải nộp (âm thì ghi "Công ty trả bạn"). Còn đơn đang giao hoặc mất mạng thì chưa chốt được.
+- Tab **Thu nhập** có hai tab con. **Ngày**: công của ngày, đơn hoàn thành kèm công từng đơn, ca đã chốt, lùi/tiến ngày. **Tháng**: tổng công, ngày làm, số đơn, phí đơn, phí km, lịch tháng (ngày đã chốt ca tô tròn xanh, ngày chỉ có đơn chờ chốt viền nét đứt; bấm ngày để xem chi tiết) và danh sách ca đã chốt kèm Chờ đối soát / Đã đối soát. Chỉ đơn trong ca đã chốt mới cộng vào tháng; đơn chưa chốt nằm ở ô "Chờ chốt ca". Không thống kê tiền mặt hay chuyển khoản theo tháng. Mất mạng thì hiện số đã tải gần nhất kèm giờ. Chi tiết kiểm chứng ở `specs/012-courier-income/verification.md`.
 - Trang quản lý, mục **Đối soát**: lọc đơn hoàn thành chưa đối soát theo nhân viên và ngày, tick các đơn rồi tạo một phiếu (máy chủ cộng tổng; xác nhận đã đối chiếu chuyển khoản với sao kê; ghi chú khi tiền thực nhận lệch). Có danh sách phiếu và danh sách ca.
 - Mục **Cài đặt**: tài khoản nhận tiền (ngân hàng hỗ trợ VietQR, xem trước mã mẫu 10.000đ) và bảng giá công giao (mức hiện tại, lịch sử, thêm mức mới từ hôm nay trở đi).
 - Mất mạng vẫn hoàn thành đơn được: ảnh và thanh toán nằm trên máy, có mạng thì tự gửi, không trùng.

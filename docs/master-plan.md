@@ -68,6 +68,8 @@ Mỗi phase là một vòng `specify -> plan -> tasks (TDD) -> analyze -> implem
 | 9 | Thông tin gói, mẫu bày trí, công ty, thông báo công ty | Nhân viên tra cứu được | 2 |
 | 10 | Hoàn thiện: đưa backend lên VM, sao lưu, bảo mật, cài app lên máy thật | Hệ thống chạy trên VM, dùng được ngoài đường | tất cả |
 
+Sau Phase 6, `specs/012-courier-income` thêm tab Thu nhập cho nhân viên (công theo ngày và tháng, chốt ca) và chia tab Giao hàng thành hai mục Đang giao / Đã giao; màn Ca làm riêng bị bỏ.
+
 Phase 8 và 9 không chặn luồng chính, có thể đổi thứ tự. Mốc quan trọng là hết Phase 6: lúc đó chạy thử được một ngày giao thật.
 
 ## 6. Dùng lại từ code hiện tại

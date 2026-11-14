@@ -17,7 +17,25 @@ import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/appea
 import 'package:so_giao_hang/features/assigned_orders/presentation/widgets/lifted_card.dart';
 
 import '../../../../support/run_fakes.dart';
+import 'package:so_giao_hang/features/assigned_orders/data/local_completions.dart';
+
 import '../controllers/assigned_orders_controller_test.dart' show FakeApi, order, vn;
+
+/// Một đơn đã bấm hoàn thành trên máy mà chưa gửi.
+class _UnsentCompletion implements LocalCompletions {
+  _UnsentCompletion(this.id);
+
+  final String id;
+
+  @override
+  String statusOf(String orderId, String status) => orderId == id ? 'COMPLETED' : status;
+  @override
+  bool isUnsynced(String orderId) => orderId == id;
+  @override
+  DateTime? completedAt(String orderId) => orderId == id ? DateTime.utc(2026, 11, 11, 3) : null;
+  @override
+  bool reportReady(String orderId) => false;
+}
 
 void main() {
   late Directory directory;
@@ -37,7 +55,10 @@ void main() {
     now = vn(11, 8);
     events = [];
     opened = [];
-    controller = AssignedOrdersController(CourierOrdersRepository(api: api, box: box, token: () => 't'), now: () => now);
+    controller = AssignedOrdersController(
+      CourierOrdersRepository(api: api, box: box, token: () => 't'),
+      now: () => now,
+    );
     runs = RunController(
       repository: RunRepository(runBox),
       queue: RunQueue(api: RecordingApi(), box: runBox, token: () => 't'),
@@ -64,7 +85,11 @@ void main() {
     }
   }
 
-  Future<void> show(WidgetTester tester, {void Function(CourierOrder order)? onComplete, VoidCallback? onOpenShift}) async {
+  Future<void> show(
+    WidgetTester tester, {
+    void Function(CourierOrder order)? onComplete,
+    VoidCallback? onOpenIncome,
+  }) async {
     tester.view.physicalSize = const Size(390, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -72,10 +97,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         // Thẻ trễ chớp liên tục; hiệu ứng có test riêng, ở đây tắt để pumpAndSettle dừng được.
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: child!,
-        ),
+        builder: (context, child) =>
+            MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
         home: Scaffold(
           body: TodayView(
             controller: controller,
@@ -84,7 +107,7 @@ void main() {
             onCall: (CourierOrder order) => events.add('call ${order.id}'),
             onShowPending: () => events.add('pending'),
             onComplete: onComplete,
-            onOpenShift: onOpenShift,
+            onOpenIncome: onOpenIncome,
             launch: (uri) async {
               opened.add(uri);
               return true;
@@ -97,15 +120,21 @@ void main() {
   }
 
   List<String> cardOrder(WidgetTester tester) {
-    final cards = find.byWidgetPredicate((widget) => widget.key is ValueKey<String> &&
-        (widget.key! as ValueKey<String>).value.startsWith('delivery-card-'));
+    final cards = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> && (widget.key! as ValueKey<String>).value.startsWith('delivery-card-'),
+    );
     final found = cards.evaluate().map((element) => element.widget.key! as ValueKey<String>).toList()
       ..sort((a, b) => tester.getTopLeft(find.byKey(a)).dy.compareTo(tester.getTopLeft(find.byKey(b)).dy));
     return [for (final key in found) key.value.substring('delivery-card-'.length)];
   }
 
   testWidgets('dòng ngày có âm lịch và nút Cả tuyến; thẻ theo thứ tự tuyến, có số', (tester) async {
-    api.items = [order('1', '2026-11-11', time: '09:00'), order('2', '2026-11-11', time: '10:00'), order('3', '2026-11-12')];
+    api.items = [
+      order('1', '2026-11-11', time: '09:00'),
+      order('2', '2026-11-11', time: '10:00'),
+      order('3', '2026-11-12'),
+    ];
     api.routeOrder['2026-11-11'] = ['2', '1'];
     await show(tester);
     expect(find.textContaining('11/11/2026 · '), findsOneWidget);
@@ -144,7 +173,10 @@ void main() {
 
   testWidgets('chạm thẻ mở chi tiết; nút Gọi gọi khách', (tester) async {
     api.items = [
-      {...order('1', '2026-11-11'), 'phones': ['0900000001']},
+      {
+        ...order('1', '2026-11-11'),
+        'phones': ['0900000001'],
+      },
     ];
     await show(tester);
     await tester.tap(find.text('Khách 1'));
@@ -221,7 +253,9 @@ void main() {
 
     double height(WidgetTester tester, String id) => tester.getSize(find.byKey(Key('delivery-card-$id'))).height + 12;
 
-    testWidgets('giữ rồi kéo đơn 4 lên trên đơn 2: thứ tự đổi, lưu lên máy chủ, đơn đã giao vẫn đứng đầu', (tester) async {
+    testWidgets('giữ rồi kéo đơn 4 lên trên đơn 2: thứ tự đổi, lưu lên máy chủ, đơn đã giao vẫn đứng đầu', (
+      tester,
+    ) async {
       await show(tester);
       await drag(tester, '4', -(height(tester, '2') + height(tester, '3')) - 10);
       expect(cardOrder(tester), ['1', '4', '2', '3']);
@@ -237,10 +271,7 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await show(tester);
-      expect(
-        tester.widget<ReorderableListView>(find.byType(ReorderableListView)).proxyDecorator,
-        liftedCardDecorator,
-      );
+      expect(tester.widget<ReorderableListView>(find.byType(ReorderableListView)).proxyDecorator, liftedCardDecorator);
       final gesture = await tester.startGesture(tester.getCenter(find.text('Khách 3')));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
       await gesture.moveBy(const Offset(0, -20));
@@ -299,7 +330,9 @@ void main() {
     });
   });
 
-  testWidgets('không có Chốt tuyến; Cả tuyến mở bản đồ từ công ty qua các đơn chưa tới theo thứ tự hiện tại', (tester) async {
+  testWidgets('không có Chốt tuyến; Cả tuyến mở bản đồ từ công ty qua các đơn chưa tới theo thứ tự hiện tại', (
+    tester,
+  ) async {
     api.items = [
       order('1', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T01:30:00.000Z'),
       order('2', '2026-11-11'),
@@ -335,7 +368,9 @@ void main() {
     });
 
     testWidgets('tải lại giữ nguyên vị trí đang xem', (tester) async {
-      api.items = [for (var i = 1; i <= 12; i++) order('$i', '2026-11-11', time: '${(8 + i).toString().padLeft(2, '0')}:00')];
+      api.items = [
+        for (var i = 1; i <= 12; i++) order('$i', '2026-11-11', time: '${(8 + i).toString().padLeft(2, '0')}:00'),
+      ];
       await show(tester);
       tester.view.physicalSize = const Size(390, 700);
       await tester.pump();
@@ -352,7 +387,9 @@ void main() {
   });
 
   group('hoàn thành đơn (Phase 6)', () {
-    testWidgets('đơn đã tới có nút Ảnh báo cáo mở màn hoàn thành; đơn hoàn thành có nhãn, không nút, không kéo', (tester) async {
+    testWidgets('đơn đã tới có nút Ảnh báo cáo mở màn hoàn thành; đơn hoàn thành có nhãn, không nút, không kéo', (
+      tester,
+    ) async {
       api.items = [
         order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z', time: '08:30'),
         order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z', time: '09:30'),
@@ -362,10 +399,12 @@ void main() {
       expect(find.byKey(const Key('primary-report-2')), findsOneWidget);
       await tester.tap(find.byKey(const Key('primary-report-2')));
       expect(events, contains('complete 2'));
+      await tester.tap(find.byKey(const Key('section-done')));
+      await settle(tester);
       expect(find.byKey(const Key('done-tag-1')), findsOneWidget);
       expect(find.textContaining('Hoàn thành'), findsWidgets);
       expect(find.byKey(const Key('run-call-1')), findsNothing);
-      expect(cardOrder(tester).take(2), ['1', '2'], reason: 'đơn hoàn thành và đã tới đứng đầu theo giờ tới');
+      expect(cardOrder(tester), ['2', '3', '1'], reason: 'đơn hoàn thành nằm ở mục Đã giao bên dưới');
     });
 
     testWidgets('không truyền màn hoàn thành thì thẻ đã tới không có nút chính', (tester) async {
@@ -375,23 +414,97 @@ void main() {
     });
   });
 
-  group('chốt ca (Phase 6 US3)', () {
-    testWidgets('mọi đơn hôm nay đã hoàn thành thì nút Chốt ca thay chỗ Cả tuyến', (tester) async {
-      api.items = [order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z')];
-      await show(tester, onOpenShift: () => events.add('shift'));
-      expect(find.byKey(const Key('whole-route')), findsNothing);
-      await tester.tap(find.byKey(const Key('shift-open')));
-      expect(events, contains('shift'));
+  group('hai mục Đang giao / Đã giao (Phase 012 US3)', () {
+    Map<String, dynamic> done(String id, String time, int wage) => {
+      ...order(id, '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z', time: time),
+      'wage': {'totalVnd': wage},
+      'completion': {'completedAt': '2026-11-11T0${id.length}:10:00.000Z', 'method': 'CASH'},
+    };
+
+    testWidgets('Đang giao mở sẵn, Đã giao thu gọn có tổng công; bấm tiêu đề để mở hoặc đóng', (tester) async {
+      api.items = [
+        done('1', '08:00', 120000),
+        order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z', time: '09:30'),
+        order('3', '2026-11-11', time: '14:00'),
+      ];
+      await show(tester);
+      expect(
+        find.descendant(of: find.byKey(const Key('section-going')), matching: find.text('Đang giao')),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: find.byKey(const Key('section-going')), matching: find.text('2')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('section-done')), matching: find.text('1')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const Key('section-done')), matching: find.text('công 120.000đ')),
+        findsOneWidget,
+      );
+      expect(cardOrder(tester), ['2', '3']);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('section-done'))).dy,
+        greaterThan(tester.getTopLeft(find.byKey(const Key('delivery-card-3'))).dy),
+      );
+      await tester.tap(find.byKey(const Key('section-done')));
+      await settle(tester);
+      expect(cardOrder(tester), ['2', '3', '1']);
+      await tester.tap(find.byKey(const Key('section-going')));
+      await settle(tester);
+      expect(cardOrder(tester), ['1']);
+      expect(_closeShiftButton, findsNothing);
     });
 
-    testWidgets('còn đơn chưa hoàn thành (kể cả đã tới) thì chưa có nút Chốt ca', (tester) async {
+    testWidgets('đơn vừa hoàn thành trên máy (chưa gửi) chuyển ngay sang mục Đã giao', (tester) async {
       api.items = [
-        order('1', '2026-11-11', status: 'COMPLETED', arrivedAt: '2026-11-11T01:30:00.000Z'),
         order('2', '2026-11-11', status: 'ARRIVED', arrivedAt: '2026-11-11T02:30:00.000Z'),
+        order('3', '2026-11-11'),
       ];
-      await show(tester, onOpenShift: () => events.add('shift'));
-      expect(find.byKey(const Key('shift-open')), findsNothing);
+      runs.completions = _UnsentCompletion('2');
+      await show(tester);
+      expect(cardOrder(tester), ['3']);
+      expect(find.descendant(of: find.byKey(const Key('section-done')), matching: find.text('1')), findsOneWidget);
+    });
+
+    testWidgets('giao hết: ô Đã giao hết đơn hôm nay chỉ sang tab Thu nhập, không có nút Chốt ca, vẫn có Cả tuyến', (
+      tester,
+    ) async {
+      api.items = [done('1', '08:00', 120000)];
+      await show(tester, onOpenIncome: () => events.add('income'));
+      expect(find.byKey(const Key('all-delivered')), findsOneWidget);
+      expect(find.text('Đã giao hết đơn hôm nay'), findsOneWidget);
+      expect(_closeShiftButton, findsNothing);
       expect(find.byKey(const Key('whole-route')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open-income')));
+      expect(events, contains('income'));
+    });
+
+    testWidgets('đơn quá hạn mang sang nằm đầu mục Đang giao', (tester) async {
+      api.items = [order('2', '2026-11-11', time: '09:00')];
+      api.extra['9'] = order('9', '2026-11-10', status: 'ON_THE_WAY');
+      await tester.runAsync(() => runs.start(CourierOrder.fromJson(api.extra['9']!)));
+      await show(tester);
+      expect(cardOrder(tester), ['9', '2']);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('section-going'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('delivery-card-2'))).dy),
+      );
+    });
+
+    testWidgets('20 đơn (12 đã giao, 8 chưa giao): 8 thẻ chưa giao hiện ngay dưới tiêu đề Đang giao (SC-003)', (
+      tester,
+    ) async {
+      api.items = [
+        for (var i = 1; i <= 12; i++) done('d$i', '08:${(i + 10).toString()}', 100000),
+        for (var i = 1; i <= 8; i++) order('o$i', '2026-11-11', time: '1${i % 10}:00'),
+      ];
+      await show(tester);
+      final cards = cardOrder(tester);
+      expect(cards, hasLength(8));
+      expect(cards.every((id) => id.startsWith('o')), isTrue);
+      expect(find.descendant(of: find.byKey(const Key('section-done')), matching: find.text('12')), findsOneWidget);
     });
   });
 }
+
+/// Nút Chốt ca ("Chốt ca" hoặc "Chốt ca (n đơn)"); chỉ có ở tab Thu nhập (Phase 012).
+final _closeShiftButton = find.byWidgetPredicate(
+  (widget) => widget is Text && RegExp(r'^Chốt ca( \(|$)').hasMatch(widget.data ?? ''),
+);

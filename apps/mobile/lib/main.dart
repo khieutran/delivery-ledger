@@ -19,6 +19,9 @@ import 'features/auth/presentation/widgets/auth_gate.dart';
 import 'features/completion/data/completion_draft.dart';
 import 'features/completion/data/completion_queue.dart';
 import 'features/completion/presentation/controllers/completion_controller.dart';
+import 'features/income/data/income_cache.dart';
+import 'features/income/data/income_repository.dart';
+import 'features/income/presentation/controllers/income_controller.dart';
 import 'features/shift/data/shift_repository.dart';
 import 'features/shift/presentation/controllers/shift_controller.dart';
 import 'features/push/push_service.dart';
@@ -33,6 +36,7 @@ Future<void> main() async {
   final runsBox = await Hive.openBox<dynamic>('delivery_runs');
   final draftsBox = await Hive.openBox<dynamic>('completion_drafts');
   final completionBox = await Hive.openBox<dynamic>('completion_ops');
+  final incomeBox = await Hive.openBox<dynamic>('income_cache');
   final api = HttpApiClient(baseUrl: ApiConfig.resolve());
   final session = SessionController(api: api, store: SecureSessionStore(), app: 'COURIER_APP');
   final repository = CourierOrdersRepository(api: api, box: ordersBox, token: () => session.token);
@@ -53,8 +57,10 @@ Future<void> main() async {
     token: () => session.token,
   );
   runs.completions = completion;
+  final incomeCache = IncomeCache(incomeBox);
   final shift = ShiftController(
     repository: ShiftRepository(api: api, token: () => session.token),
+    cache: incomeCache,
     pendingCompletions: () => [
       for (final item in completion.queue.pending)
         orders.orders.where((order) => order.id == item.orderId).firstOrNull?.code ?? item.orderId,
@@ -64,6 +70,10 @@ Future<void> main() async {
       return [...today.carryOver, ...today.stops].where((order) => (orders.statusOf?.call(order.id, order.status) ?? order.status) != 'COMPLETED')
           .length;
     },
+  );
+  final income = IncomeController(
+    repository: IncomeRepository(api: api, token: () => session.token),
+    cache: incomeCache,
   );
   orders
     ..reminders = LateReminders(LocalNotificationScheduler())
@@ -79,7 +89,16 @@ Future<void> main() async {
     onReload: () {},
   );
   runApp(
-    SoGiaoHangApp(session: session, orders: orders, contacts: queue, push: push, runs: runs, completion: completion, shift: shift),
+    SoGiaoHangApp(
+      session: session,
+      orders: orders,
+      contacts: queue,
+      push: push,
+      runs: runs,
+      completion: completion,
+      shift: shift,
+      income: income,
+    ),
   );
   await session.start();
   // Còn lượt đang mở từ lần trước (app bị tắt, máy khởi động lại): ghi tiếp quãng đường.
@@ -96,6 +115,7 @@ class SoGiaoHangApp extends StatefulWidget {
     required this.runs,
     required this.completion,
     required this.shift,
+    required this.income,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -104,6 +124,7 @@ class SoGiaoHangApp extends StatefulWidget {
   final RunController runs;
   final CompletionController completion;
   final ShiftController shift;
+  final IncomeController income;
   @override
   State<SoGiaoHangApp> createState() => _SoGiaoHangAppState();
 }
@@ -121,7 +142,10 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
     };
     widget.runs.queue.onSynced = () => widget.orders.refresh();
     // Hoàn thành đơn: máy chủ nhận thì tải lại (công, trạng thái); từ chối thì báo như đơn bị lấy lại.
-    widget.completion.queue.onSynced = () => widget.orders.refresh();
+    widget.completion.queue.onSynced = () {
+      widget.orders.refresh();
+      widget.income.loadDay();
+    };
     widget.completion.queue.onRejected = (rejected) => widget.orders.markRejected([
       for (final item in rejected) item.orderId,
     ]);
@@ -143,6 +167,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       widget.contacts.clear();
       widget.runs.stopForLogout();
       widget.completion.clear();
+      widget.income.cache.clear();
       widget.orders.reminders?.scheduler.cancelAll();
     }
   }
@@ -177,6 +202,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
         runs: widget.runs,
         completion: widget.completion,
         shift: widget.shift,
+        income: widget.income,
       ),
     ),
   );

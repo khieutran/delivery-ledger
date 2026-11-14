@@ -34,7 +34,7 @@ class AssignedOrdersScreen extends StatefulWidget {
     this.launch,
     this.runs,
     this.completion,
-    this.onOpenShift,
+    this.onOpenIncome,
   });
 
   final AssignedOrdersController controller;
@@ -51,8 +51,8 @@ class AssignedOrdersScreen extends StatefulWidget {
   /// Hoàn thành đơn (Phase 6); null thì thẻ đã tới không có nút Ảnh báo cáo.
   final CompletionController? completion;
 
-  /// Mở Ca làm (Phase 6).
-  final VoidCallback? onOpenShift;
+  /// Sang tab Thu nhập (chốt ca ở đó) từ ô Đã giao hết đơn hôm nay (Phase 012).
+  final VoidCallback? onOpenIncome;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();
@@ -304,7 +304,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
         ButtonSegment(
           value: _Tab.delivery,
           label: Text(
-            'Đang giao (${today.stops.length + today.carryOver.length})',
+            'Giao hàng (${today.stops.length + today.carryOver.length})',
             key: const Key('tab-delivery'),
           ),
         ),
@@ -364,7 +364,7 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> with Widget
                         onDragging: (value) => _dragging = value,
                         onScrolling: (value) => _scrolling = value,
                         onComplete: widget.completion == null ? null : _complete,
-                        onOpenShift: widget.onOpenShift,
+                        onOpenIncome: widget.onOpenIncome,
                       ),
                     ),
             ),

@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:so_giao_hang/features/income/data/income_cache.dart';
+import 'package:so_giao_hang/features/income/presentation/widgets/open_shift_card.dart';
 import 'package:so_giao_hang/features/shift/data/shift_repository.dart';
 import 'package:so_giao_hang/features/shift/presentation/controllers/shift_controller.dart';
-import 'package:so_giao_hang/features/shift/presentation/screens/shift_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 class ShiftApi implements ApiClient {
@@ -48,48 +52,73 @@ class ShiftApi implements ApiClient {
 
 void main() {
   late ShiftApi api;
+  late Box<dynamic> box;
   var pendingCompletions = <String>[];
   var openOnDevice = 0;
+  var closedCalls = 0;
 
-  Future<ShiftController> show(WidgetTester tester, {Size size = const Size(390, 900), double scale = 1}) async {
+  ShiftController controller() => ShiftController(
+    repository: ShiftRepository(api: api, token: () => 't'),
+    pendingCompletions: () => pendingCompletions,
+    openOrders: () => openOnDevice,
+    cache: IncomeCache(box, now: () => DateTime.utc(2026, 11, 13, 9, 5)),
+  );
+
+  Future<ShiftController> show(
+    WidgetTester tester, {
+    ShiftController? use,
+    Size size = const Size(390, 900),
+    double scale = 1,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controller = ShiftController(
-      repository: ShiftRepository(api: api, token: () => 't'),
-      pendingCompletions: () => pendingCompletions,
-      openOrders: () => openOnDevice,
-    );
+    final shift = use ?? controller();
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
-          child: ShiftScreen(controller: controller),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: OpenShiftCard(controller: shift, onClosed: () => closedCalls++),
+            ),
+          ),
         ),
       ),
     );
+    await shift.load();
     await tester.pumpAndSettle();
-    return controller;
+    return shift;
   }
 
-  setUp(() {
+  setUp(() async {
     api = ShiftApi();
+    box = await Hive.openBox<dynamic>('open_shift_test', bytes: Uint8List(0));
     pendingCompletions = [];
     openOnDevice = 0;
+    closedCalls = 0;
   });
+  tearDown(() => box.close());
 
   String text(WidgetTester tester, String key) => tester
       .widgetList<Text>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text)))
       .map((widget) => widget.data)
       .join(' ');
 
-  testWidgets('danh sách đơn chưa chốt và ba số máy chủ tính', (tester) async {
+  testWidgets('ba số máy chủ tính: tiền mặt đã nhận, tiền công, tiền phải nộp', (tester) async {
     await show(tester);
-    expect(find.text('DH000001 · chị Mai'), findsOneWidget);
+    expect(find.text('Ca đang mở'), findsOneWidget);
+    expect(find.text('3 đơn chưa chốt'), findsOneWidget);
     expect(text(tester, 'shift-cash'), contains('1.800.000đ'));
     expect(text(tester, 'shift-wage'), contains('337.000đ'));
     expect(text(tester, 'shift-due'), contains('Tiền phải nộp'));
     expect(text(tester, 'shift-due'), contains('1.463.000đ'));
+    // Thanh chia phải nhìn thấy được: các ô màu có chiều cao (lỗi thấy trên máy ảo: thanh không hiện).
+    final bars = find.descendant(of: find.byKey(const Key('shift-split')), matching: find.byType(ColoredBox));
+    expect(bars, findsNWidgets(3));
+    for (final bar in bars.evaluate()) {
+      expect(tester.getSize(find.byWidget(bar.widget)).height, 10);
+    }
     expect(find.textContaining('tip'), findsNothing);
   });
 
@@ -111,7 +140,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await show(tester);
     expect(find.text('Còn 1 đơn chưa gửi, cần có mạng để chốt ca'), findsOneWidget);
-    expect(find.text('DH000009 · Chưa gửi, công tính sau khi gửi'), findsOneWidget);
     expect(text(tester, 'shift-wage'), contains('337.000đ'), reason: 'đơn chưa gửi không cộng vào tổng');
 
     pendingCompletions = [];
@@ -122,24 +150,42 @@ void main() {
     expect(tester.widget<FilledButton>(find.byKey(const Key('shift-close'))).onPressed, isNull);
   });
 
-  testWidgets('chốt ca: hỏi lại, hiện kết quả, ca vào lịch sử với nhãn Chờ đối soát', (tester) async {
+  testWidgets('máy chủ báo còn đơn đang giao thì cũng tắt nút', (tester) async {
+    api.openCount = 1;
     await show(tester);
+    expect(find.text('Còn 1 đơn đang giao, hoàn thành hết mới chốt được ca'), findsOneWidget);
+  });
+
+  testWidgets('chốt ca: hỏi lại, báo kết quả, gọi tải lại thu nhập; ca mở về 0', (tester) async {
+    await show(tester);
+    expect(find.text('Chốt ca (3 đơn)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('shift-close')));
     await tester.pumpAndSettle();
     expect(find.text('Chốt ca với 3 đơn?'), findsOneWidget);
     await tester.tap(find.text('Chốt ca').last);
     await tester.pumpAndSettle();
     expect(api.closes, 1);
+    expect(closedCalls, 1);
     expect(find.text('Đã chốt ca: phải nộp 1.463.000đ'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Chờ đối soát'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Chờ đối soát'), findsOneWidget);
+    expect(text(tester, 'shift-cash'), contains('0đ'));
   });
 
-  testWidgets('máy chủ báo còn đơn đang giao (tab trên máy chưa cập nhật) thì cũng tắt nút', (tester) async {
-    api.openCount = 1;
-    await show(tester);
+  testWidgets('mất mạng: hiện ba số đã tải gần nhất kèm giờ, Chốt ca tắt; chưa có bản lưu thì báo chưa có mạng', (
+    tester,
+  ) async {
+    final shift = await show(tester);
+    api.offline = true;
+    await shift.load();
+    await tester.pumpAndSettle();
+    expect(text(tester, 'shift-cash'), contains('1.800.000đ'));
+    expect(find.text('Chưa có mạng · số liệu lúc 16:05'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byKey(const Key('shift-close'))).onPressed, isNull);
-    expect(find.text('Còn 1 đơn đang giao, hoàn thành hết mới chốt được ca'), findsOneWidget);
+    expect(find.text('Chưa có mạng, cần có mạng để chốt ca'), findsOneWidget);
+
+    await box.clear();
+    await tester.pumpWidget(const SizedBox());
+    await show(tester);
+    expect(find.text('Chưa có mạng. Cần có mạng để xem và chốt ca.'), findsOneWidget);
   });
 
   testWidgets('màn 320 điểm chữ 1,5 lần không tràn', (tester) async {

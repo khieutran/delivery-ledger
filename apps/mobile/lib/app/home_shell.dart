@@ -10,7 +10,9 @@ import '../features/assigned_orders/presentation/screens/assigned_orders_screen.
 import '../features/completion/presentation/controllers/completion_controller.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
 import '../features/shift/presentation/controllers/shift_controller.dart';
-import '../features/shift/presentation/screens/shift_screen.dart';
+import '../features/income/data/income_models.dart';
+import '../features/income/presentation/controllers/income_controller.dart';
+import '../features/income/presentation/screens/income_screen.dart';
 import '../features/more/presentation/screens/more_page.dart';
 import '../features/push/push_service.dart';
 
@@ -25,6 +27,7 @@ class HomeShell extends StatefulWidget {
     this.runs,
     this.completion,
     this.shift,
+    this.income,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -40,6 +43,9 @@ class HomeShell extends StatefulWidget {
 
   /// Ca làm (Phase 6).
   final ShiftController? shift;
+
+  /// Tab Thu nhập (Phase 012); không có thì thanh đáy chỉ còn Giao Hàng và Khác.
+  final IncomeController? income;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -106,51 +112,71 @@ class _HomeShellState extends State<HomeShell> {
     await widget.push?.beforeLogout();
     await widget.orders.clear();
     await widget.contacts.clear();
+    await widget.income?.cache.clear();
     await widget.session.logout();
-  }
-
-  VoidCallback? get _openShift {
-    final shift = widget.shift;
-    if (shift == null) return null;
-    return () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShiftScreen(controller: shift)));
   }
 
   void _openConnectionCheck() => Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => ConnectionCheckScreen(check: widget.healthCheck)));
 
+  /// Chọn tab đáy; mở tab Thu nhập thì tải lại số liệu.
+  void _select(int index) {
+    setState(() => _index = index);
+    final income = widget.income;
+    if (income != null && index == 1) {
+      income.refresh();
+      widget.shift?.load();
+    }
+  }
+
+  /// Đơn đã bấm hoàn thành trên máy mà chưa gửi được, để tab Thu nhập liệt kê kèm "công tính sau khi gửi".
+  List<UnsentIncome> _unsent() => [
+    for (final item in widget.completion?.queue.pending ?? const [])
+      if (widget.orders.orders.where((order) => order.id == item.orderId).firstOrNull case final order?)
+        UnsentIncome(code: order.code, customerName: order.customerName)
+      else
+        UnsentIncome(code: item.orderId, customerName: ''),
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(
-      index: _index,
-      children: [
-        AssignedOrdersScreen(
-          controller: widget.orders,
-          initialDate: _selectedDate,
-          runs: widget.runs,
-          completion: widget.completion,
-          onOpenShift: _openShift,
-        ),
-        MorePage(
-          controller: widget.session,
-          onCheckConnection: _openConnectionCheck,
-          onLogout: _logout,
-          onOpenShift: _openShift,
-        ),
-      ],
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: _index,
-      onDestinationSelected: (index) => setState(() => _index = index),
-      destinations: const [
-        NavigationDestination(
-          key: Key('tab-orders'),
-          icon: Icon(Icons.two_wheeler_outlined),
-          selectedIcon: Icon(Icons.two_wheeler),
-          label: 'Giao Hàng',
-        ),
-        NavigationDestination(key: Key('tab-more'), icon: Icon(Icons.more_horiz), label: 'Khác'),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final income = widget.income;
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: [
+          AssignedOrdersScreen(
+            controller: widget.orders,
+            initialDate: _selectedDate,
+            runs: widget.runs,
+            completion: widget.completion,
+            onOpenIncome: income == null ? null : () => _select(1),
+          ),
+          if (income != null) IncomeScreen(controller: income, shift: widget.shift, unsent: _unsent),
+          MorePage(controller: widget.session, onCheckConnection: _openConnectionCheck, onLogout: _logout),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: _select,
+        destinations: [
+          const NavigationDestination(
+            key: Key('tab-orders'),
+            icon: Icon(Icons.two_wheeler_outlined),
+            selectedIcon: Icon(Icons.two_wheeler),
+            label: 'Giao Hàng',
+          ),
+          if (income != null)
+            const NavigationDestination(
+              key: Key('tab-income'),
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: Icon(Icons.account_balance_wallet),
+              label: 'Thu nhập',
+            ),
+          const NavigationDestination(key: Key('tab-more'), icon: Icon(Icons.more_horiz), label: 'Khác'),
+        ],
+      ),
+    );
+  }
 }

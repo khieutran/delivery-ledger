@@ -17,7 +17,9 @@ class ShiftOrder {
 /// Ca đang mở: đơn chưa chốt và ba tổng (specs/011 contracts/api.md `GET /me/shift`).
 class OpenShift {
   OpenShift.fromJson(Map<String, dynamic> json)
-    : orders = [for (final item in json['orders'] as List? ?? []) ShiftOrder.fromJson(Map<String, dynamic>.from(item as Map))],
+    : orders = [
+        for (final item in json['orders'] as List? ?? []) ShiftOrder.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
       cashVnd = (json['cashVnd'] as num? ?? 0).toInt(),
       wageVnd = (json['wageVnd'] as num? ?? 0).toInt(),
       dueVnd = (json['dueVnd'] as num? ?? 0).toInt(),
@@ -50,8 +52,11 @@ class ShiftRepository {
   final ApiClient api;
   final String? Function() token;
 
-  Future<OpenShift> current() async =>
-      OpenShift.fromJson(Map<String, dynamic>.from(await api.request('GET', '/me/shift', token: token()) as Map));
+  /// JSON gốc của ca đang mở, để còn lưu bản offline (specs/012 R6).
+  Future<Map<String, dynamic>> currentJson() async =>
+      Map<String, dynamic>.from(await api.request('GET', '/me/shift', token: token()) as Map);
+
+  Future<OpenShift> current() async => OpenShift.fromJson(await currentJson());
 
   Future<List<ClosedShift>> history() async {
     final body = Map<String, dynamic>.from(await api.request('GET', '/me/shifts', token: token()) as Map);
