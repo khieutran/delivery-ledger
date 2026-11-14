@@ -5,6 +5,9 @@ import '../../../../app/app_theme.dart';
 import '../../../../shared/widgets/gradient_header.dart';
 import '../../../announcements/presentation/controllers/announcements_controller.dart';
 import '../../../announcements/presentation/screens/announcements_screen.dart';
+import '../../../catalog/presentation/controllers/catalog_controller.dart';
+import '../../../catalog/presentation/screens/catalog_screen.dart';
+import '../../../catalog/presentation/screens/company_screen.dart';
 
 /// Tra cứu (thông báo, gói và mẫu, công ty), hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
 class MorePage extends StatelessWidget {
@@ -14,12 +17,16 @@ class MorePage extends StatelessWidget {
     required this.onCheckConnection,
     this.onLogout,
     this.announcements,
+    this.catalog,
   });
 
   final SessionController controller;
 
   /// Thông báo công ty (specs/013 US3); không có thì không có mục.
   final AnnouncementsController? announcements;
+
+  /// Gói và mẫu, Công ty (specs/013 US4, US5); không có thì không có hai mục này.
+  final CatalogController? catalog;
   final VoidCallback onCheckConnection;
   final VoidCallback? onLogout;
 
@@ -51,24 +58,41 @@ class MorePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (announcements != null) ...[
+                if (announcements != null || catalog != null) ...[
                   Material(
                     color: AppPalette.surface,
                     borderRadius: BorderRadius.circular(18),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
-                        ListenableBuilder(
-                          listenable: announcements!,
-                          builder: (context, _) => _Item(
-                            key: const Key('more-announcements'),
-                            icon: Icons.notifications_none,
-                            label: 'Thông báo',
-                            count: announcements!.unreadCount,
-                            countKey: const Key('more-unread'),
-                            onTap: () => _open(context, AnnouncementsScreen(controller: announcements!)),
+                        if (announcements != null)
+                          ListenableBuilder(
+                            listenable: announcements!,
+                            builder: (context, _) => _Item(
+                              key: const Key('more-announcements'),
+                              icon: Icons.notifications_none,
+                              label: 'Thông báo',
+                              count: announcements!.unreadCount,
+                              countKey: const Key('more-unread'),
+                              onTap: () => _open(context, AnnouncementsScreen(controller: announcements!)),
+                            ),
                           ),
-                        ),
+                        if (catalog != null) ...[
+                          if (announcements != null) const Divider(height: 1),
+                          _Item(
+                            key: const Key('more-catalog'),
+                            icon: Icons.inventory_2_outlined,
+                            label: 'Gói và mẫu',
+                            onTap: () => _open(context, CatalogScreen(controller: catalog!)),
+                          ),
+                          const Divider(height: 1),
+                          _Item(
+                            key: const Key('more-company'),
+                            icon: Icons.business_outlined,
+                            label: 'Công ty',
+                            onTap: () => _open(context, CompanyScreen(controller: catalog!)),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -15,7 +15,9 @@ import '../widgets/order_actions.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/run_actions.dart';
 import '../../data/order_status.dart';
-import '../../../catalog/data/catalog_repository.dart';
+import '../../../catalog/data/catalog_models.dart';
+import '../../../catalog/presentation/controllers/catalog_controller.dart';
+import '../../../catalog/presentation/screens/package_screen.dart';
 import '../../../catalog/presentation/screens/template_screen.dart';
 
 class AssignedOrderDetailScreen extends StatefulWidget {
@@ -34,8 +36,8 @@ class AssignedOrderDetailScreen extends StatefulWidget {
   });
   final CourierOrder order;
 
-  /// Tra cứu gói và mẫu (specs/013); không có thì mẫu chỉ hiện tên, không bấm được.
-  final CatalogRepository? catalog;
+  /// Tra cứu gói và mẫu (specs/013); không có thì gói, mẫu chỉ hiện tên, không bấm được.
+  final CatalogController? catalog;
 
   /// Mở Ảnh báo cáo và Thanh toán khi đơn đã tới (Phase 6).
   final VoidCallback? onComplete;
@@ -60,6 +62,29 @@ class AssignedOrderDetailScreen extends StatefulWidget {
 class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
   String? _localStatus;
   int _localFailures = 0;
+
+  /// Mở màn gói: đơn có bản chụp hàng chuẩn thì dùng bản chụp (kể cả gói đã ngưng); đơn cũ dùng
+  /// gói đang bán trong danh mục; gói đã ngưng của đơn cũ thì null (không bấm được).
+  VoidCallback? _packageOpener(CourierOrder order) {
+    void push(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+    final diff = order.itemDiff;
+    if (diff != null) {
+      return () => push(
+        PackageScreen(
+          name: diff.standardPackageName,
+          priceVnd: diff.standardPriceVnd,
+          fromOrder: true,
+          items: [
+            for (final item in diff.standardItems)
+              PackageItemInfo(name: item.name, unit: item.unit, quantity: item.quantity, note: item.note),
+          ],
+        ),
+      );
+    }
+    final pkg = order.packageId == null ? null : widget.catalog?.package(order.packageId!);
+    if (pkg == null) return null;
+    return () => push(PackageScreen(name: pkg.name, priceVnd: pkg.priceVnd, items: pkg.items));
+  }
 
   /// Gọi khách rồi cập nhật trạng thái hiển thị theo kết quả vừa lưu.
   Future<void> _call([String? phone]) async {
@@ -154,7 +179,22 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
                 children: [
                   for (final phone in order.phones) _phone(phone),
                   InfoRow(icon: Icons.place_outlined, label: 'Địa chỉ', value: place),
-                  InfoRow(icon: Icons.inventory_2_outlined, label: 'Gói', value: order.packageName),
+                  if (widget.catalog != null && order.packageName.isNotEmpty)
+                    ListenableBuilder(
+                      listenable: widget.catalog!,
+                      builder: (context, _) {
+                        final open = _packageOpener(order);
+                        return LinkRow(
+                          key: const Key('order-package'),
+                          label: 'Gói',
+                          value: '${order.packageName} · ${Vnd.format(order.priceVnd)}',
+                          action: 'Hàng chuẩn',
+                          onTap: open,
+                        );
+                      },
+                    )
+                  else
+                    InfoRow(icon: Icons.inventory_2_outlined, label: 'Gói', value: order.packageName),
                   if (widget.catalog != null && order.templateId != null && order.templateName.isNotEmpty)
                     LinkRow(
                       key: const Key('order-template'),
@@ -165,7 +205,7 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => TemplateScreen(
-                            repository: widget.catalog!,
+                            repository: widget.catalog!.repository,
                             templateId: order.templateId!,
                             title: order.templateName,
                           ),

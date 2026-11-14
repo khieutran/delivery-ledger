@@ -166,6 +166,11 @@ const MATRIX: Case[] = [
   },
   {
     method: 'GET',
+    path: '/me/catalog',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
     path: '/me/templates/:template',
     expected: { anonymous: 401, courier: 200, admin: 403 },
   },

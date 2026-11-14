@@ -10,13 +10,18 @@ class CachedCatalog {
   final DateTime fetchedAt;
 }
 
-/// Bản lưu tra cứu (box `catalog_cache`, specs/013 R6): khóa `template:<id>` và `photo:<id>`.
+/// Bản lưu tra cứu (box `catalog_cache`, specs/013 R6): khóa `catalog`, `template:<id>` và `photo:<id>`.
 /// Xem được khi mất mạng; đăng xuất thì xóa hết.
 class CatalogCache {
   CatalogCache(this.box, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final Box<dynamic> box;
   final DateTime Function() _now;
+
+  Future<void> putCatalog(Map<String, dynamic> json) =>
+      box.put('catalog', {'json': json, 'fetchedAt': _now().toUtc().toIso8601String()});
+
+  CachedCatalog? catalog() => _read('catalog');
 
   Future<void> putTemplate(Map<String, dynamic> json) =>
       box.put('template:${json['id']}', {'json': json, 'fetchedAt': _now().toUtc().toIso8601String()});

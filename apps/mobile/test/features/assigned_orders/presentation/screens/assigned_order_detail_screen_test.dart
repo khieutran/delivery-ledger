@@ -13,6 +13,8 @@ import 'package:so_giao_hang/features/assigned_orders/presentation/controllers/r
 import 'package:so_giao_hang/features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
 import 'package:so_giao_hang/features/catalog/data/catalog_cache.dart';
 import 'package:so_giao_hang/features/catalog/data/catalog_repository.dart';
+import 'package:so_giao_hang/features/catalog/presentation/controllers/catalog_controller.dart';
+import 'package:so_giao_hang/features/catalog/presentation/screens/package_screen.dart';
 import 'package:so_giao_hang/features/catalog/presentation/screens/template_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
@@ -122,7 +124,7 @@ void main() {
     CourierOrder shown, {
     Size size = const Size(800, 2400),
     double scale = 1,
-    CatalogRepository? catalog,
+    CatalogController? catalog,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -155,7 +157,7 @@ void main() {
   testWidgets('dòng Mẫu bày trí mở màn mẫu, kể cả mẫu đã ngưng (specs/013 US2)', (tester) async {
     final api = CatalogApi()..template = templateJson(isActive: false);
     final catalogBox = await Hive.openBox<dynamic>('catalog_cache_detail', bytes: Uint8List(0));
-    final catalog = CatalogRepository(api: api, token: () => 't', cache: CatalogCache(catalogBox));
+    final catalog = CatalogController(CatalogRepository(api: api, token: () => 't', cache: CatalogCache(catalogBox)));
     await showOrder(tester, CourierOrder.fromJson(orderJson()), catalog: catalog);
     final row = find.byKey(const Key('order-template'));
     expect(find.descendant(of: row, matching: find.text('Mẫu bày trí')), findsOneWidget);
@@ -171,13 +173,61 @@ void main() {
 
   testWidgets('đơn không gắn mẫu thì không có dòng Mẫu bày trí', (tester) async {
     final catalogBox = await Hive.openBox<dynamic>('catalog_cache_detail_none', bytes: Uint8List(0));
-    final catalog = CatalogRepository(api: CatalogApi(), token: () => 't', cache: CatalogCache(catalogBox));
+    final catalog = CatalogController(
+      CatalogRepository(api: CatalogApi(), token: () => 't', cache: CatalogCache(catalogBox)),
+    );
     await showOrder(
       tester,
       CourierOrder.fromJson({...orderJson(), 'templateId': null, 'templateName': ''}),
       catalog: catalog,
     );
     expect(find.byKey(const Key('order-template')), findsNothing);
+    queue.dispose();
+  });
+
+  testWidgets('dòng Gói mở hàng chuẩn đã chụp trong đơn, kể cả gói đã ngưng (specs/013 US4)', (tester) async {
+    final catalogBox = await Hive.openBox<dynamic>('catalog_cache_detail_pkg', bytes: Uint8List(0));
+    // Danh mục không còn p1 (gói đã ngưng), nhưng đơn có bản chụp hàng chuẩn.
+    final api = CatalogApi()
+      ..catalog = {'packages': <Object>[], 'templates': <Object>[], 'company': <String, Object>{}};
+    final catalog = CatalogController(CatalogRepository(api: api, token: () => 't', cache: CatalogCache(catalogBox)));
+    await catalog.load();
+    await showOrder(tester, CourierOrder.fromJson(orderJson()), catalog: catalog);
+    final row = find.byKey(const Key('order-package'));
+    expect(find.descendant(of: row, matching: find.text('Gói 1 · 1.000.000đ')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('Hàng chuẩn')), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(PackageScreen), findsOneWidget);
+    expect(find.text('Hàng chuẩn lúc tạo đơn'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('package-items')), matching: find.text('Hoa cúng')),
+      findsOneWidget,
+    );
+    queue.dispose();
+  });
+
+  testWidgets('đơn cũ không có bản chụp: gói đang bán mở từ danh mục; gói đã ngưng không bấm được', (tester) async {
+    final catalogBox = await Hive.openBox<dynamic>('catalog_cache_detail_old', bytes: Uint8List(0));
+    final api = CatalogApi();
+    final catalog = CatalogController(CatalogRepository(api: api, token: () => 't', cache: CatalogCache(catalogBox)));
+    await catalog.load();
+    final old = CourierOrder.fromJson({...orderJson(itemDiff: null), 'packageId': 'p2', 'packageName': 'Gói Xe'});
+    await showOrder(tester, old, catalog: catalog);
+    await tester.tap(find.byKey(const Key('order-package')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PackageScreen), findsOneWidget);
+    expect(find.text('Hàng chuẩn lúc tạo đơn'), findsNothing);
+    Navigator.of(tester.element(find.byType(PackageScreen))).pop();
+    await tester.pumpAndSettle();
+
+    final retired = CourierOrder.fromJson({...orderJson(itemDiff: null), 'packageId': 'p9', 'packageName': 'Gói Cũ'});
+    await showOrder(tester, retired, catalog: catalog);
+    final row = find.byKey(const Key('order-package'));
+    expect(find.descendant(of: row, matching: find.text('Hàng chuẩn')), findsNothing);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(PackageScreen), findsNothing);
     queue.dispose();
   });
 

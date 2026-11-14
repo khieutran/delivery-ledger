@@ -13,6 +13,19 @@ class CatalogRepository {
   final String? Function() token;
   final CatalogCache cache;
 
+  /// Gói đang bán, mẫu đang dùng, thông tin công ty (specs/013 US4, US5).
+  Future<Fetched<CatalogInfo>> catalog() async {
+    try {
+      final json = Map<String, dynamic>.from(await api.request('GET', '/me/catalog', token: token()) as Map);
+      await cache.putCatalog(json);
+      return Fetched(CatalogInfo.fromJson(json));
+    } on ConnectionException {
+      final saved = cache.catalog();
+      if (saved == null) rethrow;
+      return Fetched(CatalogInfo.fromJson(saved.json), offlineAt: saved.fetchedAt);
+    }
+  }
+
   /// Mẫu bày trí, kể cả mẫu đã ngưng. Mất mạng mà chưa có bản lưu thì ném [ConnectionException].
   Future<Fetched<TemplateInfo>> template(String id) async {
     try {

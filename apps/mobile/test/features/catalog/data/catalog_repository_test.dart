@@ -6,7 +6,7 @@ import 'package:so_giao_hang/features/catalog/data/catalog_cache.dart';
 import 'package:so_giao_hang/features/catalog/data/catalog_repository.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
-import 'catalog_models_test.dart' show templateJson;
+import 'catalog_models_test.dart' show catalogJson, templateJson;
 
 /// Máy chủ giả: trả JSON thật, ảnh là byte; `offline` thì như mất mạng.
 class CatalogApi extends HttpApiClient {
@@ -14,11 +14,13 @@ class CatalogApi extends HttpApiClient {
   bool offline = false;
   final paths = <String>[];
   Map<String, dynamic> template = templateJson();
+  Map<String, dynamic> catalog = catalogJson();
 
   @override
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     if (offline) throw const ConnectionException();
     paths.add(path);
+    if (path == '/me/catalog') return catalog;
     if (path.startsWith('/me/templates/missing')) throw const ApiException('NOT_FOUND', 'Không tìm thấy mẫu', 404);
     return template;
   }
@@ -76,5 +78,18 @@ void main() {
     api.offline = true;
     expect(await repository.photo('ph1'), [9, 9]);
     expect(await repository.photo('ph2'), isNull);
+  });
+
+  test('danh mục: có mạng tải và lưu; mất mạng dùng bản lưu kèm giờ; chưa có bản lưu thì báo mất mạng', () async {
+    api.offline = true;
+    await expectLater(repository.catalog(), throwsA(isA<ConnectionException>()));
+    api.offline = false;
+    final online = await repository.catalog();
+    expect(online.data.packages, hasLength(3));
+    expect(online.offlineAt, isNull);
+    api.offline = true;
+    final offline = await repository.catalog();
+    expect(offline.data.company.name, 'Công ty Mẫu');
+    expect(offline.offlineAt, DateTime.utc(2026, 11, 14, 2, 5));
   });
 }

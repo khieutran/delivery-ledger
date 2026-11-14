@@ -7,11 +7,17 @@ import 'package:so_giao_hang/features/announcements/data/announcements_cache.dar
 import 'package:so_giao_hang/features/announcements/data/announcements_repository.dart';
 import 'package:so_giao_hang/features/announcements/presentation/controllers/announcements_controller.dart';
 import 'package:so_giao_hang/features/announcements/presentation/screens/announcements_screen.dart';
+import 'package:so_giao_hang/features/catalog/data/catalog_cache.dart';
+import 'package:so_giao_hang/features/catalog/data/catalog_repository.dart';
+import 'package:so_giao_hang/features/catalog/presentation/controllers/catalog_controller.dart';
+import 'package:so_giao_hang/features/catalog/presentation/screens/catalog_screen.dart';
+import 'package:so_giao_hang/features/catalog/presentation/screens/company_screen.dart';
 import 'package:so_giao_hang/features/more/presentation/screens/more_page.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/test_app.dart';
 import '../../../announcements/presentation/controllers/announcements_controller_test.dart' show AnnouncementsApi;
+import '../../../catalog/data/catalog_repository_test.dart' show CatalogApi;
 
 void main() {
   late FakeApi api;
@@ -93,5 +99,32 @@ void main() {
     session = await testSession(api);
     await pumpScreen(tester, MorePage(controller: session, onCheckConnection: () {}, announcements: announcements));
     expect(find.byKey(const Key('more-unread')), findsNothing);
+  });
+
+  testWidgets('mục Gói và mẫu mở danh mục (specs/013 US4)', (tester) async {
+    final box = await Hive.openBox<dynamic>('more_catalog_test', bytes: Uint8List(0));
+    addTearDown(box.close);
+    final catalog = CatalogController(CatalogRepository(api: CatalogApi(), token: () => 't', cache: CatalogCache(box)));
+    addTearDown(catalog.dispose);
+    api = FakeApi();
+    session = await testSession(api);
+    await pumpScreen(tester, MorePage(controller: session, onCheckConnection: () {}, catalog: catalog));
+    expect(find.text('Gói và mẫu'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('more-catalog')));
+    await settle(tester);
+    expect(find.byType(CatalogScreen), findsOneWidget);
+  });
+
+  testWidgets('mục Công ty mở màn Công ty (specs/013 US5)', (tester) async {
+    final box = await Hive.openBox<dynamic>('more_company_test', bytes: Uint8List(0));
+    addTearDown(box.close);
+    final catalog = CatalogController(CatalogRepository(api: CatalogApi(), token: () => 't', cache: CatalogCache(box)));
+    addTearDown(catalog.dispose);
+    api = FakeApi();
+    session = await testSession(api);
+    await pumpScreen(tester, MorePage(controller: session, onCheckConnection: () {}, catalog: catalog));
+    await tester.tap(find.byKey(const Key('more-company')));
+    await settle(tester);
+    expect(find.byType(CompanyScreen), findsOneWidget);
   });
 }

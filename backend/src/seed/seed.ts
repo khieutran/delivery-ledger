@@ -88,6 +88,13 @@ async function seedPaymentAccount(prisma: PrismaClient): Promise<void> {
   });
 }
 
+/** Thông tin công ty giả để nhân viên xem ngay ở tab Khác > Công ty (specs/013 US5); không ghi đè. */
+async function seedCompany(prisma: PrismaClient): Promise<void> {
+  await prisma.companySettings.updateMany({ where: { id: 1, name: '' }, data: { name: 'Công ty Mẫu' } });
+  await prisma.companySettings.updateMany({ where: { id: 1, address: '' }, data: { address: '1 Đường Mẫu, Quận 1' } });
+  await prisma.companySettings.updateMany({ where: { id: 1, phone: '' }, data: { phone: '0900000100' } });
+}
+
 async function main(): Promise<void> {
   if (process.env.APP_ENV === 'production') {
     throw new Error('Seed is disabled in production');
@@ -116,6 +123,7 @@ async function main(): Promise<void> {
     }
     await seedCatalog(prisma);
     await seedPaymentAccount(prisma);
+    await seedCompany(prisma);
   } finally {
     await prisma.$disconnect();
   }

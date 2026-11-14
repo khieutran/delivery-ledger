@@ -1,3 +1,4 @@
+import { ApiError } from '../../common/api-error';
 import { asObject, invalidInput } from '../../common/input';
 import type { CompanySettings } from '../../generated/prisma/client';
 import { bankName } from '../banks';
@@ -17,6 +18,21 @@ export interface SettingsInput {
   bankBin?: string;
   bankAccount?: string;
   bankAccountName?: string;
+  /** Số điện thoại công ty (specs/013 US5); không gửi thì giữ, rỗng là chưa có. */
+  phone?: string;
+}
+
+const PHONE = /^0\d{9}$/;
+
+/** Bỏ khoảng trắng, dấu chấm, gạch ngang rồi kiểm 10 chữ số bắt đầu bằng 0. */
+function parsePhone(value: unknown): { phone?: string } {
+  if (value === undefined) return {};
+  const phone = typeof value === 'string' ? value.replace(/[\s.-]/g, '') : null;
+  if (phone === '') return { phone: '' };
+  if (phone === null || !PHONE.test(phone)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0', { field: 'phone' });
+  }
+  return { phone };
 }
 
 const ACCOUNT = /^\d{6,19}$/;
@@ -53,7 +69,14 @@ export function parseSettingsInput(body: unknown): SettingsInput {
   if (late !== undefined && (typeof late !== 'number' || !Number.isInteger(late) || late < LATE_MIN || late > LATE_MAX)) {
     throw invalidInput(`Cảnh báo trễ từ ${LATE_MIN} tới ${LATE_MAX} phút trước giờ hẹn`);
   }
-  return { name, address, nearMinutes: near, ...(late === undefined ? {} : { lateMinutes: late }), ...parseBank(input) };
+  return {
+    name,
+    address,
+    nearMinutes: near,
+    ...(late === undefined ? {} : { lateMinutes: late }),
+    ...parseBank(input),
+    ...parsePhone(input.phone),
+  };
 }
 
 export function toSettingsResponse(settings: CompanySettings & { updatedBy: { id: string; fullName: string } | null }) {
@@ -65,6 +88,7 @@ export function toSettingsResponse(settings: CompanySettings & { updatedBy: { id
     bankBin: settings.bankBin,
     bankAccount: settings.bankAccount,
     bankAccountName: settings.bankAccountName,
+    phone: settings.phone,
     updatedAt: settings.updatedAt.toISOString(),
     updatedBy: settings.updatedBy ? { id: settings.updatedBy.id, fullName: settings.updatedBy.fullName } : null,
   };

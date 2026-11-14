@@ -9,7 +9,7 @@ import '../features/assigned_orders/presentation/controllers/run_controller.dart
 import '../features/assigned_orders/presentation/screens/assigned_order_detail_screen.dart';
 import '../features/assigned_orders/presentation/screens/assigned_orders_screen.dart';
 import '../features/assigned_orders/presentation/widgets/run_actions.dart';
-import '../features/catalog/data/catalog_repository.dart';
+import '../features/catalog/presentation/controllers/catalog_controller.dart';
 import '../features/completion/presentation/controllers/completion_controller.dart';
 import '../features/connection/presentation/screens/connection_check_screen.dart';
 import '../features/income/data/income_models.dart';
@@ -54,7 +54,7 @@ class HomeShell extends StatefulWidget {
   final IncomeController? income;
 
   /// Tra cứu gói, mẫu bày trí (specs/013).
-  final CatalogRepository? catalog;
+  final CatalogController? catalog;
 
   /// Thông báo công ty (specs/013 US3): số chưa đọc trên tab Khác, mở từ thông báo đẩy.
   final AnnouncementsController? announcements;
@@ -79,7 +79,10 @@ class _HomeShellState extends State<HomeShell> {
       };
       push.start().then((_) => push.signedIn());
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.announcements?.load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.announcements?.load();
+      widget.catalog?.load();
+    });
   }
 
   void _showBanner(String text) {
@@ -144,6 +147,7 @@ class _HomeShellState extends State<HomeShell> {
     await widget.contacts.clear();
     await widget.income?.cache.clear();
     await widget.announcements?.clear();
+    await widget.catalog?.repository.cache.clear();
     await widget.session.logout();
   }
 
@@ -210,6 +214,7 @@ class _HomeShellState extends State<HomeShell> {
             onCheckConnection: _openConnectionCheck,
             onLogout: _logout,
             announcements: widget.announcements,
+            catalog: widget.catalog,
           ),
         ],
       ),

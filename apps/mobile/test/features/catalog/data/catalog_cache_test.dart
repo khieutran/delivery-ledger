@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:so_giao_hang/features/catalog/data/catalog_cache.dart';
 
-import 'catalog_models_test.dart' show templateJson;
+import 'catalog_models_test.dart' show catalogJson, templateJson;
 
 void main() {
   late Box<dynamic> box;
@@ -32,5 +32,13 @@ void main() {
     await cache.clear();
     expect(cache.template('t1'), isNull);
     expect(cache.photo('ph1'), isNull);
+  });
+
+  test('lưu danh mục theo khóa catalog kèm giờ tải', () async {
+    final cache = CatalogCache(box, now: () => DateTime.utc(2026, 11, 14, 2, 5));
+    expect(cache.catalog(), isNull);
+    await cache.putCatalog(catalogJson());
+    expect(cache.catalog()!.json['company'], isA<Map<dynamic, dynamic>>());
+    expect(cache.catalog()!.fetchedAt, DateTime.utc(2026, 11, 14, 2, 5));
   });
 }

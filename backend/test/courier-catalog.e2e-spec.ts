@@ -1,5 +1,6 @@
 import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
+import { testPool } from './support/db';
 
 // Tra cứu của nhân viên (specs/013 US2, US4, US5, contracts/api.md).
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7), Buffer.from([0xff, 0xd9])]);
@@ -86,6 +87,61 @@ describe('courier catalog (specs/013)', () => {
     it('unknown or malformed id is 404', async () => {
       expect((await courier('GET', '/me/templates/00000000-0000-0000-0000-000000000000')).status).toBe(404);
       expect((await courier('GET', '/me/templates/abc')).status).toBe(404);
+    });
+  });
+
+  describe('GET /me/catalog (US4, US5)', () => {
+    it('active packages by sortOrder with items, active templates by name, and the company', async () => {
+      const pool = testPool();
+      try {
+        await pool.query(
+          "UPDATE company_settings SET name = 'Công ty Mẫu', address = '1 Đường Mẫu, Quận 1', phone = '0900000100'",
+        );
+      } finally {
+        await pool.end();
+      }
+      const xe = (await admin('POST', '/packages', { name: 'Gói Xe', priceVnd: 790000, items: [] })).body.id;
+      const one = (
+        await admin('POST', '/packages', {
+          name: 'Gói 1',
+          priceVnd: 1000000,
+          items: [{ name: 'Trái cây', unit: 'mâm', quantity: 1, note: '5 loại theo mùa' }],
+        })
+      ).body.id;
+      const retired = (await admin('POST', '/packages', { name: 'Gói Cũ', priceVnd: 500000 })).body.id;
+      await admin('PATCH', `/packages/${retired}`, { isActive: false });
+      // Đặt thứ tự: Gói 1 trước Gói Xe.
+      const order = testPool();
+      try {
+        await order.query('UPDATE packages SET sort_order = 1 WHERE id = $1', [xe]);
+        await order.query('UPDATE packages SET sort_order = 0 WHERE id = $1', [one]);
+      } finally {
+        await order.end();
+      }
+      const nhaMoi = (await admin('POST', '/templates', { name: 'Nhà mới', steps: ['Bày mâm'] })).body.id;
+      const xeMoi = (await admin('POST', '/templates', { name: 'Cúng xe mới' })).body.id;
+      const photo = await upload(xeMoi);
+      const old = (await admin('POST', '/templates', { name: 'Mẫu Cũ' })).body.id;
+      await admin('PATCH', `/templates/${old}`, { isActive: false });
+
+      const catalog = await courier('GET', '/me/catalog');
+      expect(catalog.status).toBe(200);
+      expect(catalog.body).toEqual({
+        packages: [
+          {
+            id: one,
+            name: 'Gói 1',
+            priceVnd: 1000000,
+            items: [{ name: 'Trái cây', unit: 'mâm', quantity: 1, note: '5 loại theo mùa' }],
+          },
+          { id: xe, name: 'Gói Xe', priceVnd: 790000, items: [] },
+        ],
+        templates: [
+          { id: xeMoi, name: 'Cúng xe mới', steps: [], photoIds: [photo] },
+          { id: nhaMoi, name: 'Nhà mới', steps: ['Bày mâm'], photoIds: [] },
+        ],
+        company: { name: 'Công ty Mẫu', address: '1 Đường Mẫu, Quận 1', phone: '0900000100' },
+      });
     });
   });
 });

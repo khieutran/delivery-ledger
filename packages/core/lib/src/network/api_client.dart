@@ -6,11 +6,14 @@ import 'package:http/http.dart' as http;
 
 /// Backend từ chối yêu cầu, kèm mã và thông báo tiếng Việt.
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, this.statusCode);
+  const ApiException(this.code, this.message, this.statusCode, {this.field});
 
   final String code;
   final String message;
   final int statusCode;
+
+  /// Ô nhập bị lỗi khi máy chủ chỉ rõ (ví dụ `phone`), để hiện lỗi ngay dưới ô đó.
+  final String? field;
 
   @override
   String toString() => 'ApiException($code)';
@@ -105,7 +108,12 @@ class HttpApiClient implements ApiClient {
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map<String, dynamic> && decoded['code'] is String && decoded['message'] is String) {
-        return ApiException(decoded['code'] as String, decoded['message'] as String, response.statusCode);
+        return ApiException(
+          decoded['code'] as String,
+          decoded['message'] as String,
+          response.statusCode,
+          field: decoded['field'] is String ? decoded['field'] as String : null,
+        );
       }
     } on FormatException {
       // Phản hồi không phải JSON, dùng thông báo chung bên dưới.

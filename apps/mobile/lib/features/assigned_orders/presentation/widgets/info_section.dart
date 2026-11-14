@@ -69,12 +69,14 @@ class SectionCard extends StatelessWidget {
 
 /// Dòng lối vào trong thẻ thông tin: nhãn nhỏ, tên đậm, chữ dẫn bên phải (bản mẫu specs/013).
 class LinkRow extends StatelessWidget {
-  const LinkRow({super.key, required this.label, required this.value, required this.action, required this.onTap});
+  const LinkRow({super.key, required this.label, required this.value, required this.action, this.onTap});
 
   final String label;
   final String value;
   final String action;
-  final VoidCallback onTap;
+
+  /// Null thì dòng không bấm được và không có chữ dẫn (ví dụ gói đã ngưng của đơn cũ).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -107,22 +109,28 @@ class LinkRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          action,
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(color: AppPalette.primary, fontWeight: FontWeight.w700, fontSize: 14),
+                if (onTap != null) ...[
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            action,
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(
+                              color: AppPalette.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right, color: AppPalette.primary, size: 20),
-                    ],
+                        const Icon(Icons.chevron_right, color: AppPalette.primary, size: 20),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

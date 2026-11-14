@@ -24,6 +24,7 @@ import 'features/announcements/data/announcements_repository.dart';
 import 'features/announcements/presentation/controllers/announcements_controller.dart';
 import 'features/catalog/data/catalog_cache.dart';
 import 'features/catalog/data/catalog_repository.dart';
+import 'features/catalog/presentation/controllers/catalog_controller.dart';
 import 'features/income/data/income_cache.dart';
 import 'features/income/data/income_repository.dart';
 import 'features/income/presentation/controllers/income_controller.dart';
@@ -78,7 +79,9 @@ Future<void> main() async {
           .length;
     },
   );
-  final catalog = CatalogRepository(api: api, token: () => session.token, cache: CatalogCache(catalogBox));
+  final catalog = CatalogController(
+    CatalogRepository(api: api, token: () => session.token, cache: CatalogCache(catalogBox)),
+  );
   final announcements = AnnouncementsController(
     repository: AnnouncementsRepository(api: api, token: () => session.token),
     cache: AnnouncementsCache(announcementsBox),
@@ -141,7 +144,7 @@ class SoGiaoHangApp extends StatefulWidget {
   final CompletionController completion;
   final ShiftController shift;
   final IncomeController income;
-  final CatalogRepository catalog;
+  final CatalogController catalog;
   final AnnouncementsController announcements;
   @override
   State<SoGiaoHangApp> createState() => _SoGiaoHangAppState();
@@ -186,7 +189,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       widget.runs.stopForLogout();
       widget.completion.clear();
       widget.income.cache.clear();
-      widget.catalog.cache.clear();
+      widget.catalog.repository.cache.clear();
       widget.announcements.clear();
       widget.orders.reminders?.scheduler.cancelAll();
     }

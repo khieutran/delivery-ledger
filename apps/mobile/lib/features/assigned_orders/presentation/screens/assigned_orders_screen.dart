@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
-import '../../../catalog/data/catalog_repository.dart';
+import '../../../catalog/presentation/controllers/catalog_controller.dart';
 
 import '../../../completion/presentation/screens/report_photos_screen.dart';
 import '../../../completion/presentation/controllers/completion_controller.dart';
@@ -57,7 +57,7 @@ class AssignedOrdersScreen extends StatefulWidget {
   final VoidCallback? onOpenIncome;
 
   /// Tra cứu gói, mẫu bày trí từ chi tiết đơn (specs/013).
-  final CatalogRepository? catalog;
+  final CatalogController? catalog;
 
   @override
   State<AssignedOrdersScreen> createState() => _AssignedOrdersScreenState();

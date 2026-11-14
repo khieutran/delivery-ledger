@@ -276,12 +276,12 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Tests ⚠️
 
-- [ ] T041 [P] [US4] Bổ sung `backend/test/courier-catalog.e2e-spec.ts` cho `GET /me/catalog`:
+- [X] T041 [P] [US4] Bổ sung `backend/test/courier-catalog.e2e-spec.ts` cho `GET /me/catalog`:
   - chỉ gói đang bán theo `sortOrder`, kèm `items`;
   - chỉ mẫu đang dùng theo tên, kèm `steps` và `photoIds`;
   - có khối `company`;
   - quản lý 403 (thêm vào `permission-matrix.e2e-spec.ts`).
-- [ ] T042 [P] [US4] Test app nhân viên:
+- [X] T042 [P] [US4] Test app nhân viên:
   - `catalog_models_test.dart`: `CatalogInfo.fromJson` đúng JSON thật.
   - `presentation/controllers/catalog_controller_test.dart`: tải, mất mạng dùng bản lưu kèm giờ, chưa có bản lưu thì báo lỗi.
   - `catalog_screen_test.dart`:
@@ -296,13 +296,13 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Implementation
 
-- [ ] T043 [US4] Backend: `GET /me/catalog` trong `backend/src/catalog/courier-catalog.controller.ts`; T041 xanh.
-- [ ] T044 [US4] App nhân viên; T042 xanh:
+- [X] T043 [US4] Backend: `GET /me/catalog` trong `backend/src/catalog/courier-catalog.controller.ts`; T041 xanh.
+- [X] T044 [US4] App nhân viên; T042 xanh:
   - `apps/mobile/lib/features/catalog/presentation/controllers/catalog_controller.dart`;
   - `screens/catalog_screen.dart` (dùng `foldVietnamese`) và `package_screen.dart` (nhận hàng chuẩn từ danh mục hoặc từ `itemDiff` của đơn);
   - mục Gói và mẫu trong `more_page.dart`;
   - dòng `order-package` trong chi tiết đơn.
-- [ ] T045 [US4] Chạy quickstart mục 4 (phần gói và mẫu); ghi `verification.md`.
+- [X] T045 [US4] Chạy quickstart mục 4 (phần gói và mẫu); ghi `verification.md`.
 
 ---
 
@@ -316,13 +316,13 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Tests ⚠️
 
-- [ ] T046 [P] [US5] Bổ sung `backend/test/settings.e2e-spec.ts` (đã có):
+- [X] T046 [P] [US5] Bổ sung `backend/test/settings.e2e-spec.ts` (đã có):
   - `phone` rỗng thì hợp lệ;
   - "0900.000-100" lưu thành "0900000100";
   - "12345" trả 400 với `field: "phone"`;
   - `GET /me/catalog` trả đúng `company.phone`.
-- [ ] T047 [P] [US5] Bổ sung `apps/admin/test/features/settings/presentation/settings_page_test.dart` (đã có): ô Số điện thoại, lỗi máy chủ hiện ngay dưới ô, lưu đúng.
-- [ ] T048 [P] [US5] Test app nhân viên:
+- [X] T047 [P] [US5] Bổ sung `apps/admin/test/features/settings/presentation/settings_page_test.dart` (đã có): ô Số điện thoại, lỗi máy chủ hiện ngay dưới ô, lưu đúng.
+- [X] T048 [P] [US5] Test app nhân viên:
   - `apps/mobile/test/features/catalog/presentation/screens/company_screen_test.dart`:
     - ba dòng thông tin;
     - `company-call` mở `tel:0900000100`, `company-directions` mở link Google Maps (dùng launcher giả);
@@ -332,23 +332,23 @@ description: "Danh sách task Phase 9: tra cứu gói, mẫu bày trí, công ty
 
 ### Implementation
 
-- [ ] T049 [US5] Backend: `phone` trong `backend/src/settings/` (dto, service); số giả trong seed; T046 xanh.
-- [ ] T050 [US5] Trang quản lý: `apps/admin/lib/features/settings/data/settings_repository.dart` và `presentation/screens/settings_page.dart` thêm ô số điện thoại; T047 xanh.
-- [ ] T051 [US5] App nhân viên: `apps/mobile/lib/features/catalog/presentation/screens/company_screen.dart` và mục Công ty trong `more_page.dart`; T048 xanh.
-- [ ] T052 [US5] Chạy quickstart mục 4 (phần công ty); ghi `verification.md`.
+- [X] T049 [US5] Backend: `phone` trong `backend/src/settings/` (dto, service); số giả trong seed; T046 xanh.
+- [X] T050 [US5] Trang quản lý: `apps/admin/lib/features/settings/data/settings_repository.dart` và `presentation/screens/settings_page.dart` thêm ô số điện thoại; T047 xanh.
+- [X] T051 [US5] App nhân viên: `apps/mobile/lib/features/catalog/presentation/screens/company_screen.dart` và mục Công ty trong `more_page.dart`; T048 xanh.
+- [X] T052 [US5] Chạy quickstart mục 4 (phần công ty); ghi `verification.md`.
 
 ---
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T053 [P] Rà toàn bộ:
+- [X] T053 [P] Rà toàn bộ:
   - chạy test backend, trang quản lý, app nhân viên với `TZ=UTC`;
   - `grep` không có tên, logo, số điện thoại thật trong seed, test, ảnh mẫu;
   - test cũ còn tham chiếu `template_items` hoặc `items` của mẫu đã sửa hết.
-- [ ] T054 [P] Cập nhật tài liệu:
+- [X] T054 [P] Cập nhật tài liệu:
   - `README.md`: hàng chuẩn của gói, mẫu bày trí có ảnh và các bước, tab Khác có Thông báo, Gói và mẫu, Công ty, mục Thông báo ở trang quản lý;
   - `docs/master-plan.md`: Phase 9 xong, ghi việc đổi nguồn hàng hóa sang gói.
-- [ ] T055 Hoàn tất:
+- [X] T055 Hoàn tất:
   - `make check` đạt 6 phần;
   - đi hết quickstart;
   - hoàn thiện `specs/013-company-info/verification.md`: SC-001…SC-006, ảnh trong `screens/`, đối chiếu bản mẫu.

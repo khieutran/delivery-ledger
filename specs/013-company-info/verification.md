@@ -78,3 +78,58 @@ Lỗi tìm thấy khi làm và đã sửa:
 - Hợp đồng API ghi mã lỗi `INVALID_INPUT`; cả hệ thống dùng `VALIDATION_ERROR`. Đã sửa hợp đồng.
 
 Giao diện thêm mới, không bỏ gì: khối "Thông báo" đứng trên khối Hồ sơ ở tab Khác; số đỏ trên nút tab Khác; mục "Thông báo" ở thanh trái trang quản lý (giữa Bảng giá và Nhân viên).
+
+## T045, T052: US4 (tra cứu gói và mẫu), US5 (thông tin công ty) - trang quản lý bản release và máy ảo (2026-11-14)
+
+| Kiểm tra | Kết quả | Ảnh |
+|---|---|---|
+| Tab Khác | Khối mới trên Hồ sơ: Thông báo, Gói và mẫu, Công ty | `screens/app-more-three-items.png` |
+| Gói và mẫu | "Gói (7)", "Mẫu bày trí (9)"; mỗi gói ghi "N món chuẩn" và giá | `screens/app-catalog-packages.png` |
+| Tìm "xe" (gõ không dấu) ở tab Mẫu bày trí | Chỉ còn "Cúng xe mới · 3 ảnh · 5 bước" kèm ảnh nhỏ đầu tiên | `screens/app-catalog-search-xe.png` |
+| Chi tiết DH000147, dòng "Gói · Gói 1 · 999.000đ · Hàng chuẩn ›" | Mở màn gói với hàng chuẩn đã chụp trong đơn, dòng "Hàng chuẩn lúc tạo đơn" (Trái cây, Hoa cúng, Nhang đèn) | `screens/app-package-from-order.png` |
+| Cài đặt trên trang quản lý: nhập "12345", Lưu | Báo "Số điện thoại cần 10 chữ số, bắt đầu bằng 0" ngay dưới ô, không lưu | `screens/web-settings-phone-error.png` |
+| Nhập "0900.000-100", Lưu | Máy chủ lưu "0900000100" | — |
+| App, Công ty | Tên, địa chỉ, "0900 000 100" | `screens/app-company.png` |
+| Bấm Gọi | Mở trình gọi điện với số 0900000100 (chưa gọi) | — |
+| Bấm Chỉ đường | Mở Google Maps với `maps/search/?api=1&query=<địa chỉ công ty>` | — |
+
+Lỗi tìm thấy khi làm và đã sửa:
+- Màn Công ty ở màn 320 điểm, chữ 1,5 lần thì nút "Chỉ đường" tràn 20 điểm (test bắt được). Màn hẹp giờ đặt nút xuống dưới dòng.
+- Ảnh nhỏ của mẫu ném lỗi khi dữ liệu ảnh hỏng. Đã thêm ô thay thế.
+- `ApiException` ở core chưa đọc `field` của lỗi máy chủ. Đã thêm (có test) để lỗi số điện thoại hiện dưới đúng ô.
+
+Giao diện thay đổi so với trước: trong chi tiết đơn, dòng "Gói" chỉ có chữ được thay bằng dòng lối vào "Gói · <tên> · <giá> · Hàng chuẩn ›". Gói đã ngưng của đơn cũ (không có bản chụp) vẫn hiện dòng nhưng không có mũi tên, không bấm được.
+
+## T053–T055: Tổng kết Phase 9 (2026-11-14)
+
+### Rà toàn bộ (T053)
+
+- Test với `TZ=UTC`: backend 551/551 (64 bộ), app nhân viên 338, trang quản lý 180, core 145. `flutter analyze` hai app không lỗi.
+- Không còn tham chiếu `template_items` hay hàng hóa của mẫu, trừ test kiểm bảng đó đã bị xóa (`info-schema.e2e-spec.ts`).
+- Dữ liệu trong seed, test, ảnh chụp đều giả: số dạng `09000xxxxx`, "Công ty Mẫu", "1 Đường Mẫu", ảnh mẫu là khối màu tạo bằng ffmpeg. Số tài khoản thử `0399690088` (đã có từ các phase trước) còn trong bản mẫu đã duyệt.
+
+### Tiêu chí thành công
+
+| Tiêu chí | Kết quả | Bằng chứng |
+|---|---|---|
+| SC-001 nhãn thêm, bớt, đổi | Đạt: đơn có cả ba loại (DH000147), đơn đúng chuẩn ("Đúng chuẩn …", test), đơn trước phase (DH000140, `itemDiff = null`, không nhãn) | T021, `order-standard-items.e2e-spec.ts`, `courier_order_test.dart` |
+| SC-002 mở mẫu 1 chạm, ảnh đầu ≤ 2 giây | Đạt: khoảng 0,44 giây, lần tải đầu từ máy chủ | T030 (đọc `pts_time` từ video quay màn hình) |
+| SC-003 mất mạng vẫn mở được mẫu và thông báo đã xem | Đạt: khởi động lạnh khi tắt wifi và dữ liệu, mẫu đủ ảnh và bước, thông báo đọc được | T030, T040 |
+| SC-004 thông báo tới máy ≤ 1 phút | Đạt: dưới 1 giây (15:25:42.100 → 15:25:42.994 UTC) | T040 |
+| SC-005 số chưa đọc khớp | Đạt: đọc trên máy khác (e2e), đọc khi mất mạng rồi đồng bộ, thông báo bị gỡ biến mất | `announcements.e2e-spec.ts`, `announcements_controller_test.dart`, T040 |
+| SC-006 không tràn | Đạt: test 320 điểm chữ 1,5 lần cho mọi màn mới của app; test 1280×800 (cả chữ 1,5 lần) cho hộp sửa mẫu và trang Thông báo; ảnh chụp trang quản lý ở 1280×800 | các `*_test.dart`, `screens/web-*.png` |
+
+### Đối chiếu bản mẫu đã duyệt (`mock/tra-cuu.html`)
+
+Giữ đúng: nhãn thêm/bớt/đổi và món bớt gạch ngang ở chi tiết đơn; dòng lối vào Gói và Mẫu bày trí; màn mẫu (ảnh lướt "1/3", ảnh nhỏ, bước đánh số tròn, ghi chú cuối); tab Khác có ba mục mới trên Hồ sơ; danh sách thông báo (chấm chưa đọc, "· đã sửa", hai dòng nội dung); Gói và mẫu (hai tab con, ô tìm không dấu); Công ty (Chỉ đường, Gọi); trang quản lý: hàng chuẩn của gói, ảnh và cách bày của mẫu, mục Thông báo, ô số điện thoại ở Cài đặt.
+
+Khác bản mẫu có chủ đích:
+- Giới hạn ảnh mẫu ghi "tối đa 3 MB/ảnh" (bản mẫu ghi 10 MB; plan đã chốt 3 MB).
+- Trang quản lý: Thông báo là một trang riêng ở thanh trái (giữa Bảng giá và Nhân viên), danh sách đã đăng nằm dưới form đăng như bản mẫu.
+- Thêm (không có trong bản mẫu): bấm "Thêm bước" thì con trỏ vào ô mới, Enter ở bước cuối thêm bước kế tiếp.
+
+### Giao diện bị bỏ hoặc đổi
+
+- **Bỏ**: bảng hàng hóa trong hộp sửa mẫu bày trí, thay bằng dòng báo "Danh sách hàng hóa của mẫu đã chuyển sang hàng chuẩn của gói" cùng khung Ảnh mẫu và Cách bày.
+- **Đổi**: chọn mẫu khi tạo đơn không còn điền hàng hóa; hàng hóa lấy từ gói.
+- **Đổi**: chi tiết đơn trên app, hai dòng "Gói", "Mẫu" chỉ có chữ thành dòng lối vào bấm được. Đơn không có id gói/mẫu vẫn hiện dòng chữ như trước.
