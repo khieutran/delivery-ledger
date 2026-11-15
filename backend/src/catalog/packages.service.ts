@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
 import { UUID } from '../common/input';
 import { PrismaService } from '../prisma/prisma.service';
-import { type PackageInput, type PackageUpdate, toPackageResponse } from './dto/catalog.dto';
+import { type ItemInput, type PackageInput, type PackageUpdate, toPackageResponse } from './dto/catalog.dto';
+
+const withItems = { items: { orderBy: { position: 'asc' as const } } };
+
+function itemRows(items: ItemInput[]) {
+  return items.map((item, position) => ({ ...item, position }));
+}
 
 const notFound = () => new ApiError(404, 'NOT_FOUND', 'Không tìm thấy gói');
 const nameTaken = () => new ApiError(409, 'NAME_TAKEN', 'Tên gói đã có');
@@ -12,7 +18,10 @@ export class PackagesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list() {
-    const items = await this.prisma.package.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
+    const items = await this.prisma.package.findMany({
+      include: withItems,
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
     return items.map(toPackageResponse);
   }
 
@@ -20,7 +29,13 @@ export class PackagesService {
     await this.ensureNameFree(input.name);
     const last = await this.prisma.package.aggregate({ _max: { sortOrder: true } });
     const created = await this.prisma.package.create({
-      data: { ...input, sortOrder: (last._max.sortOrder ?? 0) + 1 },
+      data: {
+        name: input.name,
+        priceVnd: input.priceVnd,
+        sortOrder: (last._max.sortOrder ?? 0) + 1,
+        items: { create: itemRows(input.items) },
+      },
+      include: withItems,
     });
     return toPackageResponse(created);
   }
@@ -28,7 +43,15 @@ export class PackagesService {
   async update(id: string, update: PackageUpdate) {
     if (!UUID.test(id) || !(await this.prisma.package.findUnique({ where: { id } }))) throw notFound();
     if (update.name !== undefined) await this.ensureNameFree(update.name, id);
-    return toPackageResponse(await this.prisma.package.update({ where: { id }, data: update }));
+    const { items, ...fields } = update;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (items !== undefined) {
+        await tx.packageItem.deleteMany({ where: { packageId: id } });
+        await tx.packageItem.createMany({ data: itemRows(items).map((row) => ({ ...row, packageId: id })) });
+      }
+      return tx.package.update({ where: { id }, data: fields, include: withItems });
+    });
+    return toPackageResponse(updated);
   }
 
   /** Tên không phân biệt hoa thường để tránh hai gói gần như trùng. */

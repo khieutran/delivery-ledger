@@ -83,6 +83,7 @@ enum notification_kind {
   ORDER_UNASSIGNED
   ORDER_CANCELLED
   ORDER_CHANGED
+  ANNOUNCEMENT
 }
 
 enum notification_status {
@@ -127,23 +128,25 @@ model User {
   createdOrders Order[]
   orderImports  OrderImport[]
 
-  assignedOrders   Order[]           @relation("OrderAssignee")
-  returnedOrders   Order[]           @relation("OrderReturnedBy")
-  actorOrderEvents OrderEvent[]      @relation("OrderEventActor")
-  fromOrderEvents  OrderEvent[]      @relation("OrderEventFrom")
-  toOrderEvents    OrderEvent[]      @relation("OrderEventTo")
-  devices          Device[]
-  notifications    Notification[]
-  settingsEdits    CompanySettings[]
-  routes           Route[]
-  runs             Run[]             @relation("RunCourier")
-  runEdits         Run[]             @relation("RunEditor")
-  completionPhotos CompletionPhoto[]
-  completions      OrderCompletion[]
-  wages            OrderWage[]
-  wageRates        WageRate[]
-  shifts           Shift[]
-  reconciliations  Reconciliation[]
+  assignedOrders    Order[]            @relation("OrderAssignee")
+  returnedOrders    Order[]            @relation("OrderReturnedBy")
+  actorOrderEvents  OrderEvent[]       @relation("OrderEventActor")
+  fromOrderEvents   OrderEvent[]       @relation("OrderEventFrom")
+  toOrderEvents     OrderEvent[]       @relation("OrderEventTo")
+  devices           Device[]
+  notifications     Notification[]
+  settingsEdits     CompanySettings[]
+  routes            Route[]
+  runs              Run[]              @relation("RunCourier")
+  runEdits          Run[]              @relation("RunEditor")
+  completionPhotos  CompletionPhoto[]
+  completions       OrderCompletion[]
+  wages             OrderWage[]
+  wageRates         WageRate[]
+  shifts            Shift[]
+  reconciliations   Reconciliation[]
+  announcements     Announcement[]
+  announcementReads AnnouncementRead[]
 
   @@map("users")
 }
@@ -187,36 +190,56 @@ model Package {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   orders Order[]
+  items  PackageItem[]
 
   @@map("packages")
+}
+
+/// Hàng chuẩn của gói (Phase 9): đơn mới điền sẵn từ đây rồi thêm, bớt theo khách.
+model PackageItem {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageId String @map("package_id") @db.Uuid
+  position  Int
+  name      String @db.Text
+  unit      String @db.Text
+  quantity  Int
+  note      String @default("") @db.Text
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("package_items")
 }
 
 model CeremonyTemplate {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String   @unique @db.Text
   isActive  Boolean  @default(true) @map("is_active")
+  /// Các bước bày trí, theo thứ tự (Phase 9).
+  steps     String[] @default([]) @db.Text
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  items  TemplateItem[]
   orders Order[]
+  photos TemplatePhoto[]
 
   @@map("ceremony_templates")
 }
 
-model TemplateItem {
-  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  templateId String @map("template_id") @db.Uuid
-  position   Int
-  name       String @db.Text
-  unit       String @db.Text
-  quantity   Int
-  note       String @default("") @db.Text
+/// Ảnh tham khảo của mẫu bày trí (Phase 9), file trong UPLOAD_DIR.
+model TemplatePhoto {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId  String   @map("template_id") @db.Uuid
+  position    Int
+  fileName    String   @map("file_name") @db.Text
+  contentType String   @map("content_type") @db.Text
+  sizeBytes   Int      @map("size_bytes")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   template CeremonyTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@index([templateId])
-  @@map("template_items")
+  @@map("template_photos")
 }
 
 model Customer {
@@ -261,6 +284,8 @@ model Order {
   returnedById       String?      @map("returned_by_id") @db.Uuid
   returnedAt         DateTime?    @map("returned_at") @db.Timestamptz(6)
   returnReason       String?      @map("return_reason") @db.Text
+  /// Bản chụp hàng chuẩn của gói lúc tạo đơn hoặc lúc đổi gói (Phase 9); null = không so sánh.
+  standardItems      Json?        @map("standard_items") @db.JsonB
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -385,6 +410,8 @@ model CompanySettings {
   bankBin         String   @default("") @map("bank_bin") @db.Text
   bankAccount     String   @default("") @map("bank_account") @db.Text
   bankAccountName String   @default("") @map("bank_account_name") @db.Text
+  /// Số điện thoại công ty (Phase 9); rỗng = chưa có.
+  phone           String   @default("") @db.Text
   updatedById     String?  @map("updated_by_id") @db.Uuid
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -596,4 +623,34 @@ model Reconciliation {
 
   @@index([createdAt])
   @@map("reconciliations")
+}
+
+/// Thông báo công ty do quản lý đăng (Phase 9). Gỡ = đặt removed_at.
+model Announcement {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String    @db.Text
+  body        String    @db.Text
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt    DateTime? @map("edited_at") @db.Timestamptz(6)
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(6)
+
+  createdBy User               @relation(fields: [createdById], references: [id])
+  reads     AnnouncementRead[]
+
+  @@index([removedAt, createdAt(sort: Desc)])
+  @@map("announcements")
+}
+
+/// Nhân viên đã đọc thông báo nào (theo tài khoản).
+model AnnouncementRead {
+  announcementId String   @map("announcement_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  readAt         DateTime @default(now()) @map("read_at") @db.Timestamptz(6)
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([announcementId, userId])
+  @@map("announcement_reads")
 }

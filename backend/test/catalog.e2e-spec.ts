@@ -48,34 +48,66 @@ describe('catalog: packages and templates', () => {
     expect((await call('PATCH', '/packages/00000000-0000-0000-0000-000000000000', { priceVnd: 1 })).status).toBe(404);
   });
 
-  it('creates a template with items and replaces items on update', async () => {
-    const created = await call('POST', '/templates', {
-      name: 'Mẫu Thử',
+  it('creates a package with standard items and replaces them on update (specs/013 FR-001)', async () => {
+    const created = await call('POST', '/packages', {
+      name: 'Gói Chuẩn',
+      priceVnd: 1000000,
       items: [
-        { name: 'Xôi gấc', unit: 'dĩa', quantity: 1 },
-        { name: 'Chè', unit: 'chén', quantity: 12, note: 'ít ngọt' },
+        { name: 'Trái cây', unit: 'mâm', quantity: 1, note: '5 loại theo mùa' },
+        { name: 'Hoa cúng', unit: 'bình', quantity: 1 },
       ],
     });
     expect(created.status).toBe(201);
     expect(created.body.items).toEqual([
-      { name: 'Xôi gấc', unit: 'dĩa', quantity: 1, note: '' },
-      { name: 'Chè', unit: 'chén', quantity: 12, note: 'ít ngọt' },
+      { name: 'Trái cây', unit: 'mâm', quantity: 1, note: '5 loại theo mùa' },
+      { name: 'Hoa cúng', unit: 'bình', quantity: 1, note: '' },
     ]);
 
-    const updated = await call('PATCH', `/templates/${created.body.id}`, {
-      items: [{ name: 'Gà luộc', unit: 'con', quantity: 1 }],
+    const updated = await call('PATCH', `/packages/${created.body.id}`, {
+      items: [
+        { name: 'Nhang đèn', unit: 'bộ', quantity: 1 },
+        { name: 'Trái cây', unit: 'mâm', quantity: 2 },
+      ],
     });
     expect(updated.status).toBe(200);
-    expect(updated.body).toMatchObject({ name: 'Mẫu Thử', items: [{ name: 'Gà luộc', unit: 'con', quantity: 1, note: '' }] });
+    expect(updated.body.items.map((item: { name: string }) => item.name)).toEqual(['Nhang đèn', 'Trái cây']);
+
+    const list = await call('GET', '/packages');
+    expect(list.body[0].items).toHaveLength(2);
+    expect((await call('POST', '/packages', { name: 'Gói Rỗng', priceVnd: 1 })).body.items).toEqual([]);
+  });
+
+  it('rejects bad standard items: 41 items, quantity 0 or 1000, empty name', async () => {
+    const many = Array.from({ length: 41 }, (_, i) => ({ name: `Món ${i}`, unit: 'cái', quantity: 1 }));
+    expect((await call('POST', '/packages', { name: 'Gói Nhiều', priceVnd: 1, items: many })).status).toBe(400);
+    for (const bad of [
+      { name: 'Xôi', unit: 'dĩa', quantity: 0 },
+      { name: 'Xôi', unit: 'dĩa', quantity: 1000 },
+      { name: '  ', unit: 'dĩa', quantity: 1 },
+    ]) {
+      expect((await call('POST', '/packages', { name: 'Gói Sai', priceVnd: 1, items: [bad] })).status).toBe(400);
+    }
+  });
+
+  it('templates no longer take items (ITEMS_MOVED) and do not return them', async () => {
+    const created = await call('POST', '/templates', { name: 'Mẫu Thử' });
+    expect(created.status).toBe(201);
+    expect(created.body).not.toHaveProperty('items');
+
+    const withItems = await call('POST', '/templates', { name: 'Mẫu Có Hàng', items: [] });
+    expect(withItems.status).toBe(400);
+    expect(withItems.body.code).toBe('ITEMS_MOVED');
+    const patch = await call('PATCH', `/templates/${created.body.id}`, { items: [{ name: 'Gà', unit: 'con', quantity: 1 }] });
+    expect(patch.status).toBe(400);
+    expect(patch.body.code).toBe('ITEMS_MOVED');
 
     const list = await call('GET', '/templates');
     expect(list.body).toHaveLength(1);
+    expect(list.body[0]).not.toHaveProperty('items');
   });
 
-  it('rejects an item with quantity below one and a duplicate template name', async () => {
-    const bad = await call('POST', '/templates', { name: 'Mẫu Sai', items: [{ name: 'Xôi', unit: 'dĩa', quantity: 0 }] });
-    expect(bad.status).toBe(400);
-    await call('POST', '/templates', { name: 'Mẫu Thử', items: [] });
-    expect((await call('POST', '/templates', { name: 'MẪU THỬ', items: [] })).status).toBe(409);
+  it('rejects a duplicate template name', async () => {
+    await call('POST', '/templates', { name: 'Mẫu Thử' });
+    expect((await call('POST', '/templates', { name: 'MẪU THỬ' })).status).toBe(409);
   });
 });

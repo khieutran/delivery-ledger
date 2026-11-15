@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản mẫu Tra cứu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wght@400;500&family=Roboto:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky-top: #2E9CE8; --sky-bottom: #1B5A85; --ink: #10253F; --muted: #4F6275;
+    --bg: #F0F7FC; --line: #D5E3EE; --primary: #1565C0; --soft: #D9E2F8;
+    --done: #1B5A85; --green: #2E7D32; --green-soft: #E3F6E5; --red: #C62828; --red-soft: #FDECEA;
+    --gold: #B7791F; --gold-soft: #FFF3E0;
+    /* trang quản lý */
+    --navy: #1E3F8C; --navy-2: #173374; --cream: #F7F3EA; --cream-line: #E3DCCB;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e6ebf0; font-family: Roboto, system-ui, sans-serif; color: var(--ink);
+         display: flex; gap: 28px; justify-content: center; align-items: flex-start; padding: 24px 16px; flex-wrap: wrap; }
+  svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+  .serif { font-family: 'Noto Serif Display', serif; font-weight: 400; }
+
+  /* ---------- bảng hướng dẫn ---------- */
+  .panel { width: 320px; font-size: 14px; line-height: 1.5; }
+  .panel h1 { font-family: 'Noto Serif Display', serif; font-weight: 500; font-size: 28px; margin: 0 0 6px; }
+  .panel ol { padding-left: 18px; margin: 8px 0 14px; }
+  .panel li { margin-bottom: 5px; }
+  .panel .card { background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid var(--line); margin-top: 12px; }
+  .panel .card b { color: var(--done); }
+  .panel button { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--muted); background: #fff; cursor: pointer; margin: 3px 4px 3px 0; }
+  .panel .jump { display: flex; flex-wrap: wrap; }
+
+  /* ---------- điện thoại ---------- */
+  .phone { width: 390px; height: 844px; background: var(--bg); border-radius: 36px; overflow: hidden; position: relative; flex: none;
+           box-shadow: 0 0 0 10px #1d1f22, 0 20px 50px rgba(0,0,0,.3); display: flex; flex-direction: column; }
+  .topbar { background: linear-gradient(var(--sky-top), var(--sky-bottom)); color: #fff; padding: 18px 14px 14px; border-radius: 0 0 22px 22px; flex: none; }
+  .topbar .row { display: flex; align-items: center; gap: 10px; }
+  .topbar .back { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .topbar .back svg { width: 22px; height: 22px; }
+  .topbar h2 { margin: 0; font-family: 'Noto Serif Display', serif; font-weight: 400; font-size: 25px; line-height: 1.15; flex: 1; }
+  .topbar .sub { font-size: 13px; opacity: .88; margin-top: 4px; padding-left: 48px; }
+  .topbar .brand { font-family: 'Noto Serif Display', serif; font-size: 30px; }
+  main { flex: 1; overflow-y: auto; padding: 12px 14px 18px; }
+  .screen { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .screen.on { display: flex; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+  .box h3 { margin: 0 0 10px; font: 700 15px Roboto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pill { font: 700 12px Roboto; border-radius: 20px; padding: 3px 10px; white-space: nowrap; }
+  .pill.ok { background: var(--green-soft); color: var(--green); }
+  .pill.open { background: var(--soft); color: var(--primary); }
+  .pill.gold { background: var(--gold-soft); color: var(--gold); }
+  .muted { color: var(--muted); }
+  .notice { background: var(--gold-soft); color: #7A4300; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
+
+  /* chi tiết đơn */
+  .kv { display: grid; grid-template-columns: 26px 1fr; gap: 6px 8px; font-size: 14.5px; align-items: start; }
+  .kv svg { color: var(--muted); margin-top: 2px; }
+  .linkrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 14px; background: #F4F8FC;
+             border: 1px solid var(--line); cursor: pointer; margin-top: 10px; }
+  .linkrow:hover { border-color: var(--primary); }
+  .linkrow b { font-size: 15px; }
+  .linkrow small { display: block; color: var(--muted); font-size: 12.5px; }
+  .linkrow .go { color: var(--primary); font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 2px; }
+  .items .it { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+  .items .it:first-child { border-top: 0; }
+  .items .it .q { font-weight: 700; text-align: right; }
+  .items .it .note { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+  .tag { font: 700 11px Roboto; border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  .tag.add { background: var(--green-soft); color: var(--green); }
+  .tag.rm { background: var(--red-soft); color: var(--red); }
+  .tag.chg { background: var(--gold-soft); color: var(--gold); }
+  .it.rm .nm, .it.rm .q { text-decoration: line-through; color: #8a97a5; }
+  .diffsum { font-size: 13px; background: #F4F8FC; border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; color: var(--muted); }
+  .diffsum b { color: var(--ink); }
+
+  /* mẫu bày trí */
+  .gal { position: relative; border-radius: 16px; overflow: hidden; background: #1b2735; aspect-ratio: 4 / 3; }
+  .gal .slide { position: absolute; inset: 0; display: none; }
+  .gal .slide.on { display: block; }
+  .gal .cnt { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; border-radius: 10px; padding: 2px 8px; }
+  .gal .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); cursor: pointer; font-size: 20px; color: var(--ink); }
+  .gal .nav.l { left: 8px; } .gal .nav.r { right: 8px; }
+  .thumbs { display: flex; gap: 6px; margin-top: 8px; }
+  .thumbs i { width: 52px; height: 40px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; cursor: pointer; display: block; }
+  .thumbs i.on { border-color: var(--primary); }
+  .steps { counter-reset: s; margin: 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 8px 0; font-size: 14.5px; line-height: 1.45; border-top: 1px solid var(--line); }
+  .steps li:first-child { border-top: 0; }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--done); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+
+  /* tab Khác */
+  .menu { background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 12px; }
+  .menu .mi { display: flex; align-items: center; gap: 14px; padding: 15px 16px; border-top: 1px solid var(--line); cursor: pointer; font-size: 16px; }
+  .menu .mi:first-child { border-top: 0; }
+  .menu .mi:hover { background: #F7FAFD; }
+  .menu .mi svg { width: 22px; height: 22px; color: var(--done); }
+  .menu .mi .sp { flex: 1; }
+  .menu .mi .chev { color: #9aa8b5; }
+  .badge { min-width: 22px; height: 22px; border-radius: 11px; background: var(--red); color: #fff; font: 700 12px Roboto; display: inline-grid; place-items: center; padding: 0 6px; }
+  .me { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
+  .me .av { width: 48px; height: 48px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-weight: 700; color: var(--done); font-size: 18px; }
+
+  /* thông báo */
+  .ann { padding: 13px 14px; border-top: 1px solid var(--line); cursor: pointer; display: grid; grid-template-columns: 12px 1fr; gap: 10px; }
+  .ann:first-child { border-top: 0; }
+  .ann .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); margin-top: 6px; }
+  .ann.read .dot { background: transparent; }
+  .ann b { display: block; font-size: 15px; }
+  .ann.read b { font-weight: 500; }
+  .ann small { color: var(--muted); font-size: 12.5px; }
+  .ann p { margin: 3px 0 0; font-size: 13.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .anndetail h4 { font-family: 'Noto Serif Display', serif; font-weight: 400; font-size: 24px; margin: 2px 0 6px; line-height: 1.25; }
+  .anndetail .meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .anndetail .body { font-size: 15.5px; line-height: 1.6; white-space: pre-line; }
+
+  /* gói và mẫu */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--muted); border-radius: 22px; overflow: hidden; margin-bottom: 10px; }
+  .seg button { font: 500 14px Roboto; border: 0; background: transparent; padding: 10px 4px; color: var(--ink); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--muted); }
+  .seg button.on { background: var(--soft); }
+  .search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .search input { border: 0; outline: 0; font: 15px Roboto; flex: 1; background: transparent; }
+  .li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+  .li:first-child { border-top: 0; }
+  .li .ic { width: 42px; height: 42px; border-radius: 12px; overflow: hidden; flex: none; background: var(--soft); display: grid; place-items: center; color: var(--done); }
+  .li .tx { flex: 1; } .li .tx b { display: block; font-size: 15px; } .li .tx small { color: var(--muted); font-size: 12.5px; }
+  .li .pr { font-weight: 700; }
+
+  /* công ty */
+  .co { display: grid; gap: 10px; }
+  .co .row { display: flex; gap: 12px; align-items: center; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+  .co .row svg { width: 24px; height: 24px; color: var(--done); }
+  .co .row .tx { flex: 1; } .co .row small { color: var(--muted); display: block; font-size: 12.5px; }
+  .co .row b { font-size: 16px; }
+  .co .act { border: 0; border-radius: 12px; padding: 10px 14px; font: 700 14px Roboto; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .co .act.call { background: var(--green); color: #fff; }
+  .co .act.map { background: var(--soft); color: var(--primary); }
+
+  /* thanh đáy */
+  nav.bottom { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--line); padding: 8px 0 14px; }
+  nav.bottom button { border: 0; background: transparent; font: 500 12.5px Roboto; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; position: relative; }
+  nav.bottom button i { width: 64px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+  nav.bottom button i svg { width: 22px; height: 22px; }
+  nav.bottom button.on { color: var(--done); font-weight: 700; }
+  nav.bottom button.on i { background: var(--soft); }
+  nav.bottom .badge { position: absolute; top: -2px; left: calc(50% + 8px); }
+
+  /* thông báo đẩy giả lập */
+  .push { position: absolute; left: 10px; right: 10px; top: -120px; background: rgba(255,255,255,.97); border-radius: 18px; padding: 12px; display: flex; gap: 10px;
+          box-shadow: 0 12px 28px rgba(0,0,0,.25); transition: top .45s cubic-bezier(.2,1.3,.4,1); z-index: 20; cursor: pointer; }
+  .push.show { top: 10px; }
+  .push .ic { width: 40px; height: 40px; border-radius: 10px; background: var(--done); color: #fff; display: grid; place-items: center; flex: none; }
+  .push b { display: block; font-size: 14px; } .push small { color: var(--muted); font-size: 13px; }
+  .sheet { position: absolute; inset: 0; background: rgba(5,15,25,.92); display: none; z-index: 30; align-items: center; justify-content: center; flex-direction: column; color: #fff; }
+  .sheet.on { display: flex; }
+  .sheet .big { width: 100%; aspect-ratio: 4/3; }
+  .sheet button { margin-top: 14px; border: 1px solid #fff; background: transparent; color: #fff; border-radius: 12px; padding: 8px 18px; font: 500 15px Roboto; cursor: pointer; }
+
+  /* ---------- trang quản lý ---------- */
+  .browser { width: 980px; flex: none; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25); background: var(--cream); font-family: Inter, Roboto, sans-serif; }
+  .browser .chrome { background: #DDE2E8; padding: 9px 12px; display: flex; gap: 6px; align-items: center; }
+  .browser .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #c6ccd3; display: block; }
+  .browser .chrome span { margin-left: 12px; background: #fff; border-radius: 8px; padding: 4px 12px; font-size: 12px; color: #667; flex: 1; }
+  .admin { display: grid; grid-template-columns: 200px 1fr; height: 760px; }
+  .side { background: var(--navy); color: #fff; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .side .logo { font-family: 'Noto Serif Display', serif; font-size: 23px; line-height: 1; } .side .logo small { display: block; font: 600 9.5px Inter; letter-spacing: 2px; opacity: .8; margin: 4px 0 18px; }
+  .side a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-size: 14px; color: #dfe6f5; cursor: pointer; text-decoration: none; }
+  .side a.on { background: rgba(255,255,255,.14); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #fff; }
+  .side a .new { margin-left: auto; font: 700 10px Inter; background: #F2C46D; color: #3a2a00; border-radius: 6px; padding: 1px 5px; }
+  .content { padding: 22px 26px; overflow-y: auto; }
+  .content h2 { font-family: 'Noto Serif Display', serif; font-weight: 400; font-size: 34px; margin: 0 0 4px; color: var(--navy); }
+  .content .lead { color: #6b6455; font-size: 13.5px; margin-bottom: 16px; }
+  .apanel { display: none; } .apanel.on { display: block; }
+  .acard { background: #fff; border: 1px solid var(--cream-line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .acard h4 { margin: 0 0 10px; font: 700 15px Inter; color: var(--navy); display: flex; align-items: center; justify-content: space-between; }
+  .btn { font: 600 13px Inter; border-radius: 8px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--navy); background: #fff; color: var(--navy); }
+  .btn.pri { background: var(--navy); color: #fff; }
+  .btn.dan { border-color: #C62828; color: #C62828; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.t th { text-align: left; font: 600 11px Inter; letter-spacing: .8px; text-transform: uppercase; color: #8a826f; padding: 6px 8px; border-bottom: 1px solid var(--cream-line); }
+  table.t td { padding: 8px; border-bottom: 1px solid #F0EADC; vertical-align: middle; }
+  table.t input { font: 13.5px Inter; border: 1px solid #DDD4C0; border-radius: 6px; padding: 5px 7px; width: 100%; background: #FFFDF8; }
+  .grip { color: #b5ab95; cursor: grab; font-size: 16px; }
+  .twocol { display: grid; grid-template-columns: 215px 1fr; gap: 14px; }
+  .plist .p { padding: 9px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; font-size: 14px; }
+  .plist .p.on { background: #EEF2FB; color: var(--navy); font-weight: 600; }
+  .plist .p small { color: #8a826f; }
+  .photos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .photos .ph { aspect-ratio: 1; border-radius: 8px; overflow: hidden; position: relative; border: 1px solid var(--cream-line); }
+  .photos .ph .x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; display: grid; place-items: center; cursor: pointer; }
+  .photos .add { border: 2px dashed #CFC6B0; display: grid; place-items: center; color: #8a826f; font-size: 12px; text-align: center; cursor: pointer; background: #FFFDF8; }
+  .steplist .s { display: grid; grid-template-columns: 20px 26px 1fr 26px; gap: 8px; align-items: center; margin-bottom: 7px; }
+  .steplist .s b { width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 12px; }
+  .steplist input { font: 13.5px Inter; border: 1px solid #DDD4C0; border-radius: 6px; padding: 6px 8px; background: #FFFDF8; }
+  .hint { font-size: 12.5px; color: #8a826f; margin-top: 6px; }
+  .moved { background: #FFF6E2; border: 1px solid #F2D48F; color: #6b4b00; border-radius: 8px; padding: 9px 12px; font-size: 13px; margin-bottom: 12px; }
+  .field { margin-bottom: 12px; } .field label { display: block; font: 600 12.5px Inter; color: #5b5444; margin-bottom: 4px; }
+  .field input, .field select, .field textarea { width: 100%; font: 14px Inter; border: 1px solid #DDD4C0; border-radius: 8px; padding: 8px 10px; background: #FFFDF8; }
+  .field textarea { min-height: 110px; resize: vertical; }
+  .field.err input { border-color: #C62828; background: #FFF6F6; } .field .e { color: #C62828; font-size: 12px; margin-top: 3px; }
+  .count { font-size: 11.5px; color: #8a826f; text-align: right; margin-top: 2px; }
+  .annrow { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; border-top: 1px solid #F0EADC; }
+  .annrow:first-child { border-top: 0; }
+  .annrow b { font-size: 14.5px; } .annrow small { color: #8a826f; font-size: 12px; display: block; } .annrow p { margin: 3px 0 0; font-size: 13px; color: #5b5444; }
+  .annrow .acts { display: flex; gap: 6px; align-items: flex-start; }
+  .diffchip { display: inline-block; font: 700 10.5px Inter; border-radius: 5px; padding: 1px 6px; }
+  .diffchip.add { background: #E3F6E5; color: #2E7D32; } .diffchip.rm { background: #FDECEA; color: #C62828; } .diffchip.chg { background: #FFF3E0; color: #B7791F; }
+  tr.rm td.n, tr.rm td.q { text-decoration: line-through; color: #a59d8b; }
+  .modal { position: absolute; inset: 0; background: rgba(20,20,30,.35); display: none; align-items: center; justify-content: center; }
+  .modal.on { display: flex; }
+  .modal .dlg { background: #fff; border-radius: 12px; padding: 18px; width: 380px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+  .modal .dlg h5 { margin: 0 0 6px; font: 700 16px Inter; color: var(--navy); }
+  .modal .dlg p { font-size: 13.5px; color: #5b5444; margin: 0 0 14px; }
+  .modal .dlg .r { display: flex; gap: 8px; justify-content: flex-end; }
+  .toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1f2a37; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13px; display: none; }
+  .toast.on { display: block; }
+  .rel { position: relative; }
+</style>
+</head>
+<body>
+
+<!-- ===================== BẢNG HƯỚNG DẪN ===================== -->
+<div class="panel">
+  <h1>Bản mẫu Tra cứu</h1>
+  <div class="muted">Phase 9 (specs/013-company-info). Dữ liệu giả, ảnh mẫu là hình vẽ minh họa. Chưa nối máy chủ.</div>
+  <ol>
+    <li><b>Hàng hóa của đơn so với gói:</b> chi tiết đơn ghi món <span class="tag add">thêm</span>, món <span class="tag rm">bớt</span> (gạch ngang), món <span class="tag chg">đổi từ 1</span>, kèm dòng tóm tắt.</li>
+    <li><b>Mẫu bày trí:</b> từ chi tiết đơn bấm "Mẫu bày trí" để xem ảnh (bấm ảnh để phóng to, vuốt qua lại) và các bước bày.</li>
+    <li><b>Thông báo:</b> bấm "Giả lập: quản lý đăng thông báo". Thông báo đẩy trượt xuống, số chưa đọc ở tab Khác tăng. Mở ra đọc thì số giảm.</li>
+    <li><b>Tab Khác</b> có thêm Thông báo, Gói và mẫu, Công ty.</li>
+    <li><b>Trang quản lý</b> (bên phải): hàng chuẩn của gói, ảnh và hướng dẫn của mẫu, tạo đơn tự điền từ gói, mục Thông báo, ô số điện thoại ở Cài đặt.</li>
+  </ol>
+  <div class="jump">
+    <button onclick="go('order')">Chi tiết đơn</button>
+    <button onclick="go('tpl')">Mẫu bày trí</button>
+    <button onclick="go('more')">Tab Khác</button>
+    <button onclick="go('anns')">Thông báo</button>
+    <button onclick="go('catalog')">Gói và mẫu</button>
+    <button onclick="go('company')">Công ty</button>
+    <button onclick="simulatePush()" style="background:#1B5A85;color:#fff;border-color:#1B5A85">Giả lập: quản lý đăng thông báo</button>
+  </div>
+  <div class="card"><b>Thay đổi so với hiện tại:</b> mẫu bày trí không còn danh sách hàng hóa; hàng hóa nằm ở gói. Đơn cũ giữ nguyên hàng hóa, không có nhãn so sánh.</div>
+  <div class="card"><b>Em cần anh chốt:</b>
+    <ol style="margin:6px 0 0">
+      <li>Nhãn so sánh ở chi tiết đơn (thêm, bớt gạch ngang, đổi từ N) đã đủ rõ để soạn hàng chưa?</li>
+      <li>Hướng dẫn bày dạng các bước đánh số như bên điện thoại, được chưa?</li>
+      <li>Ba mục mới đặt đầu tab Khác, trên Hồ sơ, được chưa?</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ===================== ĐIỆN THOẠI ===================== -->
+<div class="phone" id="phone">
+  <div class="push" id="push" onclick="openAnn(0)">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg></div>
+    <div><b>Sổ Giao Hàng · Thông báo mới</b><small id="pushTitle">Từ 20/11 nhận hàng lúc 7:00</small></div>
+  </div>
+  <div class="sheet" id="sheet" onclick="closeSheet()"><div class="big" id="sheetImg"></div><div style="margin-top:8px;font-size:13px" id="sheetCap"></div><button>Đóng</button></div>
+
+  <!-- 1. Chi tiết đơn -->
+  <section class="screen on" id="s-order">
+    <div class="topbar"><div class="row"><button class="back" onclick="go('list')"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Khách Demo Hà</h2></div>
+      <div class="sub">DH000145 · 14/11/2026 · 16:00</div></div>
+    <main>
+      <div class="box">
+        <div class="kv">
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><div>12 Đường Mẫu H, Quận 3</div>
+          <svg viewBox="0 0 24 24"><path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 0 0-1.02.24l-2.2 2.2a15.07 15.07 0 0 1-6.59-6.59l2.2-2.21a.96.96 0 0 0 .25-1A11.36 11.36 0 0 1 8.5 4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1Z"/></svg><div>0900000201</div>
+        </div>
+        <div class="linkrow" onclick="go('pkg')"><div><small>Gói</small><b>Gói 1 · 1.000.000đ</b></div><div class="go">Hàng chuẩn ›</div></div>
+        <div class="linkrow" onclick="go('tpl')"><div><small>Mẫu bày trí</small><b>Cúng xe mới</b></div><div class="go">Xem ảnh, cách bày ›</div></div>
+      </div>
+      <div class="box">
+        <h3>Hàng hóa <span class="pill gold">so với Gói 1</span></h3>
+        <div class="diffsum">Gói 1 · <b>thêm 1</b>, <b>bớt 1</b>, <b>đổi 1</b></div>
+        <div class="items">
+          <div class="it"><div class="nm">Trái cây <span class="tag chg">đổi từ 1</span></div><div class="q">2 mâm</div><div class="note">Khách dặn: có thanh long</div></div>
+          <div class="it"><div class="nm">Nhang đèn</div><div class="q">1 bộ</div></div>
+          <div class="it"><div class="nm">Xôi gấc <span class="tag add">thêm</span></div><div class="q">1 đĩa</div></div>
+          <div class="it rm"><div class="nm">Hoa cúng</div><div class="q">1 bình</div><div class="note" style="text-decoration:none"><span class="tag rm" style="margin:0">bớt</span> khách tự chuẩn bị</div></div>
+          <div class="it"><div class="nm">Gạo muối</div><div class="q">1 chén</div></div>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Đơn khác <span class="muted" style="font-weight:400;font-size:13px">ví dụ đơn đúng chuẩn</span></h3>
+        <div class="diffsum"><b>Đúng chuẩn Gói 2</b> · 6 món</div>
+      </div>
+    </main>
+    <nav class="bottom" id="nav1"></nav>
+  </section>
+
+  <!-- 2. Mẫu bày trí -->
+  <section class="screen" id="s-tpl">
+    <div class="topbar"><div class="row"><button class="back" onclick="back()"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Cúng xe mới</h2></div>
+      <div class="sub">Mẫu bày trí · 3 ảnh · 5 bước</div></div>
+    <main>
+      <div class="gal" id="gal">
+        <div class="slide on" data-i="0"></div><div class="slide" data-i="1"></div><div class="slide" data-i="2"></div>
+        <span class="cnt" id="galCnt">1/3</span>
+        <button class="nav l" onclick="slide(-1)">‹</button><button class="nav r" onclick="slide(1)">›</button>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="muted" style="font-size:12.5px;margin:6px 0 12px">Bấm ảnh để phóng to</div>
+      <div class="box">
+        <h3>Cách bày</h3>
+        <ol class="steps">
+          <li>Trải khăn đỏ lên bàn, đặt bàn trước đầu xe, cách xe khoảng nửa mét.</li>
+          <li>Mâm trái cây ở giữa, cao nhất; xôi gấc bên trái, gà luộc bên phải.</li>
+          <li>Bình hoa đặt hai góc sau, hoa hướng ra ngoài.</li>
+          <li>Đèn cầy hai bên, bát nhang ở chính giữa phía trước mâm trái cây.</li>
+          <li>Chụp ảnh toàn cảnh từ phía trước, thấy cả mâm và đầu xe.</li>
+        </ol>
+      </div>
+      <div class="notice">Mẫu chỉ hướng dẫn cách bày. Hàng cần mang theo xem ở khung Hàng hóa của đơn.</div>
+    </main>
+    <nav class="bottom" id="nav2"></nav>
+  </section>
+
+  <!-- 3. Tab Khác -->
+  <section class="screen" id="s-more">
+    <div class="topbar"><div class="brand">KHÁC</div></div>
+    <main>
+      <div class="menu"><div class="me"><div class="av">NV</div><div><b>Nhân Viên Thử</b><div class="muted" style="font-size:13px">0399690088</div></div></div></div>
+      <div class="menu">
+        <div class="mi" onclick="go('anns')"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg><span class="sp">Thông báo</span><span class="badge" data-unread></span><span class="chev">›</span></div>
+        <div class="mi" onclick="go('catalog')"><svg viewBox="0 0 24 24"><path d="M20 7h-3V5a3 3 0 0 0-3-3h-4a3 3 0 0 0-3 3v2H4a1 1 0 0 0-1 1v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1ZM9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2H9Z"/></svg><span class="sp">Gói và mẫu</span><span class="chev">›</span></div>
+        <div class="mi" onclick="go('company')"><svg viewBox="0 0 24 24"><path d="M12 7V3H2v18h20V7H12ZM6 19H4v-2h2v2Zm0-4H4v-2h2v2Zm0-4H4V9h2v2Zm0-4H4V5h2v2Zm4 12H8v-2h2v2Zm0-4H8v-2h2v2Zm0-4H8V9h2v2Zm0-4H8V5h2v2Zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10Zm-2-8h-2v2h2v-2Zm0 4h-2v2h2v-2Z"/></svg><span class="sp">Công ty</span><span class="chev">›</span></div>
+      </div>
+      <div class="menu">
+        <div class="mi"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-3.34 0-10 1.67-10 5v3h20v-3c0-3.33-6.66-5-10-5Z"/></svg><span class="sp">Hồ sơ</span><span class="chev">›</span></div>
+        <div class="mi"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2ZM9 6a3 3 0 0 1 6 0v2H9Z"/></svg><span class="sp">Đổi mật khẩu</span><span class="chev">›</span></div>
+        <div class="mi"><svg viewBox="0 0 24 24"><path d="M1 9l2 2a12.73 12.73 0 0 1 18 0l2-2A15.56 15.56 0 0 0 1 9Zm8 8 3 3 3-3a4.24 4.24 0 0 0-6 0Zm-4-4 2 2a7.07 7.07 0 0 1 10 0l2-2a9.9 9.9 0 0 0-14 0Z"/></svg><span class="sp">Kiểm tra kết nối</span><span class="chev">›</span></div>
+        <div class="mi" style="color:var(--red)"><svg viewBox="0 0 24 24" style="color:var(--red)"><path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67ZM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/></svg><span class="sp">Đăng xuất</span></div>
+      </div>
+    </main>
+    <nav class="bottom" id="nav3"></nav>
+  </section>
+
+  <!-- 4. Thông báo -->
+  <section class="screen" id="s-anns">
+    <div class="topbar"><div class="row"><button class="back" onclick="go('more')"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Thông báo</h2></div>
+      <div class="sub" id="annSub"></div></div>
+    <main><div class="menu" id="annList"></div></main>
+    <nav class="bottom" id="nav4"></nav>
+  </section>
+
+  <section class="screen" id="s-ann">
+    <div class="topbar"><div class="row"><button class="back" onclick="go('anns')"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Thông báo</h2></div></div>
+    <main><div class="box anndetail" id="annDetail"></div></main>
+    <nav class="bottom" id="nav5"></nav>
+  </section>
+
+  <!-- 5. Gói và mẫu -->
+  <section class="screen" id="s-catalog">
+    <div class="topbar"><div class="row"><button class="back" onclick="go('more')"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Gói và mẫu</h2></div></div>
+    <main>
+      <div class="seg"><button class="on" id="segPkg" onclick="catTab('pkg')">Gói (7)</button><button id="segTpl" onclick="catTab('tpl')">Mẫu bày trí (8)</button></div>
+      <div class="search"><svg viewBox="0 0 24 24" style="color:var(--muted)"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.49 4.49 0 0 1 9.5 14Z"/></svg><input id="q" placeholder="Tìm theo tên (gõ không dấu cũng được)" oninput="renderCat()"></div>
+      <div class="menu" id="catList"></div>
+    </main>
+    <nav class="bottom" id="nav6"></nav>
+  </section>
+
+  <section class="screen" id="s-pkg">
+    <div class="topbar"><div class="row"><button class="back" onclick="back()"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Gói 1</h2></div>
+      <div class="sub">1.000.000đ · 5 món chuẩn</div></div>
+    <main>
+      <div class="box"><h3>Hàng chuẩn</h3>
+        <div class="items">
+          <div class="it"><div class="nm">Trái cây</div><div class="q">1 mâm</div><div class="note">5 loại theo mùa</div></div>
+          <div class="it"><div class="nm">Hoa cúng</div><div class="q">1 bình</div></div>
+          <div class="it"><div class="nm">Nhang đèn</div><div class="q">1 bộ</div></div>
+          <div class="it"><div class="nm">Gạo muối</div><div class="q">1 chén</div></div>
+          <div class="it"><div class="nm">Khăn trải đỏ</div><div class="q">1 tấm</div></div>
+        </div>
+      </div>
+      <div class="notice">Khách có thể đặt thêm hoặc bớt món. Hàng cần mang của từng đơn xem ở chi tiết đơn.</div>
+    </main>
+    <nav class="bottom" id="nav7"></nav>
+  </section>
+
+  <!-- 6. Công ty -->
+  <section class="screen" id="s-company">
+    <div class="topbar"><div class="row"><button class="back" onclick="go('more')"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><h2>Công ty</h2></div></div>
+    <main class="co">
+      <div class="row"><svg viewBox="0 0 24 24"><path d="M12 7V3H2v18h20V7H12Zm8 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10Z"/></svg><div class="tx"><small>Tên công ty</small><b>Công ty Mẫu</b></div></div>
+      <div class="row"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><div class="tx"><small>Địa chỉ</small><b>1 Đường Mẫu, Quận 1</b></div><button class="act map">Chỉ đường</button></div>
+      <div class="row"><svg viewBox="0 0 24 24"><path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 0 0-1.02.24l-2.2 2.2a15.07 15.07 0 0 1-6.59-6.59l2.2-2.21a.96.96 0 0 0 .25-1A11.36 11.36 0 0 1 8.5 4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1Z"/></svg><div class="tx"><small>Số điện thoại</small><b>0900 000 100</b></div><button class="act call">Gọi</button></div>
+      <div class="muted" style="font-size:12.5px;text-align:center">Quản lý sửa thông tin này ở trang quản lý, mục Cài đặt.</div>
+    </main>
+    <nav class="bottom" id="nav8"></nav>
+  </section>
+</div>
+
+<!-- ===================== TRANG QUẢN LÝ ===================== -->
+<div class="browser">
+  <div class="chrome"><i></i><i></i><i></i><span>Trang quản lý · Sổ Giao Hàng (bản mẫu)</span></div>
+  <div class="admin rel">
+    <div class="side">
+      <div class="logo">SỔ GIAO HÀNG<small>TRANG QUẢN LÝ</small></div>
+      <a data-a="order" onclick="ago('order')">Đơn hàng</a>
+      <a data-a="pkg" onclick="ago('pkg')">Bảng giá và mẫu</a>
+      <a>Nhân viên</a>
+      <a>Đối soát</a>
+      <a data-a="ann" onclick="ago('ann')">Thông báo <span class="new">MỚI</span></a>
+      <a data-a="settings" onclick="ago('settings')">Cài đặt</a>
+    </div>
+    <div class="content">
+
+      <!-- A. Bảng giá và mẫu -->
+      <div class="apanel" id="a-pkg">
+        <h2>Bảng giá và mẫu</h2>
+        <div class="lead">Gói có hàng chuẩn (đơn tự điền từ đây). Mẫu bày trí chỉ còn ảnh và cách bày.</div>
+        <div class="seg" style="max-width:320px;border-color:#B9AF97"><button class="on" id="aSegP" onclick="aTab('p')">Gói</button><button id="aSegT" onclick="aTab('t')">Mẫu bày trí</button></div>
+        <div class="twocol" id="aPk">
+          <div class="acard plist">
+            <div class="p on">Gói 1 <small>1.000.000đ</small></div><div class="p">Gói 2 <small>1.990.000đ</small></div><div class="p">Gói Xe <small>790.000đ</small></div>
+            <div class="p">Gói Nhà mới <small>2.890.000đ</small></div><div class="p">Gói Mỹ cao cấp <small>2.450.000đ</small></div><div class="p">Gói Thần tài <small>1.490.000đ</small></div><div class="p">Gói Đầy tháng <small>3.290.000đ</small></div>
+          </div>
+          <div class="acard">
+            <h4>Gói 1 · hàng chuẩn <button class="btn pri sm" onclick="addPkgRow()">+ Thêm món</button></h4>
+            <table class="t" id="pkgTable"><thead><tr><th style="width:22px"></th><th style="width:24%">Tên</th><th style="width:72px">Đơn vị</th><th style="width:50px">SL</th><th>Ghi chú</th><th style="width:52px"></th></tr></thead><tbody></tbody></table>
+            <div class="hint">Kéo ⋮⋮ để sắp thứ tự. Tối đa 40 món. Sửa hàng chuẩn không làm đổi đơn đã tạo.</div>
+          </div>
+        </div>
+        <div id="aTp" style="display:none">
+          <div class="moved">Danh sách hàng hóa của mẫu đã chuyển sang hàng chuẩn của gói. Mẫu chỉ còn ảnh và cách bày.</div>
+          <div class="twocol">
+            <div class="acard plist"><div class="p on">Cúng xe mới</div><div class="p">Cúng nhà mới</div><div class="p">Thần tài</div><div class="p">Đầy tháng bé trai</div><div class="p">Đầy tháng bé gái</div><div class="p">Thôi nôi</div><div class="p">Khai trương</div><div class="p">Cúng mụ</div></div>
+            <div>
+              <div class="acard"><h4>Ảnh mẫu (3/6) <span class="hint" style="margin:0">JPEG, PNG · tối đa 10 MB/ảnh</span></h4>
+                <div class="photos" id="aPhotos"></div></div>
+              <div class="acard"><h4>Cách bày (5/20 bước) <button class="btn sm" onclick="addStep()">+ Thêm bước</button></h4>
+                <div class="steplist" id="aSteps"></div>
+                <div class="hint">Mỗi bước tối đa 300 ký tự. Nhân viên thấy các bước đánh số theo thứ tự này.</div>
+                <div style="text-align:right;margin-top:8px"><button class="btn pri" onclick="toast('Đã lưu mẫu Cúng xe mới')">Lưu</button></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- B. Tạo đơn -->
+      <div class="apanel" id="a-order">
+        <h2>Tạo đơn</h2>
+        <div class="lead">Chọn gói thì hàng hóa tự điền từ hàng chuẩn; thêm, bớt, đổi số lượng theo yêu cầu khách.</div>
+        <div class="acard" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field"><label>Khách</label><input value="Khách Demo Hà"></div>
+          <div class="field"><label>Ngày giờ</label><input value="14/11/2026 16:00"></div>
+          <div class="field"><label>Gói</label><select id="pkgSel" onchange="pkgChange(this)"><option>Gói 1 · 1.000.000đ</option><option>Gói 2 · 1.990.000đ</option><option>Gói Xe · 790.000đ</option></select></div>
+          <div class="field"><label>Mẫu bày trí</label><select><option>Cúng xe mới</option><option>Cúng nhà mới</option></select></div>
+        </div>
+        <div class="acard">
+          <h4>Hàng hóa <span style="font:600 12.5px Inter;color:#8a826f">Gói 1 · <span class="diffchip add">thêm 1</span> <span class="diffchip rm">bớt 1</span> <span class="diffchip chg">đổi 1</span></span></h4>
+          <table class="t"><thead><tr><th>Tên</th><th style="width:90px">Đơn vị</th><th style="width:80px">SL</th><th>Ghi chú</th><th style="width:120px"></th></tr></thead><tbody>
+            <tr><td class="n">Trái cây</td><td>mâm</td><td class="q"><input value="2" style="width:56px"></td><td>Khách dặn: có thanh long</td><td><span class="diffchip chg">đổi từ 1</span></td></tr>
+            <tr><td class="n">Nhang đèn</td><td>bộ</td><td class="q">1</td><td></td><td></td></tr>
+            <tr><td class="n">Xôi gấc</td><td>đĩa</td><td class="q">1</td><td></td><td><span class="diffchip add">thêm</span> <button class="btn sm dan">Xóa</button></td></tr>
+            <tr class="rm"><td class="n">Hoa cúng</td><td>bình</td><td class="q">1</td><td>khách tự chuẩn bị</td><td><span class="diffchip rm">bớt</span> <button class="btn sm">Hoàn lại</button></td></tr>
+            <tr><td class="n">Gạo muối</td><td>chén</td><td class="q">1</td><td></td><td></td></tr>
+            <tr><td class="n">Khăn trải đỏ</td><td>tấm</td><td class="q">1</td><td></td><td></td></tr>
+          </tbody></table>
+          <div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm">+ Thêm món</button><button class="btn sm">Về đúng chuẩn gói</button></div>
+        </div>
+        <div style="text-align:right"><button class="btn pri" onclick="toast('Đã tạo đơn DH000147')">Tạo đơn</button></div>
+      </div>
+
+      <!-- C. Thông báo -->
+      <div class="apanel" id="a-ann">
+        <h2>Thông báo</h2>
+        <div class="lead">Đăng là mọi nhân viên đang hoạt động nhận thông báo đẩy. Sửa không gửi lại. Gỡ thì nhân viên không còn thấy.</div>
+        <div class="acard">
+          <h4>Đăng thông báo mới</h4>
+          <div class="field"><label>Tiêu đề</label><input id="annT" maxlength="120" value="Từ 20/11 nhận hàng lúc 7:00" oninput="cnt()"><div class="count" id="cT"></div></div>
+          <div class="field"><label>Nội dung</label><textarea id="annB" maxlength="2000" oninput="cnt()">Từ thứ Năm 20/11, kho mở cửa lúc 7:00 thay vì 7:30. Anh chị nhận hàng trước 7:30 để kịp đơn sáng.</textarea><div class="count" id="cB"></div></div>
+          <div style="text-align:right"><button class="btn pri" onclick="adminPost()">Đăng</button></div>
+        </div>
+        <div class="acard"><h4>Đã đăng</h4><div id="aAnnList"></div></div>
+      </div>
+
+      <!-- D. Cài đặt -->
+      <div class="apanel" id="a-settings">
+        <h2>Cài đặt</h2>
+        <div class="lead">Thông tin công ty nhân viên xem ở tab Khác > Công ty.</div>
+        <div class="acard" style="max-width:520px">
+          <h4>Công ty</h4>
+          <div class="field"><label>Tên công ty</label><input value="Công ty Mẫu"></div>
+          <div class="field"><label>Địa chỉ</label><input value="1 Đường Mẫu, Quận 1"></div>
+          <div class="field" id="phoneField"><label>Số điện thoại <span class="new" style="font:700 10px Inter;background:#F2C46D;border-radius:6px;padding:1px 5px">MỚI</span></label><input id="coPhone" value="0900000100" oninput="chkPhone()"><div class="e" id="phoneErr"></div></div>
+          <div class="hint">Thử gõ "12345" để thấy báo lỗi. Số Việt Nam 10 chữ số, bắt đầu bằng 0.</div>
+          <div style="text-align:right;margin-top:8px"><button class="btn pri" onclick="if(chkPhone())toast('Đã lưu')">Lưu</button></div>
+        </div>
+      </div>
+
+      <div class="modal" id="aModal"><div class="dlg"><h5 id="mT"></h5><p id="mB"></p><div class="r"><button class="btn" onclick="closeModal()">Quay lại</button><button class="btn pri" id="mOk">Đồng ý</button></div></div></div>
+      <div class="toast" id="aToast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- hình vẽ minh họa ảnh mẫu (không phải ảnh thật) ---------- */
+function art(variant) {
+  const bg = ['#2b3d52', '#3b2e2a', '#24363a'][variant];
+  const tray = `<ellipse cx="200" cy="215" rx="150" ry="26" fill="#8a1c1c"/><rect x="60" y="150" width="280" height="70" rx="8" fill="#b52a2a"/>`;
+  const fruit = `<circle cx="200" cy="128" r="30" fill="#f2a33a"/><circle cx="168" cy="140" r="22" fill="#e44d3a"/><circle cx="232" cy="140" r="22" fill="#7cc04b"/><circle cx="200" cy="100" r="18" fill="#c04bb0"/>`;
+  const flowers = `<rect x="74" y="80" width="18" height="70" fill="#4d7d3a"/><circle cx="83" cy="72" r="20" fill="#f6d34a"/><rect x="308" y="80" width="18" height="70" fill="#4d7d3a"/><circle cx="317" cy="72" r="20" fill="#f6d34a"/>`;
+  const candles = `<rect x="120" y="110" width="12" height="40" fill="#fff3d6"/><path d="M126 98c5 6 5 10 0 12-5-2-5-6 0-12z" fill="#ffb02e"/><rect x="268" y="110" width="12" height="40" fill="#fff3d6"/><path d="M274 98c5 6 5 10 0 12-5-2-5-6 0-12z" fill="#ffb02e"/>`;
+  const bowl = `<rect x="186" y="160" width="28" height="18" rx="4" fill="#c8a24a"/><line x1="196" y1="160" x2="194" y2="120" stroke="#9a7b3a" stroke-width="2"/><line x1="204" y1="160" x2="206" y2="120" stroke="#9a7b3a" stroke-width="2"/>`;
+  const bike = `<circle cx="200" cy="260" r="0"/>`;
+  const parts = [tray + fruit + flowers + candles + bowl, tray + fruit + bowl, tray + flowers + candles + fruit][variant];
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%"><rect width="400" height="300" fill="${bg}"/>${parts}${bike}<text x="12" y="290" font-size="12" fill="rgba(255,255,255,.55)" font-family="Roboto">Hình minh họa · ảnh ${variant + 1}</text></svg>`;
+}
+const caps = ['Toàn cảnh mâm cúng trước đầu xe', 'Mâm trái cây và bát nhang', 'Hai bình hoa và đèn cầy'];
+document.querySelectorAll('#gal .slide').forEach((s, i) => { s.innerHTML = art(i); s.onclick = () => openSheet(i); });
+document.getElementById('thumbs').innerHTML = [0, 1, 2].map(i => `<i class="${i ? '' : 'on'}" onclick="setSlide(${i})">${art(i)}</i>`).join('');
+let cur = 0;
+function setSlide(i) { cur = (i + 3) % 3; document.querySelectorAll('#gal .slide').forEach((s, k) => s.classList.toggle('on', k === cur)); document.querySelectorAll('#thumbs i').forEach((t, k) => t.classList.toggle('on', k === cur)); document.getElementById('galCnt').textContent = `${cur + 1}/3`; }
+function slide(d) { setSlide(cur + d); }
+function openSheet(i) { document.getElementById('sheetImg').innerHTML = art(i); document.getElementById('sheetCap').textContent = `${i + 1}/3 · ${caps[i]}`; document.getElementById('sheet').classList.add('on'); }
+function closeSheet() { document.getElementById('sheet').classList.remove('on'); }
+
+/* ---------- điều hướng điện thoại ---------- */
+const NAV_OF = { order: 0, tpl: 0, pkg: 0, more: 2, anns: 2, ann: 2, catalog: 2, company: 2 };
+let hist = [];
+function go(id) {
+  if (id === 'list') id = 'order';
+  const curEl = document.querySelector('.screen.on'); if (curEl) hist.push(curEl.id.slice(2));
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  renderNavs(NAV_OF[id] ?? 0);
+  if (id === 'anns') renderAnns();
+}
+function back() { const p = hist.pop() || 'order'; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + p)); renderNavs(NAV_OF[p] ?? 0); }
+const ICONS = [
+  '<svg viewBox="0 0 24 24"><path d="M5 18a3 3 0 1 1 3-3 3 3 0 0 1-3 3Zm14 0a3 3 0 1 1 3-3 3 3 0 0 1-3 3ZM9 9h4l2 3h-4l-1.4 2H7.6L9 12V9Zm6-4h3l2 4h-3z"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M21 7H5V5h14V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1Zm-3 8a1.5 1.5 0 1 1 1.5-1.5A1.5 1.5 0 0 1 18 15Z"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 2 2 2 2 0 0 0-2-2Zm6 0a2 2 0 1 0 2 2 2 2 0 0 0-2-2Zm6 0a2 2 0 1 0 2 2 2 2 0 0 0-2-2Z"/></svg>'];
+function renderNavs(active) {
+  const unread = anns.filter(a => !a.read && !a.removed).length;
+  document.querySelectorAll('nav.bottom').forEach(n => {
+    n.innerHTML = ['Giao Hàng', 'Thu nhập', 'Khác'].map((l, i) => `<button class="${i === active ? 'on' : ''}" onclick="go('${['order', 'order', 'more'][i]}')"><i>${ICONS[i]}</i>${l}${i === 2 && unread ? `<span class="badge">${unread}</span>` : ''}</button>`).join('');
+  });
+  document.querySelectorAll('[data-unread]').forEach(b => { b.textContent = unread; b.style.display = unread ? 'inline-grid' : 'none'; });
+}
+
+/* ---------- thông báo ---------- */
+const anns = [
+  { t: 'Nhắc chụp đủ 3 ảnh báo cáo', b: 'Mỗi đơn cần đủ ảnh trước, sau và toàn cảnh rồi mới bấm Hoàn thành. Ảnh mờ hoặc thiếu sẽ bị trả lại khi đối soát.', d: '12/11/2026 · 08:15', read: false },
+  { t: 'Đổi số điện thoại công ty', b: 'Từ hôm nay gọi công ty qua số 0900 000 100. Số cũ không còn dùng.', d: '10/11/2026 · 17:40', edited: '11/11/2026', read: false },
+  { t: 'Lịch nghỉ cuối tháng', b: 'Công ty nghỉ ngày 30/11. Đơn ngày đó đã dời sang 1/12, anh chị xem lại tuyến.', d: '07/11/2026 · 09:00', read: true },
+];
+function renderAnns() {
+  const list = anns.filter(a => !a.removed);
+  document.getElementById('annSub').textContent = `${list.filter(a => !a.read).length} chưa đọc · mới nhất ở trên`;
+  document.getElementById('annList').innerHTML = list.map(a => `<div class="ann ${a.read ? 'read' : ''}" onclick="openAnn(${anns.indexOf(a)})"><span class="dot"></span><div><b>${a.t}</b><small>${a.d}${a.edited ? ' · đã sửa' : ''}</small><p>${a.b}</p></div></div>`).join('') || '<div class="empty">Chưa có thông báo</div>';
+  renderAdminAnns();
+}
+function openAnn(i) {
+  const a = anns[i]; a.read = true; document.getElementById('push').classList.remove('show');
+  document.getElementById('annDetail').innerHTML = `<h4>${a.t}</h4><div class="meta">${a.d}${a.edited ? ` · đã sửa ${a.edited}` : ''}</div><div class="body">${a.b}</div>`;
+  go('ann'); renderNavs(2); renderAnns();
+}
+function simulatePush(title, body) {
+  anns.unshift({ t: title || 'Từ 20/11 nhận hàng lúc 7:00', b: body || 'Từ thứ Năm 20/11, kho mở cửa lúc 7:00 thay vì 7:30. Anh chị nhận hàng trước 7:30 để kịp đơn sáng.', d: '14/11/2026 · 15:30', read: false });
+  document.getElementById('pushTitle').textContent = anns[0].t;
+  const p = document.getElementById('push'); p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 4500);
+  renderNavs(document.querySelector('.screen.on') ? NAV_OF[document.querySelector('.screen.on').id.slice(2)] ?? 0 : 0); renderAnns();
+}
+
+/* ---------- gói và mẫu ---------- */
+const PKGS = [['Gói 1', '1.000.000đ', 5], ['Gói 2', '1.990.000đ', 6], ['Gói Xe', '790.000đ', 4], ['Gói Nhà mới', '2.890.000đ', 8], ['Gói Mỹ cao cấp', '2.450.000đ', 7], ['Gói Thần tài', '1.490.000đ', 5], ['Gói Đầy tháng', '3.290.000đ', 9]];
+const TPLS = [['Cúng xe mới', 3, 5], ['Cúng nhà mới', 2, 6], ['Thần tài', 0, 0], ['Đầy tháng bé trai', 4, 7], ['Đầy tháng bé gái', 4, 7], ['Thôi nôi', 1, 4], ['Khai trương', 2, 5], ['Cúng mụ', 1, 3]];
+let catMode = 'pkg';
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+function catTab(m) { catMode = m; document.getElementById('segPkg').classList.toggle('on', m === 'pkg'); document.getElementById('segTpl').classList.toggle('on', m === 'tpl'); renderCat(); }
+function renderCat() {
+  const q = fold(document.getElementById('q').value.trim());
+  const box = document.getElementById('catList');
+  if (catMode === 'pkg') box.innerHTML = PKGS.filter(p => fold(p[0]).includes(q)).map(p => `<div class="li" onclick="go('pkg')"><div class="ic">${ICONS[1]}</div><div class="tx"><b>${p[0]}</b><small>${p[2]} món chuẩn</small></div><div class="pr">${p[1]}</div></div>`).join('') || '<div class="empty">Không có gói nào khớp</div>';
+  else box.innerHTML = TPLS.filter(t => fold(t[0]).includes(q)).map((t, i) => `<div class="li" onclick="go('tpl')"><div class="ic">${t[1] ? art(i % 3) : ICONS[2]}</div><div class="tx"><b>${t[0]}</b><small>${t[1] ? `${t[1]} ảnh · ${t[2]} bước` : 'Chưa có ảnh hay hướng dẫn'}</small></div><span class="muted">›</span></div>`).join('') || '<div class="empty">Không có mẫu nào khớp</div>';
+}
+
+/* ---------- trang quản lý ---------- */
+function ago(id) { document.querySelectorAll('.apanel').forEach(p => p.classList.toggle('on', p.id === 'a-' + id)); document.querySelectorAll('.side a[data-a]').forEach(a => a.classList.toggle('on', a.dataset.a === id)); }
+function aTab(m) { document.getElementById('aSegP').classList.toggle('on', m === 'p'); document.getElementById('aSegT').classList.toggle('on', m === 't'); document.getElementById('aPk').style.display = m === 'p' ? 'grid' : 'none'; document.getElementById('aTp').style.display = m === 't' ? 'block' : 'none'; }
+const pkgRows = [['Trái cây', 'mâm', 1, '5 loại theo mùa'], ['Hoa cúng', 'bình', 1, ''], ['Nhang đèn', 'bộ', 1, ''], ['Gạo muối', 'chén', 1, ''], ['Khăn trải đỏ', 'tấm', 1, '']];
+function renderPkg() { document.querySelector('#pkgTable tbody').innerHTML = pkgRows.map((r, i) => `<tr><td class="grip">⋮⋮</td><td><input value="${r[0]}"></td><td><input value="${r[1]}"></td><td><input value="${r[2]}"></td><td><input value="${r[3]}" placeholder="tùy chọn"></td><td><button class="btn sm dan" onclick="pkgRows.splice(${i},1);renderPkg()">Xóa</button></td></tr>`).join(''); }
+function addPkgRow() { pkgRows.push(['', '', 1, '']); renderPkg(); }
+document.getElementById('aPhotos').innerHTML = [0, 1, 2].map(i => `<div class="ph">${art(i)}<span class="x">✕</span></div>`).join('') + [0, 1, 2].map(() => `<div class="ph add">+ Thêm ảnh</div>`).join('');
+const steps = ['Trải khăn đỏ lên bàn, đặt bàn trước đầu xe, cách xe khoảng nửa mét.', 'Mâm trái cây ở giữa, cao nhất; xôi gấc bên trái, gà luộc bên phải.', 'Bình hoa đặt hai góc sau, hoa hướng ra ngoài.', 'Đèn cầy hai bên, bát nhang ở chính giữa phía trước mâm trái cây.', 'Chụp ảnh toàn cảnh từ phía trước, thấy cả mâm và đầu xe.'];
+function renderSteps() { document.getElementById('aSteps').innerHTML = steps.map((s, i) => `<div class="s"><span class="grip">⋮⋮</span><b>${i + 1}</b><input value="${s}"><button class="btn sm dan" onclick="steps.splice(${i},1);renderSteps()">✕</button></div>`).join(''); }
+function addStep() { steps.push(''); renderSteps(); }
+function pkgChange(sel) {
+  openModal('Đổi sang gói khác?', 'Hàng hóa của đơn đã sửa (thêm 1, bớt 1, đổi 1). Đổi gói sẽ thay bằng hàng chuẩn của gói mới.', () => { closeModal(); toast('Đã thay hàng hóa theo ' + sel.value.split(' ·')[0]); }, () => { sel.selectedIndex = 0; });
+}
+function adminPost() {
+  const t = document.getElementById('annT').value.trim(), b = document.getElementById('annB').value.trim();
+  if (!t || !b) return toast('Cần nhập tiêu đề và nội dung');
+  simulatePush(t, b); toast('Đã đăng · đã gửi thông báo đến nhân viên');
+}
+function renderAdminAnns() {
+  document.getElementById('aAnnList').innerHTML = anns.filter(a => !a.removed).map(a => `<div class="annrow"><div><b>${a.t}</b><small>Đăng ${a.d}${a.edited ? ` · sửa ${a.edited}` : ''}</small><p>${a.b}</p></div><div class="acts"><button class="btn sm" onclick="editAnn(${anns.indexOf(a)})">Sửa</button><button class="btn sm dan" onclick="removeAnn(${anns.indexOf(a)})">Gỡ</button></div></div>`).join('');
+}
+function editAnn(i) { anns[i].edited = '14/11/2026'; anns[i].b = anns[i].b.replace(/\.$/, '') + ' (đã cập nhật).'; renderAnns(); toast('Đã sửa · không gửi thông báo đẩy lần nữa'); }
+function removeAnn(i) { openModal('Gỡ thông báo?', `“${anns[i].t}” sẽ không còn hiện cho nhân viên.`, () => { anns[i].removed = true; closeModal(); renderAnns(); renderNavs(NAV_OF[document.querySelector('.screen.on').id.slice(2)] ?? 0); toast('Đã gỡ'); }); }
+function cnt() { document.getElementById('cT').textContent = document.getElementById('annT').value.length + '/120'; document.getElementById('cB').textContent = document.getElementById('annB').value.length + '/2000'; }
+function chkPhone() { const v = document.getElementById('coPhone').value.replace(/\s/g, ''); const ok = /^0\d{9}$/.test(v); document.getElementById('phoneField').classList.toggle('err', !ok); document.getElementById('phoneErr').textContent = ok ? '' : 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0'; return ok; }
+let onCancel = null;
+function openModal(t, b, ok, cancel) { document.getElementById('mT').textContent = t; document.getElementById('mB').textContent = b; document.getElementById('mOk').onclick = ok; onCancel = cancel || null; document.getElementById('aModal').classList.add('on'); }
+function closeModal() { document.getElementById('aModal').classList.remove('on'); if (onCancel) { onCancel(); onCancel = null; } }
+function toast(m) { const t = document.getElementById('aToast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2400); }
+document.getElementById('mOk').addEventListener('click', () => { onCancel = null; });
+
+renderPkg(); renderSteps(); renderCat(); cnt(); renderNavs(0); renderAnns(); ago('pkg');
+</script>
+</body>
+</html>

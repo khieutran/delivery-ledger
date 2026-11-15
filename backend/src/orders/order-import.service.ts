@@ -4,6 +4,7 @@ import type { DuplicateCheck, ImportInput } from './dto/order-input.dto';
 import type { Prisma } from '../generated/prisma/client';
 import type { OrderInput } from './dto/order-input.dto';
 import { ensureCatalogRefs, itemRows, orderData } from './order-writer';
+import { snapshotColumn, takeSnapshot } from './standard-snapshot';
 
 /** Khách theo số chính: dùng lại khách đã có, tạo một lần cho các khách mới. */
 async function customerIds(tx: Prisma.TransactionClient, rows: OrderInput[]): Promise<Map<string, string>> {
@@ -75,12 +76,18 @@ export class OrderImportService {
           },
         });
         const customers = await customerIds(tx, input.rows);
+        // Chụp hàng chuẩn mỗi gói một lần cho cả file (specs/013 FR-003).
+        const snapshots = new Map<string | null, Awaited<ReturnType<typeof takeSnapshot>>>();
+        for (const row of input.rows) {
+          if (!snapshots.has(row.packageId)) snapshots.set(row.packageId, await takeSnapshot(tx, row.packageId));
+        }
         const orders = await tx.order.createManyAndReturn({
           data: input.rows.map((row) => ({
             ...orderData(row),
             customerId: customers.get(row.phones[0])!,
             createdById,
             importId: record.id,
+            standardItems: snapshotColumn(snapshots.get(row.packageId) ?? null),
           })),
           select: { id: true, number: true },
         });

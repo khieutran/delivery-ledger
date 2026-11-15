@@ -17,14 +17,14 @@ describe('company settings', () => {
   afterAll(async () => {
     await server?.stop();
     try {
-      await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, bank_bin = '', bank_account = '', bank_account_name = '', updated_by_id = NULL");
+      await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, bank_bin = '', bank_account = '', bank_account_name = '', phone = '', updated_by_id = NULL");
     } finally {
       await pool.end();
     }
   });
   beforeEach(async () => {
     await clearAuthTestData();
-    await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, bank_bin = '', bank_account = '', bank_account_name = '', updated_by_id = NULL");
+    await pool.query("UPDATE company_settings SET name = '', address = '', near_minutes = 60, late_minutes = 30, bank_bin = '', bank_account = '', bank_account_name = '', phone = '', updated_by_id = NULL");
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     token = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
   });
@@ -40,6 +40,7 @@ describe('company settings', () => {
       bankBin: '',
       bankAccount: '',
       bankAccountName: '',
+      phone: '',
       updatedAt: expect.any(String),
       updatedBy: null,
     });
@@ -61,6 +62,7 @@ describe('company settings', () => {
       bankBin: '',
       bankAccount: '',
       bankAccountName: '',
+      phone: '',
       updatedAt: expect.any(String),
       updatedBy: { id: adminId, fullName: 'Người Mẫu' },
     });
@@ -91,6 +93,34 @@ describe('company settings', () => {
     ]) {
       expect((await call()('PUT', '/settings', body)).status).toBe(400);
     }
+  });
+
+  describe('số điện thoại công ty (specs/013 US5)', () => {
+    const base = { name: 'Công ty', address: '1 Nguyễn Huệ', nearMinutes: 60 };
+
+    it('empty is fine; dots, dashes and spaces are removed; older clients keep the number', async () => {
+      expect((await call()('PUT', '/settings', { ...base, phone: '' })).body.phone).toBe('');
+      const saved = await call()('PUT', '/settings', { ...base, phone: ' 0900.000-100 ' });
+      expect(saved.status).toBe(200);
+      expect(saved.body.phone).toBe('0900000100');
+      expect((await call()('PUT', '/settings', base)).body.phone).toBe('0900000100');
+    });
+
+    it('rejects a wrong number with field "phone"', async () => {
+      for (const phone of ['12345', '1900000100', '09000001000', 'abc']) {
+        const response = await call()('PUT', '/settings', { ...base, phone });
+        expect(response.status).toBe(400);
+        expect(response.body).toMatchObject({ field: 'phone', message: 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0' });
+      }
+    });
+
+    it('the courier sees the company phone in /me/catalog', async () => {
+      await call()('PUT', '/settings', { ...base, phone: '0900000100' });
+      await createAuthUser({ phone: '0900000937', role: 'COURIER' });
+      const courierToken = await loginToken(server.url, '0900000937', 'COURIER_APP');
+      const catalog = await apiCaller(server.url, () => courierToken)('GET', '/me/catalog');
+      expect(catalog.body.company).toEqual({ name: 'Công ty', address: '1 Nguyễn Huệ', phone: '0900000100' });
+    });
   });
 
   describe('tài khoản nhận tiền (Phase 6)', () => {

@@ -15,6 +15,10 @@ import '../widgets/order_actions.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/run_actions.dart';
 import '../../data/order_status.dart';
+import '../../../catalog/data/catalog_models.dart';
+import '../../../catalog/presentation/controllers/catalog_controller.dart';
+import '../../../catalog/presentation/screens/package_screen.dart';
+import '../../../catalog/presentation/screens/template_screen.dart';
 
 class AssignedOrderDetailScreen extends StatefulWidget {
   const AssignedOrderDetailScreen({
@@ -28,8 +32,12 @@ class AssignedOrderDetailScreen extends StatefulWidget {
     this.onMoveUp,
     this.onMoveDown,
     this.onComplete,
+    this.catalog,
   });
   final CourierOrder order;
+
+  /// Tra cứu gói và mẫu (specs/013); không có thì gói, mẫu chỉ hiện tên, không bấm được.
+  final CatalogController? catalog;
 
   /// Mở Ảnh báo cáo và Thanh toán khi đơn đã tới (Phase 6).
   final VoidCallback? onComplete;
@@ -54,6 +62,29 @@ class AssignedOrderDetailScreen extends StatefulWidget {
 class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
   String? _localStatus;
   int _localFailures = 0;
+
+  /// Mở màn gói: đơn có bản chụp hàng chuẩn thì dùng bản chụp (kể cả gói đã ngưng); đơn cũ dùng
+  /// gói đang bán trong danh mục; gói đã ngưng của đơn cũ thì null (không bấm được).
+  VoidCallback? _packageOpener(CourierOrder order) {
+    void push(Widget screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+    final diff = order.itemDiff;
+    if (diff != null) {
+      return () => push(
+        PackageScreen(
+          name: diff.standardPackageName,
+          priceVnd: diff.standardPriceVnd,
+          fromOrder: true,
+          items: [
+            for (final item in diff.standardItems)
+              PackageItemInfo(name: item.name, unit: item.unit, quantity: item.quantity, note: item.note),
+          ],
+        ),
+      );
+    }
+    final pkg = order.packageId == null ? null : widget.catalog?.package(order.packageId!);
+    if (pkg == null) return null;
+    return () => push(PackageScreen(name: pkg.name, priceVnd: pkg.priceVnd, items: pkg.items));
+  }
 
   /// Gọi khách rồi cập nhật trạng thái hiển thị theo kết quả vừa lưu.
   Future<void> _call([String? phone]) async {
@@ -91,7 +122,8 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
     final pending = widget.queue?.pending.where((item) => item.orderId == order.id).toList() ?? [];
     final pendingFailures = pending.where((item) => item.result == 'NOT_REACHED').length;
     final failures = order.failedContactCount + (_localFailures > pendingFailures ? _localFailures : pendingFailures);
-    final contactStatus = _localStatus ?? (pending.any((item) => item.result == 'REACHED') ? 'CONTACTED' : order.status);
+    final contactStatus =
+        _localStatus ?? (pending.any((item) => item.result == 'REACHED') ? 'CONTACTED' : order.status);
     final status = widget.runs?.statusOf(order.id, contactStatus) ?? contactStatus;
     final place = [order.address, order.district].where((part) => part.isNotEmpty).join(', ');
     return Scaffold(
@@ -147,8 +179,41 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
                 children: [
                   for (final phone in order.phones) _phone(phone),
                   InfoRow(icon: Icons.place_outlined, label: 'Địa chỉ', value: place),
-                  InfoRow(icon: Icons.inventory_2_outlined, label: 'Gói', value: order.packageName),
-                  InfoRow(icon: Icons.table_restaurant_outlined, label: 'Mẫu', value: order.templateName),
+                  if (widget.catalog != null && order.packageName.isNotEmpty)
+                    ListenableBuilder(
+                      listenable: widget.catalog!,
+                      builder: (context, _) {
+                        final open = _packageOpener(order);
+                        return LinkRow(
+                          key: const Key('order-package'),
+                          label: 'Gói',
+                          value: '${order.packageName} · ${Vnd.format(order.priceVnd)}',
+                          action: 'Hàng chuẩn',
+                          onTap: open,
+                        );
+                      },
+                    )
+                  else
+                    InfoRow(icon: Icons.inventory_2_outlined, label: 'Gói', value: order.packageName),
+                  if (widget.catalog != null && order.templateId != null && order.templateName.isNotEmpty)
+                    LinkRow(
+                      key: const Key('order-template'),
+                      label: 'Mẫu bày trí',
+                      value: order.templateName,
+                      action: 'Xem ảnh, cách bày',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => TemplateScreen(
+                            repository: widget.catalog!.repository,
+                            templateId: order.templateId!,
+                            title: order.templateName,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    InfoRow(icon: Icons.table_restaurant_outlined, label: 'Mẫu', value: order.templateName),
                   InfoRow(icon: Icons.schedule, label: 'Giờ có mặt', value: order.ceremonyTime),
                   if (order.depositVnd > 0)
                     InfoRow(
@@ -182,12 +247,43 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
               SectionCard(
                 title: 'Hàng hóa',
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final item in order.items)
+                    if (order.itemDiff case final diff?)
+                      Container(
+                        key: const Key('items-diff-summary'),
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: AppPalette.primary.withValues(alpha: .07),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(diff.summary, style: const TextStyle(fontSize: 13.5, color: AppPalette.ink)),
+                      ),
+                    for (final (index, item) in order.items.indexed)
                       _ItemLine(
+                        key: Key('order-item-$index'),
                         name: item['name']?.toString() ?? '',
                         amount: '${item['quantity'] ?? ''} ${item['unit'] ?? ''}'.trim(),
                         note: item['note']?.toString() ?? '',
+                        tag: switch (item['change']) {
+                          'ADDED' => const _Tag.added(),
+                          'CHANGED' => _Tag.changed(
+                            item['fromUnit'] != null && item['fromUnit'] != item['unit']
+                                ? 'đổi từ ${item['fromQuantity']} ${item['fromUnit']}'
+                                : 'đổi từ ${item['fromQuantity']}',
+                          ),
+                          _ => null,
+                        },
+                      ),
+                    for (final (index, item) in (order.itemDiff?.removedItems ?? const <StandardItem>[]).indexed)
+                      _ItemLine(
+                        key: Key('order-item-removed-$index'),
+                        name: item.name,
+                        amount: '${item.quantity} ${item.unit}'.trim(),
+                        note: item.note,
+                        removed: true,
+                        tag: const _Tag.removed(),
                       ),
                   ],
                 ),
@@ -411,12 +507,44 @@ class _AssignedOrderDetailScreenState extends State<AssignedOrderDetailScreen> {
 }
 
 /// Một dòng hàng hóa: tên, số lượng, ghi chú.
+/// Nhãn nhỏ cạnh món: "thêm", "bớt", "đổi từ N" (bản mẫu specs/013).
+class _Tag extends StatelessWidget {
+  const _Tag.added() : text = 'thêm', background = const Color(0xFFE3F6E5), foreground = const Color(0xFF2E7D32);
+  const _Tag.removed() : text = 'bớt', background = const Color(0xFFFDECEA), foreground = const Color(0xFFC62828);
+  const _Tag.changed(this.text) : background = const Color(0xFFFFF3E0), foreground = const Color(0xFF8A5A12);
+
+  final String text;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(6)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: foreground),
+    ),
+  );
+}
+
 class _ItemLine extends StatelessWidget {
-  const _ItemLine({required this.name, required this.amount, required this.note});
+  const _ItemLine({
+    super.key,
+    required this.name,
+    required this.amount,
+    required this.note,
+    this.tag,
+    this.removed = false,
+  });
 
   final String name;
   final String amount;
   final String note;
+  final Widget? tag;
+
+  /// Món bớt so với gói: gạch ngang tên và số lượng.
+  final bool removed;
 
   @override
   Widget build(BuildContext context) {
@@ -432,16 +560,36 @@ class _ItemLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppPalette.ink),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: removed ? AppPalette.muted : AppPalette.ink,
+                        decoration: removed ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    ?tag,
+                  ],
                 ),
                 if (note.isNotEmpty) Text(note, style: const TextStyle(fontSize: 13, color: AppPalette.muted)),
               ],
             ),
           ),
           const SizedBox(width: 12),
-          Text(amount, style: const TextStyle(fontSize: 16, color: AppPalette.ink)),
+          Text(
+            amount,
+            style: TextStyle(
+              fontSize: 16,
+              color: removed ? AppPalette.muted : AppPalette.ink,
+              decoration: removed ? TextDecoration.lineThrough : null,
+            ),
+          ),
         ],
       ),
     );

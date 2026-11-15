@@ -1,20 +1,87 @@
 /// Một dòng hàng hóa của đơn.
+/// Món của đơn so với hàng chuẩn của gói (specs/013 FR-004): thêm, hoặc cùng tên mà khác số lượng/đơn vị.
+enum ItemChange { added, changed }
+
 class OrderLine {
-  const OrderLine({required this.name, required this.unit, required this.quantity, this.note = ''});
+  const OrderLine({
+    required this.name,
+    required this.unit,
+    required this.quantity,
+    this.note = '',
+    this.change,
+    this.fromQuantity,
+    this.fromUnit,
+  });
 
   factory OrderLine.fromJson(Map<String, dynamic> json) => OrderLine(
     name: json['name'] as String,
     unit: json['unit'] as String,
     quantity: json['quantity'] as int,
     note: json['note'] as String? ?? '',
+    change: switch (json['change']) {
+      'ADDED' => ItemChange.added,
+      'CHANGED' => ItemChange.changed,
+      _ => null,
+    },
+    fromQuantity: (json['fromQuantity'] as num?)?.toInt(),
+    fromUnit: json['fromUnit'] as String?,
   );
 
   final String name;
   final String unit;
   final int quantity;
   final String note;
+  final ItemChange? change;
+  final int? fromQuantity;
+  final String? fromUnit;
 
   Map<String, dynamic> toJson() => {'name': name, 'unit': unit, 'quantity': quantity, 'note': note};
+}
+
+/// So sánh hàng hóa của đơn với bản chụp hàng chuẩn của gói (máy chủ tính, contracts/api.md).
+class OrderItemDiff {
+  const OrderItemDiff({
+    required this.standardPackageName,
+    required this.standardPriceVnd,
+    required this.standardItems,
+    required this.removedItems,
+    required this.added,
+    required this.removed,
+    required this.changed,
+    required this.matchesStandard,
+  });
+
+  static OrderItemDiff? maybe(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    List<OrderLine> lines(Object? list) =>
+        ((list as List<dynamic>?) ?? const []).map((item) => OrderLine.fromJson(item as Map<String, dynamic>)).toList();
+    return OrderItemDiff(
+      standardPackageName: json['standardPackageName'] as String,
+      standardPriceVnd: (json['standardPriceVnd'] as num).toInt(),
+      standardItems: lines(json['standardItems']),
+      removedItems: lines(json['removedItems']),
+      added: (json['added'] as num).toInt(),
+      removed: (json['removed'] as num).toInt(),
+      changed: (json['changed'] as num).toInt(),
+      matchesStandard: json['matchesStandard'] as bool,
+    );
+  }
+
+  final String standardPackageName;
+  final int standardPriceVnd;
+  final List<OrderLine> standardItems;
+  final List<OrderLine> removedItems;
+  final int added;
+  final int removed;
+  final int changed;
+  final bool matchesStandard;
+
+  /// "Gói 1 · thêm 1, bớt 1, đổi 1" hoặc "Đúng chuẩn Gói 1 · 3 món" (contracts/ui.md).
+  String get summary {
+    if (matchesStandard) return 'Đúng chuẩn $standardPackageName · ${standardItems.length} món';
+    final parts = [if (added > 0) 'thêm $added', if (removed > 0) 'bớt $removed', if (changed > 0) 'đổi $changed'];
+    return '$standardPackageName · ${parts.join(', ')}';
+  }
 }
 
 /// Một người trong đơn: người giữ đơn hoặc người làm một việc trong lịch sử.
@@ -168,9 +235,11 @@ class OrderSummary {
     this.wage,
     this.shiftClosedAt,
     this.reconciliationNumber,
+    this.itemDiff,
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
+    itemDiff: OrderItemDiff.maybe(json['itemDiff']),
     id: json['id'] as String,
     code: json['code'] as String,
     customerName: json['customerName'] as String,
@@ -237,6 +306,9 @@ class OrderSummary {
   final String source;
   final String status;
   final List<OrderLine> items;
+
+  /// So sánh với hàng chuẩn của gói; `null` khi đơn cũ, không có gói, hoặc dòng danh sách.
+  final OrderItemDiff? itemDiff;
 
   /// Nhân viên đang giữ đơn, null khi chưa chia.
   final OrderPerson? assignee;
@@ -393,7 +465,8 @@ class OrderCompletionView {
     note: json['note'] as String? ?? '',
     reconciliationId: json['reconciliationId'] as String?,
     photos: [
-      for (final item in json['photos'] as List<dynamic>? ?? []) CompletionPhotoRef.fromJson(item as Map<String, dynamic>),
+      for (final item in json['photos'] as List<dynamic>? ?? [])
+        CompletionPhotoRef.fromJson(item as Map<String, dynamic>),
     ],
   );
 

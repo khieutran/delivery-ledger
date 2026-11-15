@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../features/announcements/data/announcements_repository.dart';
+import '../features/announcements/presentation/screens/announcements_page.dart';
 import '../features/auth/presentation/widgets/auth_gate.dart';
 import '../features/catalog/data/catalog_repository.dart';
 import '../features/catalog/presentation/screens/catalog_page.dart';
@@ -37,6 +39,7 @@ class AdminApp extends StatefulWidget {
 class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
   late final _catalog = CatalogRepository(api: widget.api, token: _token);
+  late final _announcements = AnnouncementsRepository(api: widget.api, token: _token);
   late final _orders = OrdersRepository(api: widget.api, token: _token);
   late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _settings = SettingsRepository(api: widget.api, token: _token);
@@ -109,6 +112,11 @@ class _AdminAppState extends State<AdminApp> {
           label: 'Bảng giá',
           icon: Icons.sell_outlined,
           builder: (_) => CatalogPage(repository: _catalog),
+        ),
+        AdminSection(
+          label: 'Thông báo',
+          icon: Icons.campaign_outlined,
+          builder: (_) => AnnouncementsPage(repository: _announcements),
         ),
         AdminSection(
           label: 'Nhân viên',

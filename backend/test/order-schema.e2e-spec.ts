@@ -103,13 +103,13 @@ describe('order intake database constraints', () => {
 
   it('requires item quantity of at least one', async () => {
     await inTransaction(async (client) => {
-      const template = await client.query<{ id: string }>(
-        "INSERT INTO ceremony_templates (name) VALUES ('Mẫu Kiểm Tra Ràng Buộc') RETURNING id",
+      const pkg = await client.query<{ id: string }>(
+        "INSERT INTO packages (name, price_vnd) VALUES ('Gói Kiểm Tra Ràng Buộc', 1) RETURNING id",
       );
       await expect(
         client.query(
-          "INSERT INTO template_items (template_id, position, name, unit, quantity) VALUES ($1, 1, 'Xôi', 'dĩa', 0)",
-          [template.rows[0].id],
+          "INSERT INTO package_items (package_id, position, name, unit, quantity) VALUES ($1, 1, 'Xôi', 'dĩa', 0)",
+          [pkg.rows[0].id],
         ),
       ).rejects.toMatchObject({ code: '23514' });
     });

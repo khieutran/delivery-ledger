@@ -81,4 +81,20 @@ void main() {
       throwsA(isA<ApiException>().having((error) => error.code, 'code', 'RUN_NOT_FOUND')),
     );
   });
+
+  test('lỗi có trường field thì giữ lại để hiện dưới đúng ô', () async {
+    final api = HttpApiClient(
+      baseUrl: 'http://localhost:3000',
+      client: MockClient(
+        (_) async => http.Response.bytes(
+          utf8.encode('{"code":"VALIDATION_ERROR","message":"Số điện thoại cần 10 chữ số, bắt đầu bằng 0","field":"phone"}'),
+          400,
+        ),
+      ),
+    );
+    await expectLater(
+      api.request('PUT', '/settings', body: const {}),
+      throwsA(isA<ApiException>().having((e) => e.field, 'field', 'phone').having((e) => e.statusCode, 'status', 400)),
+    );
+  });
 }

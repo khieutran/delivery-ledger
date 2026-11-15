@@ -65,8 +65,10 @@ Mỗi phase là một vòng `specify -> plan -> tasks (TDD) -> analyze -> implem
 | 6 | Ảnh báo cáo, tiền mặt, VietQR, hoàn thành, tính tiền | Một đơn đi trọn luồng, ra đúng số tiền | 5 |
 | 7 | Bảng quản lý: đơn, nhân viên, doanh thu, chi phí, lợi nhuận, chi phí mua hàng | Quản lý xem số liệu trong ngày | 6 |
 | 8 | Lịch làm việc, đăng ký theo tuần | Nhân viên đăng ký, quản lý xem và chia đơn theo lịch | 1 |
-| 9 | Thông tin gói, mẫu bày trí, công ty, thông báo công ty | Nhân viên tra cứu được | 2 |
+| 9 | Thông tin gói, mẫu bày trí, công ty, thông báo công ty (xong) | Nhân viên tra cứu được | 2 |
 | 10 | Hoàn thiện: đưa backend lên VM, sao lưu, bảo mật, cài app lên máy thật | Hệ thống chạy trên VM, dùng được ngoài đường | tất cả |
+
+Phase 9 làm ở `specs/013-company-info`: nguồn hàng hóa của đơn chuyển từ mẫu bày trí sang hàng chuẩn của gói (bỏ bảng `template_items`), đơn lưu bản chụp hàng chuẩn để so sánh thêm/bớt/đổi; mẫu chỉ còn ảnh và các bước; thêm thông báo công ty có thông báo đẩy, tra cứu gói, mẫu, công ty trên app nhân viên (xem được khi mất mạng).
 
 Sau Phase 6, `specs/012-courier-income` thêm tab Thu nhập cho nhân viên (công theo ngày và tháng, chốt ca) và chia tab Giao hàng thành hai mục Đang giao / Đã giao; màn Ca làm riêng bị bỏ.
 

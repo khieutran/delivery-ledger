@@ -10,6 +10,7 @@ class CompanySettings {
     this.bankBin = '',
     this.bankAccount = '',
     this.bankAccountName = '',
+    this.phone = '',
     this.updatedAt,
     this.updatedBy,
   });
@@ -22,6 +23,7 @@ class CompanySettings {
     bankBin: json['bankBin'] as String? ?? '',
     bankAccount: json['bankAccount'] as String? ?? '',
     bankAccountName: json['bankAccountName'] as String? ?? '',
+    phone: json['phone'] as String? ?? '',
     updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
     updatedBy: (json['updatedBy'] as Map<String, dynamic>?)?['fullName'] as String?,
   );
@@ -37,6 +39,9 @@ class CompanySettings {
   final String bankBin;
   final String bankAccount;
   final String bankAccountName;
+
+  /// Số điện thoại công ty nhân viên xem ở tab Khác (specs/013 US5); rỗng là chưa có.
+  final String phone;
   final DateTime? updatedAt;
   final String? updatedBy;
 }
@@ -57,6 +62,7 @@ class SettingsRepository {
     required int nearMinutes,
     required int lateMinutes,
     ({String bin, String account, String name})? bank,
+    String? phone,
   }) async => CompanySettings.fromJson(
     await _api.request(
           'PUT',
@@ -68,6 +74,7 @@ class SettingsRepository {
             'nearMinutes': nearMinutes,
             'lateMinutes': lateMinutes,
             if (bank != null) ...{'bankBin': bank.bin, 'bankAccount': bank.account, 'bankAccountName': bank.name},
+            'phone': ?phone,
           },
         )
         as Map<String, dynamic>,

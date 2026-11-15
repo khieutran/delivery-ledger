@@ -96,7 +96,12 @@ describe('courier reads and works on assigned orders', () => {
         ceremonyTime: '09:00',
         packageName: 'Gói 2',
         templateName: '',
-        items: [{ name: 'Gà luộc', unit: 'con', quantity: 1, note: '' }],
+        // Mở nhanh gói và mẫu từ chi tiết đơn (specs/013 US2, US4); đơn không gắn thì null.
+        packageId: null,
+        templateId: null,
+        // Đơn không có gói: không có nhãn so sánh (specs/013 FR-004).
+        items: [{ name: 'Gà luộc', unit: 'con', quantity: 1, note: '', change: null }],
+        itemDiff: null,
         // Phase 6: nhân viên thu tiền nên thấy giá và còn phải thu (specs/011 US1 kịch bản 4).
         priceVnd: 1990000,
         depositVnd: 0,

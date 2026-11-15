@@ -62,7 +62,7 @@ describe('create, edit and cancel orders', () => {
     });
     expect(status).toBe(200);
     expect(body).toMatchObject({ address: '99 Đường Mới', ceremonyTime: null, customerName: 'chị Mai' });
-    expect(body.items).toEqual([{ name: 'Xôi', unit: 'dĩa', quantity: 2, note: '' }]);
+    expect(body.items).toEqual([{ name: 'Xôi', unit: 'dĩa', quantity: 2, note: '', change: null }]);
   });
 
   it('rejects an edit that makes the deposit larger than the price', async () => {

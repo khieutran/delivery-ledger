@@ -4,6 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:so_giao_hang/features/announcements/data/announcements_cache.dart';
+import 'package:so_giao_hang/features/announcements/data/announcements_repository.dart';
+import 'package:so_giao_hang/features/announcements/presentation/controllers/announcements_controller.dart';
+import 'package:so_giao_hang/features/announcements/presentation/screens/announcement_screen.dart';
+import 'package:so_giao_hang/features/push/push_service.dart';
 import 'package:so_giao_hang/features/shift/presentation/controllers/shift_controller.dart';
 import 'package:so_giao_hang/features/shift/data/shift_repository.dart';
 import 'package:so_giao_hang/app/home_shell.dart';
@@ -15,6 +20,8 @@ import 'package:so_giao_hang/features/income/data/income_repository.dart';
 import 'package:so_giao_hang/features/income/presentation/controllers/income_controller.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
+import '../features/announcements/presentation/controllers/announcements_controller_test.dart' show AnnouncementsApi;
+import '../features/push/push_service_test.dart' show FakeMessaging;
 import '../support/test_app.dart';
 
 void main() {
@@ -107,5 +114,80 @@ void main() {
     expect(ordersBox.isEmpty, isTrue);
     expect(contactsBox.isEmpty, isTrue);
     expect(incomeBox.isEmpty, isTrue);
+  });
+
+  group('thông báo công ty (specs/013 US3)', () {
+    late Box<dynamic> announcementsBox;
+    late AnnouncementsController announcements;
+    setUp(() async {
+      announcementsBox = await Hive.openBox<dynamic>('announcements_cache', bytes: Uint8List(0));
+      announcements = AnnouncementsController(
+        repository: AnnouncementsRepository(api: AnnouncementsApi(), token: () => 't'),
+        cache: AnnouncementsCache(announcementsBox),
+      );
+    });
+    tearDown(() => announcements.dispose());
+
+    testWidgets('mở app tải thông báo; tab Khác có số chưa đọc', (tester) async {
+      await pumpScreen(
+        tester,
+        HomeShell(session: session, orders: orders, contacts: contacts, income: income, announcements: announcements),
+      );
+      expect(find.descendant(of: find.byKey(const Key('tab-more-unread')), matching: find.text('2')), findsOneWidget);
+      await announcements.markRead('a1');
+      await announcements.markRead('a2');
+      await settle(tester);
+      expect(find.byKey(const Key('tab-more-unread')), findsNothing);
+    });
+
+    testWidgets('bấm thông báo đẩy announcement/<id> mở thẳng màn đọc', (tester) async {
+      final messaging = FakeMessaging();
+      final prefs = await Hive.openBox<dynamic>('push_preferences', bytes: Uint8List(0));
+      final push = PushService(
+        gateway: messaging,
+        api: api,
+        prefs: prefs,
+        sessionToken: () => session.token,
+        platform: 'ANDROID',
+        onRoute: (_) {},
+        onBanner: (_) {},
+        onReload: () {},
+      );
+      addTearDown(() async {
+        await push.dispose();
+        await messaging.refreshes.close();
+        await messaging.foreground.close();
+        await messaging.opened.close();
+      });
+      await pumpScreen(
+        tester,
+        HomeShell(
+          session: session,
+          orders: orders,
+          contacts: contacts,
+          income: income,
+          push: push,
+          announcements: announcements,
+        ),
+      );
+      messaging.opened.add(const PushMessage(title: 'Thông báo mới', route: 'announcement/a2'));
+      await settle(tester);
+      await settle(tester);
+      expect(find.byType(AnnouncementScreen), findsOneWidget);
+      expect(find.text('Họp đầu tháng'), findsOneWidget);
+    });
+
+    testWidgets('đăng xuất xóa bản lưu thông báo', (tester) async {
+      await pumpScreen(
+        tester,
+        HomeShell(session: session, orders: orders, contacts: contacts, income: income, announcements: announcements),
+      );
+      expect(announcementsBox.isEmpty, isFalse);
+      await tester.tap(find.byKey(const Key('tab-more')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('more-logout')));
+      await settle(tester);
+      expect(announcementsBox.isEmpty, isTrue);
+    });
   });
 }

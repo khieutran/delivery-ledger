@@ -167,3 +167,12 @@ Sau **Tới nơi**, nhân viên chụp đủ ảnh báo cáo **Trước**, **Sau
 - Mục **Cài đặt**: tài khoản nhận tiền (ngân hàng hỗ trợ VietQR, xem trước mã mẫu 10.000đ) và bảng giá công giao (mức hiện tại, lịch sử, thêm mức mới từ hôm nay trở đi).
 - Mất mạng vẫn hoàn thành đơn được: ảnh và thanh toán nằm trên máy, có mạng thì tự gửi, không trùng.
 - `make seed` cài sẵn tài khoản nhận tiền giả (Vietcombank 0123456789, CONG TY MAU) nếu chưa có. Chi tiết kiểm chứng ở `specs/011-order-completion/verification.md`.
+
+## Gói, mẫu bày trí, thông báo và thông tin công ty (Phase 9)
+
+- **Hàng chuẩn của gói**: trang quản lý, mục **Bảng giá**, hộp sửa gói có bảng hàng chuẩn (tối đa 40 món, kéo ⋮⋮ để sắp thứ tự). Tạo đơn (nhập tay, dán tin nhắn, nhập Excel) lấy hàng hóa từ gói; máy chủ chụp lại hàng chuẩn lúc tạo đơn. Đơn thêm, bớt, đổi so với chuẩn thì trang quản lý và app nhân viên đều có nhãn "thêm", "bớt", "đổi từ …". Sửa hàng chuẩn sau đó không làm đổi đơn đã tạo.
+- **Mẫu bày trí** chỉ còn ảnh và cách bày, hàng hóa nằm ở gói. Hộp sửa mẫu có "Ảnh mẫu (N/6)" (JPEG, PNG tối đa 3 MB/ảnh, xóa, kéo đổi thứ tự) và "Cách bày (N/20 bước)" (Enter ở bước cuối là thêm bước mới). Chọn mẫu khi tạo đơn không còn điền hàng hóa.
+- **Thông báo**: trang quản lý có mục **Thông báo** ở thanh trái. Đăng là mọi nhân viên đang hoạt động nhận thông báo đẩy; sửa không gửi lại; gỡ thì nhân viên không còn thấy.
+- **Số điện thoại công ty**: mục **Cài đặt**, ô "Số điện thoại công ty" (10 chữ số, bắt đầu bằng 0; để trống được).
+- App nhân viên, tab **Khác** có thêm **Thông báo** (số chưa đọc, cũng hiện trên nút tab Khác), **Gói và mẫu** (tìm không dấu) và **Công ty** (bấm Gọi, Chỉ đường). Chi tiết đơn có dòng **Gói** (mở hàng chuẩn của đơn) và **Mẫu bày trí** (ảnh, cách bày). Mất mạng vẫn xem được bản đã tải gần nhất; thông báo mở khi mất mạng được đánh dấu đã đọc khi có mạng lại.
+- `make seed` thêm hàng chuẩn giả cho các gói và thông tin công ty giả (Công ty Mẫu, 0900000100) nếu còn trống. Chi tiết kiểm chứng ở `specs/013-company-info/verification.md`.

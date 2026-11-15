@@ -7,6 +7,7 @@ import { type OrderInput, parseOrderInput } from './dto/order-input.dto';
 import type { OrderQuery } from './dto/order-query.dto';
 import { createOrder, ensureCatalogRefs, itemRows, orderData } from './order-writer';
 import { numberFromCode, orderCode, PERSON, toOrderDetail, toOrderSummary } from './dto/order-response.dto';
+import { snapshotColumn, takeSnapshot, withItemDiff } from './standard-snapshot';
 import { orderCancelled, orderChanged } from '../notifications/messages';
 import { NotificationsService } from '../notifications/notifications.service';
 import { recordEvents } from './order-events';
@@ -154,8 +155,10 @@ export class OrdersService {
     if (!UUID.test(id)) throw orderNotFound();
     const order = await this.prisma.order.findUnique({ where: { id }, include: DETAIL });
     if (!order) throw orderNotFound();
+    const detail = toOrderDetail(order);
     return {
-      ...toOrderDetail(order),
+      ...detail,
+      ...withItemDiff(order.standardItems, detail.items),
       ...tracking(order, await this.lateMinutes(), new Date()),
       dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),
       completion: order.completion ? toCompletion(order.completion) : null,
@@ -192,7 +195,12 @@ export class OrdersService {
           data: itemRows(merged).map((item) => ({ ...item, orderId: id })),
         });
       }
-      const order = await tx.order.update({ where: { id }, data: orderData(merged) });
+      // Đổi gói thì chụp lại hàng chuẩn của gói mới; bỏ gói thì không còn so sánh (specs/013 FR-003).
+      const standardItems =
+        merged.packageId === current.packageId
+          ? undefined
+          : snapshotColumn(await takeSnapshot(tx, merged.packageId));
+      const order = await tx.order.update({ where: { id }, data: { ...orderData(merged), standardItems } });
       // Nhân viên chỉ cần biết khi ngày, giờ hoặc địa chỉ đổi.
       const changed =
         order.ceremonyDate.getTime() !== current.ceremonyDate.getTime() ||

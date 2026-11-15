@@ -53,7 +53,7 @@ void main() {
 
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
-    for (final label in ['Đơn hàng', 'Bảng giá', 'Nhân viên', 'Đối soát', 'Cài đặt']) {
+    for (final label in ['Đơn hàng', 'Bảng giá', 'Thông báo', 'Nhân viên', 'Đối soát', 'Cài đặt']) {
       expect(find.text(label), findsWidgets);
     }
 

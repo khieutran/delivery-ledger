@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../shared/widgets/admin_panel.dart';
+import '../../../../shared/widgets/items_editor.dart';
 import '../../data/catalog_repository.dart';
 
-/// Thêm hoặc sửa một gói. Trả về true khi đã lưu.
+/// Số món hàng chuẩn tối đa của một gói (specs/013 FR-001).
+const maxPackageItems = 40;
+
+/// Thêm hoặc sửa một gói cùng hàng chuẩn. Trả về true khi đã lưu.
 class PackageDialog extends StatefulWidget {
   const PackageDialog({super.key, required this.repository, this.package});
 
@@ -22,6 +26,9 @@ class _PackageDialogState extends State<PackageDialog> {
     text: widget.package == null ? '' : Vnd.format(widget.package!.priceVnd).replaceAll('đ', ''),
   );
   late bool _active = widget.package?.isActive ?? true;
+  late final _rows = [
+    for (final item in widget.package?.items ?? const <CatalogItem>[]) ItemRow.fromJson(item.toJson()),
+  ];
   bool _saving = false;
   String? _error;
 
@@ -29,6 +36,9 @@ class _PackageDialogState extends State<PackageDialog> {
   void dispose() {
     _name.dispose();
     _price.dispose();
+    for (final row in _rows) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -40,12 +50,19 @@ class _PackageDialogState extends State<PackageDialog> {
     });
     final name = _name.text.trim();
     final price = Vnd.parse(_price.text)!;
+    final items = _rows.map((row) => CatalogItem.fromJson(row.toJson())).toList();
     try {
       final existing = widget.package;
       if (existing == null) {
-        await widget.repository.createPackage(name, price);
+        await widget.repository.createPackage(name, price, items: items);
       } else {
-        await widget.repository.updatePackage(existing.id, name: name, priceVnd: price, isActive: _active);
+        await widget.repository.updatePackage(
+          existing.id,
+          name: name,
+          priceVnd: price,
+          isActive: _active,
+          items: items,
+        );
       }
       if (mounted) Navigator.of(context).pop(true);
     } on Exception catch (error) {
@@ -64,41 +81,63 @@ class _PackageDialogState extends State<PackageDialog> {
     return AlertDialog(
       title: Text(editing ? 'Sửa gói' : 'Thêm gói'),
       content: SizedBox(
-        width: 400,
+        width: 720,
         child: Form(
           key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                key: const Key('package-name'),
-                controller: _name,
-                decoration: const InputDecoration(labelText: 'Tên gói'),
-                validator: (value) => (value ?? '').trim().isEmpty ? 'Nhập tên gói' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('package-price'),
-                controller: _price,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Giá', suffixText: 'đ'),
-                validator: (value) => Vnd.parse(value) == null ? 'Giá không hợp lệ' : null,
-              ),
-              if (editing)
-                SwitchListTile(
-                  key: const Key('package-active'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Đang dùng'),
-                  subtitle: const Text('Gói ngừng dùng không hiện khi tạo đơn mới'),
-                  value: _active,
-                  onChanged: (value) => setState(() => _active = value),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('package-name'),
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Tên gói'),
+                  validator: (value) => (value ?? '').trim().isEmpty ? 'Nhập tên gói' : null,
                 ),
-              if (_error != null) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('package-price'),
+                  controller: _price,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Giá', suffixText: 'đ'),
+                  validator: (value) => Vnd.parse(value) == null ? 'Giá không hợp lệ' : null,
+                ),
+                if (editing)
+                  SwitchListTile(
+                    key: const Key('package-active'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Đang dùng'),
+                    subtitle: const Text('Gói ngừng dùng không hiện khi tạo đơn mới'),
+                    value: _active,
+                    onChanged: (value) => setState(() => _active = value),
+                  ),
+                const SizedBox(height: 12),
+                Text(
+                  'Hàng chuẩn (${_rows.length}/$maxPackageItems)',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const Text(
+                  'Đơn mới điền sẵn từ đây. Sửa hàng chuẩn không làm đổi đơn đã tạo.',
+                  style: TextStyle(fontSize: 12.5, color: AppPalette.muted),
+                ),
                 const SizedBox(height: 8),
-                Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ItemsEditor(
+                  rows: _rows,
+                  maxRows: maxPackageItems,
+                  onAdd: () => setState(() => _rows.add(ItemRow())),
+                  onRemove: (index) => setState(() => _rows.removeAt(index).dispose()),
+                  onReorder: (from, to) => setState(() {
+                    final row = _rows.removeAt(from);
+                    _rows.insert(to > from ? to - 1 : to, row);
+                  }),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

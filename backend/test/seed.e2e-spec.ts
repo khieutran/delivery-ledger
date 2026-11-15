@@ -85,15 +85,16 @@ describe('seed with real PostgreSQL', () => {
       { name: 'Gói Nhà mới', price_vnd: 2890000 },
       { name: 'Gói Xe', price_vnd: 790000 },
     ]);
-    const templates = await pool.query<{ name: string; items: number }>(
-      'SELECT t.name, count(i.id)::int AS items FROM ceremony_templates t ' +
-        'LEFT JOIN template_items i ON i.template_id = t.id GROUP BY t.name ORDER BY t.name',
-    );
+    const templates = await pool.query<{ name: string }>('SELECT name FROM ceremony_templates ORDER BY name');
     expect(templates.rows.map((row) => row.name)).toEqual(
       expect.arrayContaining(['Đầy tháng bé gái', 'Thôi nôi bé trai', 'Cúng mụ bé gái', 'Thần tài thổ địa', 'Nhà mới', 'Cúng xe mới']),
     );
     expect(templates.rows.length).toBe(9);
-    expect(templates.rows.every((row) => row.items >= 3)).toBe(true);
+    // Hàng chuẩn nằm ở gói (specs/013 R1): mỗi gói mẫu có ít nhất 3 món.
+    const packageItems = await pool.query<{ items: number }>(
+      'SELECT count(i.id)::int AS items FROM packages p LEFT JOIN package_items i ON i.package_id = p.id GROUP BY p.id',
+    );
+    expect(packageItems.rows.every((row) => row.items >= 3)).toBe(true);
 
     await pool.query("UPDATE packages SET price_vnd = 1000000 WHERE name = 'Gói 1'");
     expect(runSeed().status).toBe(0);

@@ -30,6 +30,10 @@ class _SettingsPageState extends State<SettingsPage> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _address = TextEditingController();
+  final _phone = TextEditingController();
+
+  /// Lỗi máy chủ trả cho ô số điện thoại (`field: phone`), hiện ngay dưới ô.
+  String? _phoneError;
   final _near = TextEditingController();
   final _late = TextEditingController();
   CompanySettings? _current;
@@ -47,6 +51,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void dispose() {
     _name.dispose();
     _address.dispose();
+    _phone.dispose();
     _near.dispose();
     _late.dispose();
     super.dispose();
@@ -73,6 +78,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _current = value;
     _name.text = value.name;
     _address.text = value.address;
+    _phone.text = value.phone;
     _near.text = '${value.nearMinutes}';
     _late.text = '${value.lateMinutes}';
   }
@@ -98,6 +104,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _save() async {
+    setState(() => _phoneError = null);
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -107,10 +114,17 @@ class _SettingsPageState extends State<SettingsPage> {
         address: _address.text.trim(),
         nearMinutes: int.parse(_near.text.trim()),
         lateMinutes: int.parse(_late.text.trim()),
+        phone: _phone.text.trim(),
       );
       if (!mounted) return;
       setState(() => _show(saved));
       messenger.showSnackBar(const SnackBar(content: Text('Đã lưu cài đặt')));
+    } on ApiException catch (error) {
+      if (error.field == 'phone') {
+        if (mounted) setState(() => _phoneError = error.message);
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      }
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(_messageOf(error))));
     } finally {
@@ -231,6 +245,23 @@ class _SettingsPageState extends State<SettingsPage> {
             validator: (value) {
               final length = (value ?? '').trim().length;
               return length < 3 || length > 300 ? 'Địa chỉ từ 3 tới 300 ký tự' : null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('settings-phone'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Số điện thoại công ty',
+              helperText: 'Nhân viên bấm gọi được từ tab Khác > Công ty. Để trống nếu chưa có.',
+              helperMaxLines: 2,
+            ),
+            forceErrorText: _phoneError,
+            validator: (value) {
+              final digits = (value ?? '').replaceAll(RegExp(r'[\s.-]'), '');
+              if (digits.isEmpty) return null;
+              return RegExp(r'^0\d{9}$').hasMatch(digits) ? null : 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0';
             },
           ),
           const SizedBox(height: 14),

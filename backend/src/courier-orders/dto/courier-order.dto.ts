@@ -12,6 +12,7 @@ import type {
 import { toCourierWage } from '../../earnings/dto/wage.dto';
 import { orderCode } from '../../orders/dto/order-response.dto';
 import { toRun } from '../../runs/dto/run.dto';
+import { withItemDiff } from '../../orders/standard-snapshot';
 
 export { LIVE_RUN } from '../../runs/dto/run.dto';
 
@@ -50,9 +51,16 @@ export function toCourierOrder(
     ceremonyTime: order.ceremonyTime,
     packageName: order.packageName,
     templateName: order.templateName,
-    items: [...order.items]
-      .sort((a, b) => a.position - b.position)
-      .map((item) => ({ name: item.name, unit: item.unit, quantity: item.quantity, note: item.note })),
+    // Mở nhanh gói và mẫu từ chi tiết đơn (specs/013 US2, US4).
+    packageId: order.packageId,
+    templateId: order.templateId,
+    // Nhãn thêm, bớt, đổi so với hàng chuẩn của gói (specs/013 FR-004).
+    ...withItemDiff(
+      order.standardItems,
+      [...order.items]
+        .sort((a, b) => a.position - b.position)
+        .map((item) => ({ name: item.name, unit: item.unit, quantity: item.quantity, note: item.note })),
+    ),
     priceVnd: order.priceVnd,
     depositVnd: order.depositVnd,
     dueVnd: order.completion ? order.completion.dueVnd : dueOf(order),

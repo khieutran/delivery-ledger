@@ -105,14 +105,74 @@ const MATRIX: Case[] = [
   {
     method: 'POST',
     path: '/templates',
-    body: { name: 'Mẫu Quyền', items: [] },
+    body: { name: 'Mẫu Quyền' },
     expected: { anonymous: 401, courier: 403, admin: 201 },
   },
   {
     method: 'PATCH',
     path: '/templates/:template',
-    body: { items: [] },
+    body: { isActive: true },
     expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  // specs/013 US3: thông báo không có nên 404; quyền vẫn được kiểm trước.
+  {
+    method: 'GET',
+    path: '/announcements',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/announcements',
+    body: { title: 'Thông báo quyền', body: 'Nội dung' },
+    expected: { anonymous: 401, courier: 403, admin: 201 },
+  },
+  {
+    method: 'PATCH',
+    path: '/announcements/7c0ffee0-0000-4000-8000-000000000002',
+    body: { title: 'Sửa' },
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
+  {
+    method: 'DELETE',
+    path: '/announcements/7c0ffee0-0000-4000-8000-000000000002',
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/me/announcements',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'POST',
+    path: '/me/announcements/7c0ffee0-0000-4000-8000-000000000002/read',
+    expected: { anonymous: 401, courier: 404, admin: 403 },
+  },
+  // specs/013 US2: thân rỗng nên quản lý nhận 400, ảnh không có nên 404; quyền vẫn được kiểm trước.
+  {
+    method: 'POST',
+    path: '/templates/:template/photos',
+    body: {},
+    expected: { anonymous: 401, courier: 403, admin: 400 },
+  },
+  {
+    method: 'DELETE',
+    path: '/templates/:template/photos/7c0ffee0-0000-4000-8000-000000000001',
+    expected: { anonymous: 401, courier: 403, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/template-photos/7c0ffee0-0000-4000-8000-000000000001',
+    expected: { anonymous: 401, courier: 404, admin: 404 },
+  },
+  {
+    method: 'GET',
+    path: '/me/catalog',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'GET',
+    path: '/me/templates/:template',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
   },
   {
     method: 'GET',

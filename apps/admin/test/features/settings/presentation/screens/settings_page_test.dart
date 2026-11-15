@@ -11,6 +11,7 @@ class FakeSettings implements SettingsRepository {
     address: '1 Nguyễn Huệ, Quận 1',
     nearMinutes: 60,
     lateMinutes: 30,
+    phone: '0900000100',
     updatedAt: DateTime.utc(2026, 11, 9, 2),
     updatedBy: 'Quản Lý Mẫu',
   );
@@ -18,6 +19,7 @@ class FakeSettings implements SettingsRepository {
   Object? saveFailure;
   final saved = <({String name, String address, int nearMinutes, int lateMinutes})>[];
   final savedBank = <({String bin, String account, String name})>[];
+  final savedPhone = <String?>[];
 
   @override
   Future<CompanySettings> get() async {
@@ -32,8 +34,10 @@ class FakeSettings implements SettingsRepository {
     required int nearMinutes,
     required int lateMinutes,
     ({String bin, String account, String name})? bank,
+    String? phone,
   }) async {
     if (saveFailure != null) throw saveFailure!;
+    savedPhone.add(phone);
     if (bank != null) {
       savedBank.add(bank);
     } else {
@@ -47,6 +51,7 @@ class FakeSettings implements SettingsRepository {
       bankBin: bank?.bin ?? '',
       bankAccount: bank?.account ?? '',
       bankAccountName: bank?.name ?? '',
+      phone: phone ?? value.phone,
       updatedAt: DateTime.utc(2026, 11, 9, 3),
       updatedBy: 'Quản Lý Mẫu',
     );
@@ -149,6 +154,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.single, (name: 'Công ty Mẫu', address: '2 Lê Lợi, Quận 1', nearMinutes: 90, lateMinutes: 45));
     expect(find.text('Đã lưu cài đặt'), findsOneWidget);
+  });
+
+  testWidgets('ô Số điện thoại: hiện số đang lưu, lưu số mới (specs/013 US5)', (tester) async {
+    await show(tester);
+    expect(find.widgetWithText(TextFormField, '0900000100'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('settings-phone')), '0900.000-200');
+    await tester.tap(find.byKey(const Key('settings-save')));
+    await tester.pumpAndSettle();
+    expect(settings.savedPhone.single, '0900.000-200');
+  });
+
+  testWidgets('số điện thoại sai thì báo ngay dưới ô, không lưu; để trống được', (tester) async {
+    await show(tester);
+    await tester.enterText(find.byKey(const Key('settings-phone')), '12345');
+    await tester.tap(find.byKey(const Key('settings-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Số điện thoại cần 10 chữ số, bắt đầu bằng 0'), findsOneWidget);
+    expect(settings.savedPhone, isEmpty);
+    await tester.enterText(find.byKey(const Key('settings-phone')), '');
+    await tester.tap(find.byKey(const Key('settings-save')));
+    await tester.pumpAndSettle();
+    expect(settings.savedPhone.single, '');
+  });
+
+  testWidgets('máy chủ báo lỗi ô phone thì hiện dưới ô', (tester) async {
+    await show(tester);
+    settings.saveFailure = const ApiException('VALIDATION_ERROR', 'Số này không dùng được', 400, field: 'phone');
+    await tester.tap(find.byKey(const Key('settings-save')));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('settings-phone'));
+    expect(find.descendant(of: field, matching: find.text('Số này không dùng được')), findsOneWidget);
   });
 
   testWidgets('báo lỗi cạnh trường và không lưu khi sai', (tester) async {
