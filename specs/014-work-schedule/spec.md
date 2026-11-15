@@ -83,7 +83,7 @@ Khi chia đơn, danh sách chọn nhân viên cho biết ai có lịch đúng ca
 
 **Acceptance Scenarios**:
 
-1. **Given** quản lý chọn một hoặc nhiều đơn để chia, **When** mở danh sách nhân viên, **Then** mỗi nhân viên có nhãn theo lịch: có lịch đủ các ca của các đơn đã chọn, có lịch một phần, không đăng ký, chưa đăng ký tuần đó; người có lịch xếp lên trước.
+1. **Given** quản lý chọn một hoặc nhiều đơn để chia, **When** mở danh sách nhân viên, **Then** mỗi nhân viên có một trong ba nhãn: "Có lịch" (đủ các ca của mọi đơn đang chọn), "Thiếu lịch" (thiếu ít nhất một ca, kèm ca thiếu), "Chưa đăng ký tuần này"; người có lịch xếp lên trước.
 2. **Given** nhân viên không có lịch cho ca của ít nhất một đơn đang chọn, **When** quản lý xem danh sách, **Then** người đó bị làm mờ, không chọn được, ghi lý do (ví dụ "Không đăng ký chiều 17/11"); máy chủ cũng từ chối nếu vẫn gửi yêu cầu chia.
 3. **Given** đơn không có giờ có mặt, **When** chia, **Then** tính theo cả ngày (có lịch bất kỳ ca nào trong ngày là có lịch).
 4. **Given** chia lại một đơn đã chia, hoặc đổi ngày giờ của đơn đã chia sang ca nhân viên không đăng ký, **When** lưu, **Then** áp dụng cùng quy tắc chặn.
@@ -108,11 +108,11 @@ Nhân viên được nhắc đăng ký vào Chủ nhật nếu chưa gửi lịc
 
 ### Edge Cases
 
-- Nhân viên mới tạo giữa tuần: thấy được tuần hiện tại (nếu chưa qua hạn) và tuần tới.
+- Nhân viên mới tạo giữa tuần: đăng ký được các ngày chưa khóa của tuần hiện tại và cả tuần kế tiếp.
 - Quản lý khóa tài khoản nhân viên: dòng của người đó ẩn khỏi bảng tuần tới; lịch cũ vẫn giữ để tra lại.
 - Lịch đổi sau khi đơn đã chia: không xảy ra được, vì bỏ ca đã có đơn bị chặn (cả nhân viên lẫn quản lý).
 - Đơn đã chia trước khi có phase này (chưa có lịch): giữ nguyên; quy tắc chặn chỉ áp dụng khi chia mới, chia lại hoặc đổi ngày giờ.
-- Hai người cùng sửa một lịch (nhân viên gửi, quản lý sửa cùng lúc): bản lưu sau thắng, người kia thấy bản mới khi tải lại.
+- Hai người cùng sửa một lịch: nếu quản lý đã sửa lịch sau khi nhân viên tải, lần gửi của nhân viên bị từ chối, app tải lại và báo "Quản lý vừa sửa lịch, xem lại rồi gửi"; chỗ quản lý sửa không bị ghi đè lặng lẽ.
 - Giờ và ngày luôn theo giờ Việt Nam, kể cả khi máy hoặc máy chủ để múi giờ khác.
 - Tuần tính từ thứ Hai tới Chủ nhật.
 
@@ -124,14 +124,16 @@ Nhân viên được nhắc đăng ký vào Chủ nhật nếu chưa gửi lịc
 - **FR-002**: Nhân viên đăng ký, xem lại và sửa lịch của mình cho tuần hiện tại và tuần kế tiếp. Lịch của một ngày khóa với nhân viên lúc 12:00 ngày hôm trước (giờ Việt Nam); ngày đã khóa chỉ xem, muốn đổi phải qua quản lý.
 - **FR-003**: Gửi lịch không chọn ca nào nghĩa là nghỉ cả tuần, phân biệt với chưa đăng ký.
 - **FR-004**: Quản lý xem lịch theo tuần: bảy ngày, mỗi ngày số người ca sáng, ca chiều; bấm một ngày thì thấy tên người làm từng ca (kèm ghi chú), người nghỉ, người chưa đăng ký; chuyển qua lại các tuần.
-- **FR-005**: Quản lý sửa lịch của bất kỳ nhân viên nào, kể cả sau hạn chót; mỗi lần sửa ghi người sửa và giờ sửa.
+- **FR-005**: Quản lý sửa lịch của bất kỳ nhân viên nào, kể cả ngày đã khóa với nhân viên; mỗi lần sửa ghi người sửa và giờ sửa.
 - **FR-006**: Lịch có hiệu lực ngay khi nhân viên gửi, không cần quản lý duyệt.
 - **FR-007**: Màn chia đơn hiện nhãn lịch cho từng nhân viên theo các đơn đang chọn và xếp người có lịch lên trước. Ca của đơn tính theo giờ có mặt: trước 12:00 là ca sáng, từ 12:00 trở đi (kể cả buổi tối) là ca chiều; đơn không có giờ tính theo cả ngày.
 - **FR-008**: Không chia được đơn cho người không có lịch đúng ca của đơn (chia mới, chia lại, hay đổi ngày giờ đơn đã chia); máy chủ chặn, trang quản lý làm mờ và ghi lý do. Muốn chia thì quản lý sửa lịch người đó trước.
 - **FR-008a**: Không bỏ được ca đang có đơn chia cho nhân viên đó (cả nhân viên lẫn quản lý); hệ thống nêu các đơn liên quan.
 - **FR-009**: Nhân viên nhận thông báo đẩy khi quản lý sửa lịch của mình; bấm vào mở thẳng tuần đó.
-- **FR-010**: Nhân viên đang hoạt động chưa gửi lịch tuần kế tiếp nhận một thông báo nhắc lúc 08:00 Chủ nhật.
+- **FR-010**: Nhân viên đang hoạt động chưa gửi lịch tuần kế tiếp nhận một thông báo nhắc lúc 08:00 Chủ nhật; nếu máy chủ không chạy lúc đó thì nhắc khi bật lại, miễn là trước 12:00 Chủ nhật. Mỗi tuần chỉ nhắc một lần.
 - **FR-011**: App nhân viên xem được lịch đã tải gần nhất khi mất mạng, kèm giờ tải; gửi hoặc sửa cần có mạng.
+- **FR-011a**: Lần gửi của nhân viên chỉ thay những ngày nhân viên đổi; nếu quản lý đã sửa lịch tuần đó sau khi nhân viên tải thì lần gửi bị từ chối và app tải lại bản mới.
+- **FR-012**: (đã bỏ cùng User Story 5, 2026-11-15.)
 - **FR-013**: Nhân viên chỉ xem và sửa được lịch của chính mình; mọi phân quyền kiểm ở máy chủ.
 - **FR-014**: Mọi ngày giờ hiển thị và tính toán theo giờ Việt Nam.
 
@@ -146,7 +148,7 @@ Nhân viên được nhắc đăng ký vào Chủ nhật nếu chưa gửi lịc
 ### Measurable Outcomes
 
 - **SC-001**: Nhân viên đăng ký xong lịch một tuần trong dưới 1 phút.
-- **SC-002**: Quản lý biết ngay ngày nào, ca nào thiếu người và ai chưa đăng ký trên một màn, không cần hỏi riêng.
+- **SC-002**: Từ mục Lịch làm việc, quản lý thấy ngày nào, ca nào thiếu người và ai chưa đăng ký ngay trên màn đầu, và thấy tên người làm từng ca của một ngày chỉ với một lần bấm.
 - **SC-003**: 100% trường hợp chia cho người không có lịch đúng ca đều bị chặn, kể cả gửi thẳng tới máy chủ.
 - **SC-004**: Thông báo đổi lịch tới máy nhân viên đang có mạng trong 1 phút.
 - **SC-005**: Mất mạng vẫn xem được lịch đã tải gần nhất trong 100% trường hợp thử.
