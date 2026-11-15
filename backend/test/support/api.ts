@@ -15,6 +15,10 @@ export async function clearAuthTestData(): Promise<void> {
     if (existing.rows.length > 0) {
       await pool.query(`TRUNCATE TABLE ${existing.rows.map((row) => row.name).join(', ')} CASCADE`);
     }
+    // Lịch làm việc xóa theo users (CASCADE); bảng nhắc không trỏ tới ai nên xóa riêng (Phase 8).
+    if ((await pool.query("SELECT to_regclass('public.schedule_reminders') AS t")).rows[0].t) {
+      await pool.query('TRUNCATE TABLE schedule_reminders');
+    }
     // TRUNCATE users CASCADE cũng xóa dòng cài đặt duy nhất (trỏ tới người sửa); dựng lại như sau migrate.
     if ((await pool.query("SELECT to_regclass('public.company_settings') AS t")).rows[0].t) {
       await pool.query('INSERT INTO company_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING');

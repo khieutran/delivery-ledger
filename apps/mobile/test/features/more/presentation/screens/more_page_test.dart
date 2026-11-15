@@ -13,11 +13,16 @@ import 'package:so_giao_hang/features/catalog/presentation/controllers/catalog_c
 import 'package:so_giao_hang/features/catalog/presentation/screens/catalog_screen.dart';
 import 'package:so_giao_hang/features/catalog/presentation/screens/company_screen.dart';
 import 'package:so_giao_hang/features/more/presentation/screens/more_page.dart';
+import 'package:so_giao_hang/features/schedule/data/schedule_cache.dart';
+import 'package:so_giao_hang/features/schedule/data/schedule_repository.dart';
+import 'package:so_giao_hang/features/schedule/presentation/controllers/schedule_controller.dart';
+import 'package:so_giao_hang/features/schedule/presentation/screens/schedule_screen.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/test_app.dart';
 import '../../../announcements/presentation/controllers/announcements_controller_test.dart' show AnnouncementsApi;
 import '../../../catalog/data/catalog_repository_test.dart' show CatalogApi;
+import '../../../schedule/presentation/controllers/schedule_controller_test.dart' show ScheduleApi;
 
 void main() {
   late FakeApi api;
@@ -126,5 +131,33 @@ void main() {
     await tester.tap(find.byKey(const Key('more-company')));
     await settle(tester);
     expect(find.byType(CompanyScreen), findsOneWidget);
+  });
+
+  testWidgets('mục Lịch làm việc đứng đầu khối tra cứu, mở màn lịch (specs/014 US1)', (tester) async {
+    final box = await Hive.openBox<dynamic>('more_schedule_test', bytes: Uint8List(0));
+    addTearDown(box.close);
+    final catalogBox = await Hive.openBox<dynamic>('more_schedule_catalog_test', bytes: Uint8List(0));
+    addTearDown(catalogBox.close);
+    final schedule = ScheduleController(
+      repository: ScheduleRepository(api: ScheduleApi(), token: () => 't'),
+      cache: ScheduleCache(box),
+      now: () => DateTime.utc(2026, 11, 15, 2),
+    );
+    addTearDown(schedule.dispose);
+    final catalog = CatalogController(
+      CatalogRepository(api: CatalogApi(), token: () => 't', cache: CatalogCache(catalogBox)),
+    );
+    addTearDown(catalog.dispose);
+    api = FakeApi();
+    session = await testSession(api);
+    await pumpScreen(
+      tester,
+      MorePage(controller: session, onCheckConnection: () {}, catalog: catalog, schedule: schedule),
+    );
+    final item = find.byKey(const Key('more-schedule'));
+    expect(tester.getTopLeft(item).dy < tester.getTopLeft(find.byKey(const Key('more-catalog'))).dy, isTrue);
+    await tester.tap(item);
+    await settle(tester);
+    expect(find.byType(ScheduleScreen), findsOneWidget);
   });
 }

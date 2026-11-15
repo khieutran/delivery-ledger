@@ -15,22 +15,22 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Ghi trạng thái trước khi sửa vào `specs/014-work-schedule/verification.md`: nhánh `014-work-schedule` tách từ `013-company-info`, `make check` đạt 6 phần.
+- [X] T001 Ghi trạng thái trước khi sửa vào `specs/014-work-schedule/verification.md`: nhánh `014-work-schedule` tách từ `013-company-info`, `make check` đạt 6 phần.
 
 ---
 
 ## Phase 2: Foundational (chặn mọi story)
 
-- [ ] T002 Test e2e `backend/test/schedule-schema.e2e-spec.ts`: có bảng `work_weeks`, `work_days`, `work_day_changes`, `schedule_reminders`; CHECK `week_start` là thứ Hai; CHECK ghi chú ≤ 200 ký tự; enum `notification_kind` có `SCHEDULE_REMINDER`, `SCHEDULE_CHANGED`; xóa user thì xóa lịch.
-- [ ] T003 Unit test `backend/src/schedules/week.spec.ts` (chạy cả `TZ=UTC`):
+- [X] T002 Test e2e `backend/test/schedule-schema.e2e-spec.ts`: có bảng `work_weeks`, `work_days`, `work_day_changes`, `schedule_reminders`; CHECK `week_start` là thứ Hai; CHECK ghi chú ≤ 200 ký tự; enum `notification_kind` có `SCHEDULE_REMINDER`, `SCHEDULE_CHANGED`; xóa user thì xóa lịch.
+- [X] T003 Unit test `backend/src/schedules/week.spec.ts` (chạy cả `TZ=UTC`):
   - `weekStartOf(day)`: thứ Hai của tuần (ngày Chủ nhật thuộc tuần trước nó);
   - `todayVn(now)`, `weeksForCourier(now)` (tuần này, tuần kế tiếp);
   - `lockedAt(day)` = `(day − 1) 12:00` giờ VN tính ra UTC; `isLocked(day, now)` đúng ở 11:59 và 12:00;
   - `shiftOf(ceremonyTime)`: "08:30" → MORNING, "11:59" → MORNING, "12:00" → AFTERNOON, "18:30" → AFTERNOON, null → DAY;
   - `covers(day, shift)`: DAY cần ít nhất một ca.
-- [ ] T004 Migration `backend/prisma/migrations/<ts>_014_work_schedule/migration.sql` và `backend/prisma/schema.prisma` theo `data-model.md`; T002 xanh.
-- [ ] T005 Hàm thuần `backend/src/schedules/week.ts`; T003 xanh.
-- [ ] T006 Module `backend/src/schedules/schedules.module.ts` (export `SchedulesService`) đăng ký trong `backend/src/app.module.ts`; `ScheduleClock` (`backend/src/schedules/schedule-clock.ts`) đọc `SCHEDULE_FAKE_NOW`, kiểm trong `backend/src/config/env.validation.ts` (từ chối khi `APP_ENV=production`, có unit test trong `env.validation.spec.ts`); thêm `work_*`, `schedule_reminders` vào bộ xóa dữ liệu test `backend/test/support/api.ts`.
+- [X] T004 Migration `backend/prisma/migrations/<ts>_014_work_schedule/migration.sql` và `backend/prisma/schema.prisma` theo `data-model.md`; T002 xanh.
+- [X] T005 Hàm thuần `backend/src/schedules/week.ts`; T003 xanh.
+- [X] T006 Module `backend/src/schedules/schedules.module.ts` (export `SchedulesService`) đăng ký trong `backend/src/app.module.ts`; `ScheduleClock` (`backend/src/schedules/schedule-clock.ts`) đọc `SCHEDULE_FAKE_NOW`, kiểm trong `backend/src/config/env.validation.ts` (từ chối khi `APP_ENV=production`, có unit test trong `env.validation.spec.ts`); thêm `work_*`, `schedule_reminders` vào bộ xóa dữ liệu test `backend/test/support/api.ts`.
 
 **Checkpoint**: schema và hàm giờ sẵn sàng.
 
@@ -44,15 +44,15 @@
 
 ### Tests ⚠️
 
-- [ ] T007 [P] [US1] Test e2e `backend/test/schedules.e2e-spec.ts` (phần nhân viên), máy chủ test chạy với `SCHEDULE_FAKE_NOW` cố định (research R12):
+- [X] T007 [P] [US1] Test e2e `backend/test/schedules.e2e-spec.ts` (phần nhân viên), máy chủ test chạy với `SCHEDULE_FAKE_NOW` cố định (research R12):
   - `GET /me/schedule` mặc định tuần kế tiếp, đủ 7 ngày, `submittedAt: null`; tuần khác hai tuần cho phép: 400 `WEEK_OUT_OF_RANGE`;
   - `PUT` lưu ca và ghi chú, đặt `submittedAt`, ghi `work_day_changes` chỉ cho ngày đổi; gửi không ca nào là "nghỉ cả tuần" (`submittedAt` có, 7 ngày trống);
   - `version` đổi sau mỗi lần lưu; `PUT` với `baseVersion` cũ (quản lý vừa sửa bằng `PUT /schedules/...` hoặc SQL): 409 `SCHEDULE_STALE`, không ghi gì (research R13);
   - đổi ngày đã khóa: 409 `DAY_LOCKED`; gửi lại đúng giá trị cũ của ngày khóa thì không lỗi;
   - bỏ ca đang có đơn (đơn ASSIGNED của chính nhân viên): 409 `SHIFT_HAS_ORDERS` kèm mã đơn; đơn không giờ chặn khi bỏ ca cuối cùng;
   - `orders` của từng ngày đúng mã đơn đang giữ theo ca; ghi chú 201 ký tự: 400.
-- [ ] T008 [P] [US1] Thêm `GET/PUT /me/schedule` vào `backend/test/permission-matrix.e2e-spec.ts` (ADMIN 403, COURIER ✓, chưa đăng nhập 401).
-- [ ] T009 [P] [US1] Test app nhân viên:
+- [X] T008 [P] [US1] Thêm `GET/PUT /me/schedule` vào `backend/test/permission-matrix.e2e-spec.ts` (ADMIN 403, COURIER ✓, chưa đăng nhập 401).
+- [X] T009 [P] [US1] Test app nhân viên:
   - `apps/mobile/test/features/schedule/data/schedule_models_test.dart`: `WeekSchedule.fromJson` đúng JSON của `contracts/api.md` (ngày, ca, `locked`, `lockedAt`, `orders`).
   - `schedule_cache_test.dart`: lưu, đọc theo tuần kèm giờ tải; xóa khi đăng xuất.
   - `presentation/controllers/schedule_controller_test.dart`: tải, đổi ca, chặn đổi ngày khóa và ca có đơn (không gọi máy chủ), "Chọn cả tuần"/"Nghỉ cả tuần" chỉ đổi ngày chưa khóa và không bỏ ca có đơn, gửi kèm `baseVersion`, lỗi `DAY_LOCKED`/`SHIFT_HAS_ORDERS` từ máy chủ, lỗi `SCHEDULE_STALE` thì tải lại và báo "Quản lý vừa sửa lịch, xem lại rồi gửi", mất mạng dùng bản lưu, gửi khi mất mạng báo cần mạng.
@@ -61,9 +61,9 @@
 
 ### Implementation
 
-- [ ] T010 [US1] Backend: `backend/src/schedules/dto/schedule.dto.ts`, `schedules.service.ts` (đọc tuần kèm `version`, lưu tuần của nhân viên chỉ các ngày đổi, kiểm `baseVersion`, kiểm khóa, kiểm ca có đơn, ghi lịch sử), `courier-schedule.controller.ts`; T007, T008 xanh.
-- [ ] T011 [US1] App nhân viên: `apps/mobile/lib/features/schedule/` (data/schedule_models.dart, schedule_repository.dart, schedule_cache.dart; presentation/controllers/schedule_controller.dart, screens/schedule_screen.dart); mục `more-schedule` trong `features/more/presentation/screens/more_page.dart`; box `schedule_cache` trong `apps/mobile/lib/main.dart`, đăng xuất xóa; T009 xanh.
-- [ ] T012 [US1] Chạy quickstart mục 1 trên máy ảo (cả tắt mạng); đo thời gian đăng ký một tuần (SC-001, dưới 1 phút). Ghi `verification.md`.
+- [X] T010 [US1] Backend: `backend/src/schedules/dto/schedule.dto.ts`, `schedules.service.ts` (đọc tuần kèm `version`, lưu tuần của nhân viên chỉ các ngày đổi, kiểm `baseVersion`, kiểm khóa, kiểm ca có đơn, ghi lịch sử), `courier-schedule.controller.ts`; T007, T008 xanh.
+- [X] T011 [US1] App nhân viên: `apps/mobile/lib/features/schedule/` (data/schedule_models.dart, schedule_repository.dart, schedule_cache.dart; presentation/controllers/schedule_controller.dart, screens/schedule_screen.dart); mục `more-schedule` trong `features/more/presentation/screens/more_page.dart`; box `schedule_cache` trong `apps/mobile/lib/main.dart`, đăng xuất xóa; T009 xanh.
+- [X] T012 [US1] Chạy quickstart mục 1 trên máy ảo (cả tắt mạng); đo thời gian đăng ký một tuần (SC-001, dưới 1 phút). Ghi `verification.md`.
 
 **Checkpoint**: nhân viên đăng ký được lịch.
 
@@ -77,22 +77,22 @@
 
 ### Tests ⚠️
 
-- [ ] T013 [P] [US2] Bổ sung `backend/test/schedules.e2e-spec.ts` (phần quản lý):
+- [X] T013 [P] [US2] Bổ sung `backend/test/schedules.e2e-spec.ts` (phần quản lý):
   - `GET /schedules` đủ nhân viên đang hoạt động (không có người bị khóa), `submittedAt` null cho người chưa đăng ký, `totals` đúng số người mỗi ca;
   - `PUT /schedules/:userId/days/:date` sửa được ngày đã khóa với nhân viên, ghi người sửa, tạo `work_weeks` nếu chưa có; bỏ ca đang có đơn: 409 `SHIFT_HAS_ORDERS`; userId không phải nhân viên: 404;
   - `POST /schedules/:userId/fill` bật hai ca 7 ngày, giữ ghi chú.
-- [ ] T014 [P] [US2] Thêm `/schedules…` vào `backend/test/permission-matrix.e2e-spec.ts`.
-- [ ] T015 [P] [US2] Test trang quản lý:
+- [X] T014 [P] [US2] Thêm `/schedules…` vào `backend/test/permission-matrix.e2e-spec.ts`.
+- [X] T015 [P] [US2] Test trang quản lý:
   - `apps/admin/test/features/schedule/data/schedule_repository_test.dart`: JSON thật của `GET /schedules`; sửa ngày, điền nhanh gọi đúng route.
   - `presentation/screens/schedule_page_test.dart`: hàng 7 ngày có số người (0 tô đỏ), dòng người chưa đăng ký; bấm ngày hiện tên người ca sáng, ca chiều kèm ghi chú và nhãn có đơn, người nghỉ, người chưa đăng ký; sửa ca lưu ngay; lỗi `SHIFT_HAS_ORDERS` hiện dưới bảng; link "Điền nhanh"; không tràn ở 1280×800 (cả chữ 1,5 lần).
   - `apps/admin/test/app/app_test.dart`: thanh trái có "Lịch làm việc" sau "Thông báo".
 
 ### Implementation
 
-- [ ] T016 [US2] Backend: `backend/src/schedules/schedules.controller.ts` và phần quản lý trong `schedules.service.ts`; T013, T014 xanh.
-- [ ] T017 [US2] Trang quản lý: `apps/admin/lib/features/schedule/data/schedule_repository.dart`, `presentation/screens/schedule_page.dart`, mục mới trong `apps/admin/lib/app/app.dart`; T015 xanh.
-- [ ] T018 [US2] Seed: `backend/src/seed/seed.ts` tạo lịch giả tuần này và tuần sau cho các nhân viên giả, chừa một người chưa đăng ký; cập nhật `backend/test/seed.e2e-spec.ts`.
-- [ ] T019 [US2] Chạy quickstart mục 2 (bước 1, 2, 4, 5) trên trang quản lý bản release; ghi `verification.md`.
+- [X] T016 [US2] Backend: `backend/src/schedules/schedules.controller.ts` và phần quản lý trong `schedules.service.ts`; T013, T014 xanh.
+- [X] T017 [US2] Trang quản lý: `apps/admin/lib/features/schedule/data/schedule_repository.dart`, `presentation/screens/schedule_page.dart`, mục mới trong `apps/admin/lib/app/app.dart`; T015 xanh.
+- [X] T018 [US2] Seed: `backend/src/seed/seed.ts` tạo lịch giả tuần này và tuần sau cho các nhân viên giả, chừa một người chưa đăng ký; cập nhật `backend/test/seed.e2e-spec.ts`.
+- [X] T019 [US2] Chạy quickstart mục 2 (bước 1, 2, 4, 5) trên trang quản lý bản release; ghi `verification.md`.
 
 **Checkpoint**: quản lý thấy và sửa được lịch.
 

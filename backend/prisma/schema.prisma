@@ -84,6 +84,8 @@ enum notification_kind {
   ORDER_CANCELLED
   ORDER_CHANGED
   ANNOUNCEMENT
+  SCHEDULE_REMINDER
+  SCHEDULE_CHANGED
 }
 
 enum notification_status {
@@ -147,6 +149,12 @@ model User {
   reconciliations   Reconciliation[]
   announcements     Announcement[]
   announcementReads AnnouncementRead[]
+  workWeeks         WorkWeek[]         @relation("WorkWeekCourier")
+  workWeekSubmits   WorkWeek[]         @relation("WorkWeekSubmitter")
+  workDays          WorkDay[]          @relation("WorkDayCourier")
+  workDayEdits      WorkDay[]          @relation("WorkDayEditor")
+  workDayChanges    WorkDayChange[]    @relation("WorkDayChangeCourier")
+  workDayActions    WorkDayChange[]    @relation("WorkDayChangeActor")
 
   @@map("users")
 }
@@ -653,4 +661,63 @@ model AnnouncementRead {
 
   @@id([announcementId, userId])
   @@map("announcement_reads")
+}
+
+/// Nhân viên đã gửi lịch một tuần (Phase 8). Không có dòng là chưa đăng ký; có dòng mà tuần không ca nào là nghỉ cả tuần.
+model WorkWeek {
+  userId        String   @map("user_id") @db.Uuid
+  /// Luôn là thứ Hai (CHECK trong migration).
+  weekStart     DateTime @map("week_start") @db.Date
+  submittedAt   DateTime @map("submitted_at") @db.Timestamptz(6)
+  submittedById String?  @map("submitted_by_id") @db.Uuid
+
+  user        User  @relation("WorkWeekCourier", fields: [userId], references: [id], onDelete: Cascade)
+  submittedBy User? @relation("WorkWeekSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, weekStart])
+  @@map("work_weeks")
+}
+
+/// Ca sáng (đơn trước 12:00), ca chiều (đơn từ 12:00) và ghi chú của một ngày.
+model WorkDay {
+  userId      String   @map("user_id") @db.Uuid
+  day         DateTime @db.Date
+  morning     Boolean  @default(false)
+  afternoon   Boolean  @default(false)
+  /// Tối đa 200 ký tự (CHECK trong migration).
+  note        String   @default("") @db.Text
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user      User  @relation("WorkDayCourier", fields: [userId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation("WorkDayEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, day])
+  @@index([day])
+  @@map("work_days")
+}
+
+/// Lịch sử sửa từng ngày, để tra khi có tranh cãi.
+model WorkDayChange {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  day       DateTime @db.Date
+  actorId   String?  @map("actor_id") @db.Uuid
+  before    Json?    @db.JsonB
+  after     Json     @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User  @relation("WorkDayChangeCourier", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("WorkDayChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, day])
+  @@map("work_day_changes")
+}
+
+/// Tuần đã nhắc đăng ký, chống nhắc trùng khi máy chủ khởi động lại.
+model ScheduleReminder {
+  weekStart DateTime @id @map("week_start") @db.Date
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+
+  @@map("schedule_reminders")
 }

@@ -17,6 +17,7 @@ import '../features/income/presentation/controllers/income_controller.dart';
 import '../features/income/presentation/screens/income_screen.dart';
 import '../features/more/presentation/screens/more_page.dart';
 import '../features/push/push_service.dart';
+import '../features/schedule/presentation/controllers/schedule_controller.dart';
 import '../features/shift/presentation/controllers/shift_controller.dart';
 import 'app_theme.dart';
 
@@ -34,6 +35,7 @@ class HomeShell extends StatefulWidget {
     this.income,
     this.catalog,
     this.announcements,
+    this.schedule,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -58,6 +60,9 @@ class HomeShell extends StatefulWidget {
 
   /// Thông báo công ty (specs/013 US3): số chưa đọc trên tab Khác, mở từ thông báo đẩy.
   final AnnouncementsController? announcements;
+
+  /// Lịch làm việc (specs/014).
+  final ScheduleController? schedule;
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -148,6 +153,7 @@ class _HomeShellState extends State<HomeShell> {
     await widget.income?.cache.clear();
     await widget.announcements?.clear();
     await widget.catalog?.repository.cache.clear();
+    await widget.schedule?.clear();
     await widget.session.logout();
   }
 
@@ -215,6 +221,7 @@ class _HomeShellState extends State<HomeShell> {
             onLogout: _logout,
             announcements: widget.announcements,
             catalog: widget.catalog,
+            schedule: widget.schedule,
           ),
         ],
       ),

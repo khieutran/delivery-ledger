@@ -9,6 +9,9 @@ import 'package:so_giao_hang/features/announcements/data/announcements_repositor
 import 'package:so_giao_hang/features/announcements/presentation/controllers/announcements_controller.dart';
 import 'package:so_giao_hang/features/announcements/presentation/screens/announcement_screen.dart';
 import 'package:so_giao_hang/features/push/push_service.dart';
+import 'package:so_giao_hang/features/schedule/data/schedule_cache.dart';
+import 'package:so_giao_hang/features/schedule/data/schedule_repository.dart';
+import 'package:so_giao_hang/features/schedule/presentation/controllers/schedule_controller.dart';
 import 'package:so_giao_hang/features/shift/presentation/controllers/shift_controller.dart';
 import 'package:so_giao_hang/features/shift/data/shift_repository.dart';
 import 'package:so_giao_hang/app/home_shell.dart';
@@ -22,6 +25,7 @@ import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../features/announcements/presentation/controllers/announcements_controller_test.dart' show AnnouncementsApi;
 import '../features/push/push_service_test.dart' show FakeMessaging;
+import '../features/schedule/presentation/controllers/schedule_controller_test.dart' show ScheduleApi;
 import '../support/test_app.dart';
 
 void main() {
@@ -189,5 +193,24 @@ void main() {
       await settle(tester);
       expect(announcementsBox.isEmpty, isTrue);
     });
+  });
+
+  testWidgets('đăng xuất xóa bản lưu lịch làm việc (specs/014)', (tester) async {
+    final scheduleBox = await Hive.openBox<dynamic>('schedule_cache', bytes: Uint8List(0));
+    final schedule = ScheduleController(
+      repository: ScheduleRepository(api: ScheduleApi(), token: () => 't'),
+      cache: ScheduleCache(scheduleBox),
+    );
+    addTearDown(schedule.dispose);
+    await scheduleBox.put('next', '2026-11-16');
+    await pumpScreen(
+      tester,
+      HomeShell(session: session, orders: orders, contacts: contacts, income: income, schedule: schedule),
+    );
+    await tester.tap(find.byKey(const Key('tab-more')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('more-logout')));
+    await settle(tester);
+    expect(scheduleBox.isEmpty, isTrue);
   });
 }
