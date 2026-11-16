@@ -54,6 +54,7 @@ export const TEST_PASSWORD = 'Example@123';
 export interface TestUserOptions {
   phone: string;
   role: 'ADMIN' | 'COURIER';
+  fullName?: string;
   password?: string;
   isActive?: boolean;
   mustChangePassword?: boolean;
@@ -68,7 +69,7 @@ export async function createAuthUser(options: TestUserOptions): Promise<string> 
       `INSERT INTO users (full_name, phone, role, password_hash, is_active, must_change_password)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [
-        'Người Mẫu',
+        options.fullName ?? 'Người Mẫu',
         options.phone,
         options.role,
         await hashPassword(options.password ?? TEST_PASSWORD),

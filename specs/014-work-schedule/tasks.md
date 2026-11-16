@@ -106,23 +106,23 @@
 
 ### Tests ⚠️
 
-- [ ] T020 [US3] Helper `backend/test/support/schedules.ts` `giveFullSchedule(userId, fromDate, toDate)` ghi `work_weeks` và `work_days` đủ hai ca; thêm lời gọi trước khi chia đơn trong các e2e đang chia: `assignment`, `completed-lock`, `courier-catalog`, `courier-reject`, `courier-orders`, `orders-assigned`, `order-standard-items`, `route-permissions`, `routes`, `runs-reassign`, `runs`, `permission-matrix` (`backend/test/*.e2e-spec.ts`).
-- [ ] T021 [P] [US3] Test e2e `backend/test/schedule-assignment.e2e-spec.ts`:
+- [X] T020 [US3] Helper `backend/test/support/schedules.ts` `giveFullSchedule(userId, fromDate, toDate)` ghi `work_weeks` và `work_days` đủ hai ca; thêm lời gọi trước khi chia đơn trong các e2e đang chia: `assignment`, `completed-lock`, `courier-catalog`, `courier-reject`, `courier-orders`, `orders-assigned`, `order-standard-items`, `route-permissions`, `routes`, `runs-reassign`, `runs`, `permission-matrix` (`backend/test/*.e2e-spec.ts`).
+- [X] T021 [P] [US3] Test e2e `backend/test/schedule-assignment.e2e-spec.ts`:
   - `POST /orders/assign` cho người thiếu ca: 409 `SCHEDULE_CONFLICT` kèm `conflicts` (mã đơn, ngày, ca), không đơn nào bị chia; người chưa đăng ký tuần đó cũng 409; đủ lịch thì chia được;
   - chia lại đơn đang giữ sang người thiếu ca: 409, đơn giữ nguyên người cũ;
   - `PATCH /orders/:id` đơn đang giữ đổi giờ từ 08:30 sang 15:00 khi người giữ chỉ có ca sáng: 409; đơn chưa chia đổi giờ thoải mái;
   - đơn không giờ: chỉ cần một ca trong ngày;
   - `GET /orders/assignees?orderIds=…`: `schedule.state` OK / MISSING (kèm `missing`) / UNREGISTERED; không truyền `orderIds` thì `schedule: null`.
-- [ ] T022 [P] [US3] Test trang quản lý:
+- [X] T022 [P] [US3] Test trang quản lý:
   - `apps/admin/test/features/orders/data/assignment_repository_test.dart` (mới hoặc bổ sung): đọc `schedule` từ JSON thật; lỗi `SCHEDULE_CONFLICT` thành lỗi có danh sách đơn.
   - `presentation/widgets/assign_dialog_test.dart`: nhãn Có lịch / Thiếu lịch / Chưa đăng ký tuần này kèm lý do; người có lịch đứng đầu; người khác không chọn được; nhận `SCHEDULE_CONFLICT` thì báo và tải lại.
   - `order_form_page_test.dart`: lưu đơn đổi giờ bị `SCHEDULE_CONFLICT` thì hiện lỗi, không đóng form.
 
 ### Implementation
 
-- [ ] T023 [US3] Backend: `SchedulesService.conflicts(...)` và `assigneeLabels(...)`; gọi trong `backend/src/orders/assignment.service.ts` (`assign`, `assignees`), `backend/src/orders/orders.service.ts` (`update`); tham số `orderIds` trong `backend/src/orders/orders.controller.ts` và dto; `OrdersModule` import `SchedulesModule`; T020, T021 xanh, các e2e cũ vẫn xanh.
-- [ ] T024 [US3] Trang quản lý: `apps/admin/lib/features/orders/data/assignment_repository.dart`, `presentation/widgets/assign_dialog.dart`, xử lý lỗi trong `presentation/screens/order_form_page.dart`; T022 xanh.
-- [ ] T025 [US3] Chạy quickstart mục 3 trên trang quản lý bản release; ghi `verification.md`.
+- [X] T023 [US3] Backend: `SchedulesService.conflicts(...)` và `assigneeLabels(...)`; gọi trong `backend/src/orders/assignment.service.ts` (`assign`, `assignees`), `backend/src/orders/orders.service.ts` (`update`); tham số `orderIds` trong `backend/src/orders/orders.controller.ts` và dto; `OrdersModule` import `SchedulesModule`; T020, T021 xanh, các e2e cũ vẫn xanh.
+- [X] T024 [US3] Trang quản lý: `apps/admin/lib/features/orders/data/assignment_repository.dart`, `presentation/widgets/assign_dialog.dart`, xử lý lỗi trong `presentation/screens/order_form_page.dart`; T022 xanh.
+- [X] T025 [US3] Chạy quickstart mục 3 trên trang quản lý bản release; ghi `verification.md`.
 
 **Checkpoint**: không chia được đơn lệch lịch.
 

@@ -5,7 +5,7 @@
 const VN_OFFSET_MS = 7 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 
-export type Shift = "MORNING" | "AFTERNOON" | "DAY";
+export type Shift = 'MORNING' | 'AFTERNOON' | 'DAY';
 
 /** Ngày dạng YYYY-MM-DD thành mốc 00:00 UTC của ngày đó (chỉ dùng để tính lịch). */
 function utcMidnight(day: string): number {
@@ -53,17 +53,14 @@ export function isLocked(day: string, now: Date): boolean {
 
 /** Ca của đơn theo giờ có mặt: trước 12:00 ca sáng, còn lại ca chiều, không giờ là cả ngày (research R4). */
 export function shiftOf(ceremonyTime: string | null): Shift {
-  if (!ceremonyTime) return "DAY";
-  return ceremonyTime < "12:00" ? "MORNING" : "AFTERNOON";
+  if (!ceremonyTime) return 'DAY';
+  return ceremonyTime < '12:00' ? 'MORNING' : 'AFTERNOON';
 }
 
 /** Ngày đăng ký có phủ ca đó không; ca cả ngày cần ít nhất một ca. */
-export function covers(
-  day: { morning: boolean; afternoon: boolean } | null,
-  shift: Shift,
-): boolean {
+export function covers(day: { morning: boolean; afternoon: boolean } | null, shift: Shift): boolean {
   if (!day) return false;
-  if (shift === "MORNING") return day.morning;
-  if (shift === "AFTERNOON") return day.afternoon;
+  if (shift === 'MORNING') return day.morning;
+  if (shift === 'AFTERNOON') return day.afternoon;
   return day.morning || day.afternoon;
 }

@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { testPool } from './support/db';
 import { insertOrders } from './support/orders';
+import { giveFullSchedule } from './support/schedules';
 
 const pool = testPool();
 const ADMIN_PHONE = '0900000641';
@@ -34,7 +35,9 @@ describe('a completed order is locked like an arrived one (Phase 6)', () => {
     await clearAuthTestData();
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     courierA = await createAuthUser({ phone: A_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierA);
     courierB = await createAuthUser({ phone: B_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierB);
     adminToken = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
     aToken = await loginToken(server.url, A_PHONE, 'COURIER_APP');
   });

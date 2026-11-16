@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { insertOrders } from './support/orders';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 // Hàng chuẩn của gói chụp vào đơn và nhãn so sánh (specs/013 US1, FR-002..FR-004, contracts/api.md).
 const ADMIN_PHONE = '0900000741';
@@ -60,6 +61,7 @@ describe('order standard items (specs/013 US1)', () => {
     await clearAuthTestData();
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     courierId = await createAuthUser({ phone: COURIER_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierId);
     adminToken = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
     courierToken = await loginToken(server.url, COURIER_PHONE, 'COURIER_APP');
     packageId = (await admin('POST', '/packages', { name: 'Gói 1', priceVnd: 1000000, items: STANDARD })).body.id;

@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { clearAuthTestData, clearOrderTestData, createAuthUser, loginToken, TEST_PASSWORD } from './support/api';
 import { insertOrders } from './support/orders';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 type Actor = 'anonymous' | 'courier' | 'admin';
 
@@ -488,6 +489,7 @@ describe('permission matrix', () => {
     await clearAuthTestData();
     await clearOrderTestData();
     courierId = await createAuthUser({ phone: '0900000501', role: 'COURIER' });
+    await giveFullSchedule(courierId);
     const adminId = await createAuthUser({
       phone: '0900000502',
       role: 'ADMIN',

@@ -34,3 +34,17 @@ Dựng lại máy chủ dev (`make up`, migration `20261115090000_014_work_sched
 | 5. Điền nhanh | Đạt. Tuần 16/11–22/11, Nhân Viên Máy Thử: mọi ngày đủ hai ca, tên rời khỏi dòng "Chưa đăng ký", thông báo nhỏ ở góc phải dưới. |
 
 Sửa thêm trong lúc kiểm: thông báo nhỏ dời sang góc phải dưới để không che hàng sửa; nút "Điền nhanh" có chỗ cố định để nút ca các hàng thẳng cột; nhãn "chưa đăng ký tuần này" xuống dòng riêng dưới tên; ảnh đại diện một chữ đầu; lỗi bỏ ca có đơn kèm mã đơn (test mới).
+
+## T025 - Chặn chia đơn theo lịch (2026-11-16)
+
+Máy chủ dev dựng lại (`make up`), trang quản lý bản release. Hai đơn giả thứ Sáu 20/11: DH000148 lúc 08:30 (ca sáng), DH000149 lúc 15:00 (ca chiều). Quản lý bỏ ca chiều 20/11 của bot Nhân Viên Máy Thử (bot chỉ làm ca sáng hôm đó).
+
+| Bước quickstart mục 3 | Kết quả |
+|---|---|
+| 1. Hộp chia đơn | Đạt. Chọn cả hai đơn: dòng "20/11 Ca sáng", "20/11 Ca chiều"; người đủ lịch "Có lịch" đứng đầu; người chưa gửi lịch tuần 16/11 làm mờ, nhãn vàng "Chưa đăng ký tuần này · Sửa lịch ở mục Lịch làm việc để chia"; ghi chú dưới danh sách. Chọn riêng DH000149: bot "Thiếu lịch · Không đăng ký ca chiều 20/11", không chọn được. |
+| 2. Gửi thẳng `POST /orders/assign` cả hai đơn cho bot | Đạt. 409 `SCHEDULE_CONFLICT` "Nhân Viên Máy Thử không đăng ký ca của 1 đơn: DH000149 (ca chiều 20/11). Sửa lịch ở mục Lịch làm việc trước.", kèm `conflicts`; không đơn nào bị chia. Chỉ DH000148 thì chia được. |
+| 3. Đổi giờ đơn đang giữ | Đạt qua API: `PATCH` DH000148 sang 15:00 trả 409 "Nhân Viên Máy Thử không đăng ký ca chiều 20/11. Sửa lịch hoặc chia lại trước.", đơn không đổi. Form đơn hiện nguyên câu này và không đóng (test widget `order_form_page_test`); chưa bấm thử trên form bản release. |
+
+Bổ sung US1 bước 5 (chấm vàng ca có đơn) trên máy ảo: bot giữ DH000148, màn Lịch làm việc thứ Sáu 20/11 Ca sáng có chấm vàng và chữ "đã có đơn"; bấm vào báo "Đã có đơn DH000148 ca này. Báo quản lý để chia lại.", ca vẫn giữ.
+
+Ghi nhận ngoài phạm vi: ở bảng đơn của trang quản lý, cột Cọc và cột Nhân viên sát nhau khi tên dài ("0đNhân Viên Máy T…"). Có từ trước Phase 8, chưa sửa.

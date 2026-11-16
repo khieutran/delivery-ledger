@@ -54,14 +54,19 @@ const courierMinh = Assignee(id: 'c2', fullName: 'Trần Văn Minh', phone: '090
 class FakeAssignment implements AssignmentRepository {
   List<Assignee> people = [courierLan, courierMinh];
   final assigneeDates = <List<DateTime>>[];
+  final assigneeOrderIds = <List<String>>[];
   final assigned = <({List<String> ids, String to})>[];
   final unassigned = <List<String>>[];
   AssignResult nextResult = const AssignResult(assigned: [], unchanged: [], skipped: []);
   Object? failure;
 
+  /// Lỗi chỉ khi chia (danh sách vẫn tải được).
+  Object? assignFailure;
+
   @override
-  Future<List<Assignee>> assignees(List<DateTime> dates) async {
+  Future<List<Assignee>> assignees(List<DateTime> dates, {List<String> orderIds = const []}) async {
     assigneeDates.add(dates);
+    assigneeOrderIds.add(orderIds);
     if (failure != null) throw failure!;
     return people;
   }
@@ -70,6 +75,7 @@ class FakeAssignment implements AssignmentRepository {
   Future<AssignResult> assign(List<String> orderIds, String assigneeId) async {
     assigned.add((ids: orderIds, to: assigneeId));
     if (failure != null) throw failure!;
+    if (assignFailure != null) throw assignFailure!;
     return nextResult.assigned.isEmpty && nextResult.skipped.isEmpty
         ? AssignResult(assigned: orderIds, unchanged: const [], skipped: const [])
         : nextResult;
@@ -90,6 +96,9 @@ class FakeOrders implements OrdersRepository {
     sampleOrder(id: 'o3', code: 'DH000003', name: 'chị Hồng', district: 'Thủ Đức', price: 2450000, status: 'CANCELLED'),
   ];
   Object? failure;
+
+  /// Lỗi khi lưu đơn đã có (ví dụ `SCHEDULE_CONFLICT`, specs/014 US3).
+  Object? updateFailure;
   final filters = <OrderFilter>[];
 
   @override
@@ -140,6 +149,7 @@ class FakeOrders implements OrdersRepository {
   @override
   Future<OrderSummary> update(String id, Map<String, dynamic> changes) async {
     updated[id] = changes;
+    if (updateFailure != null) throw updateFailure!;
     return orders.firstWhere((order) => order.id == id);
   }
 

@@ -2,7 +2,12 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req } from 
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { Roles } from '../auth/decorators';
 import { AssignmentService } from './assignment.service';
-import { parseAssigneeDates, parseAssignInput, parseUnassignInput } from './dto/assign-input.dto';
+import {
+  parseAssigneeDates,
+  parseAssigneeOrderIds,
+  parseAssignInput,
+  parseUnassignInput,
+} from './dto/assign-input.dto';
 import { parseDuplicateCheck, parseImportInput, parseOrderInput } from './dto/order-input.dto';
 import { parseOrderQuery } from './dto/order-query.dto';
 import { OrderImportService } from './order-import.service';
@@ -19,7 +24,7 @@ export class OrdersController {
   @Roles('ADMIN')
   @Get('assignees')
   assignees(@Query() query: Record<string, unknown>) {
-    return this.assignment.assignees(parseAssigneeDates(query));
+    return this.assignment.assignees(parseAssigneeDates(query), parseAssigneeOrderIds(query));
   }
 
   @Roles('ADMIN')
