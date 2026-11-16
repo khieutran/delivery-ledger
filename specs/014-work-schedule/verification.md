@@ -48,3 +48,15 @@ Máy chủ dev dựng lại (`make up`), trang quản lý bản release. Hai đ�
 Bổ sung US1 bước 5 (chấm vàng ca có đơn) trên máy ảo: bot giữ DH000148, màn Lịch làm việc thứ Sáu 20/11 Ca sáng có chấm vàng và chữ "đã có đơn"; bấm vào báo "Đã có đơn DH000148 ca này. Báo quản lý để chia lại.", ca vẫn giữ.
 
 Ghi nhận ngoài phạm vi: ở bảng đơn của trang quản lý, cột Cọc và cột Nhân viên sát nhau khi tên dài ("0đNhân Viên Máy T…"). Có từ trước Phase 8, chưa sửa.
+
+## T032 - Nhắc và thông báo trên máy ảo (2026-11-16, thứ Hai)
+
+Máy chủ dev dựng lại (`make up`, gửi qua FCM thật vì có khóa Firebase cục bộ), APK release cho máy ảo, Pixel_6 khởi động lạnh (lần đầu System UI treo màn đen, tắt máy ảo rồi khởi động lạnh lại), tài khoản bot Nhân Viên Máy Thử, app ở nền.
+
+| Bước | Kết quả |
+|---|---|
+| Quickstart 2.3: quản lý sửa ngày đã khóa của bot, máy nhận thông báo | Đạt. Quản lý bỏ ca chiều thứ Bảy 21/11 lúc 13:44:10; thông báo "Lịch làm việc đã được điều chỉnh · Quản lý sửa lịch ngày 21/11" hiện trên máy sau 2,31 giây, tính cả thời gian công cụ đọc máy ảo (SC-004: dưới 1 phút). |
+| Quickstart 4: bấm thông báo | Đạt. Mở thẳng màn Lịch làm việc, tab Tuần này 16/11–22/11; thứ Bảy 21/11 còn Ca sáng, ghi chú "Quản lý đổi: chiều nghỉ". |
+| Nhắc 08:00 Chủ nhật | Hôm nay là thứ Hai nên không thử trên máy. Có e2e `schedule-reminder.e2e-spec.ts` với giờ giả: 07:59 không nhắc; 08:00 nhắc đúng nhân viên đang hoạt động chưa gửi lịch tuần sau; khởi động lại lúc 08:05 không gửi lần hai; máy chủ bật lần đầu lúc 09:30 vẫn nhắc bù; 12:00, thứ Hai, thứ Bảy không nhắc. |
+
+Máy chủ e2e mặc định `SCHEDULE_REMINDERS=off` để nhắc không chen vào test khác (ví dụ `schedules.e2e` dùng giờ giả Chủ nhật 09:00); chỉ test nhắc bật lên.

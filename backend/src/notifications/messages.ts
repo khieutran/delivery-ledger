@@ -74,3 +74,31 @@ export function announcementPosted(announcement: { id: string; title: string }):
     data: { route: `announcement/${announcement.id}`, announcementId: announcement.id },
   };
 }
+
+/** Thứ Hai YYYY-MM-DD thành "16/11–22/11". */
+function weekLabel(weekStart: string): string {
+  const sunday = new Date(Date.parse(`${weekStart}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
+  return `${dayMonth(weekStart)}–${dayMonth(sunday)}`;
+}
+
+/** Nhắc đăng ký lịch tuần kế tiếp, gửi 08:00 Chủ nhật (specs/014 FR-010). */
+export function scheduleReminder(weekStart: string): PushMessage {
+  return {
+    kind: 'SCHEDULE_REMINDER',
+    title: 'Đăng ký lịch tuần sau',
+    body: `Tuần ${weekLabel(weekStart)}, đăng ký trước 12:00 hôm nay`,
+    data: { route: `schedule?week=${weekStart}`, week: weekStart },
+  };
+}
+
+/** Quản lý sửa một ngày (`date`) hoặc điền nhanh cả tuần (không `date`) (specs/014 FR-011). */
+export function scheduleChanged(change: { weekStart: string; date?: string }): PushMessage {
+  return {
+    kind: 'SCHEDULE_CHANGED',
+    title: 'Lịch làm việc đã được điều chỉnh',
+    body: change.date
+      ? `Quản lý sửa lịch ngày ${dayMonth(change.date)}`
+      : `Quản lý điền lịch tuần ${weekLabel(change.weekStart)}`,
+    data: { route: `schedule?week=${change.weekStart}`, week: change.weekStart },
+  };
+}

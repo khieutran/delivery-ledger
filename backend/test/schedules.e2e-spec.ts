@@ -316,6 +316,32 @@ describe('work schedule (specs/014)', () => {
       expect((await pool.query('SELECT 1 FROM work_day_changes WHERE actor_id = $1', [adminId])).rowCount).toBe(1);
     });
 
+    it('a manager change queues one SCHEDULE_CHANGED for the courier; own changes and no-ops do not', async () => {
+      const changes = async () =>
+        (
+          await pool.query<{ body: string; data: { route: string } }>(
+            "SELECT body, data FROM notifications WHERE recipient_id = $1 AND kind = 'SCHEDULE_CHANGED' ORDER BY created_at",
+            [courierId],
+          )
+        ).rows;
+      await courier('PUT', '/me/schedule', { weekStart: NEXT, baseVersion: null, days: week(NEXT) });
+      expect(await changes()).toEqual([]);
+
+      const day = { morning: true, afternoon: false, note: '' };
+      expect((await admin('PUT', `/schedules/${courierId}/days/2026-11-18`, day)).status).toBe(200);
+      expect((await admin('PUT', `/schedules/${courierId}/days/2026-11-18`, day)).status).toBe(200);
+      expect(await changes()).toEqual([
+        { body: 'Quản lý sửa lịch ngày 18/11', data: { route: `schedule?week=${NEXT}`, week: NEXT } },
+      ]);
+
+      expect((await admin('POST', `/schedules/${courierId}/fill`, { weekStart: NEXT })).status).toBe(200);
+      expect((await admin('POST', `/schedules/${courierId}/fill`, { weekStart: NEXT })).status).toBe(200);
+      expect((await changes()).map((row) => row.body)).toEqual([
+        'Quản lý sửa lịch ngày 18/11',
+        'Quản lý điền lịch tuần 16/11–22/11',
+      ]);
+    });
+
     it('cannot drop a shift with held orders; unknown courier is 404', async () => {
       await admin('PUT', `/schedules/${courierId}/days/2026-11-18`, {
         morning: false,

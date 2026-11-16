@@ -136,20 +136,20 @@
 
 ### Tests ⚠️
 
-- [ ] T026 [P] [US4] Unit test `backend/src/notifications/messages.spec.ts`: tin `SCHEDULE_REMINDER` và `SCHEDULE_CHANGED` (tiêu đề, nội dung, `data.route = schedule?week=<thứ Hai>`).
-- [ ] T027 [P] [US4] Test e2e `backend/test/schedule-reminder.e2e-spec.ts` (mỗi trường hợp bật máy chủ test với `SCHEDULE_FAKE_NOW` khác nhau):
+- [X] T026 [P] [US4] Unit test `backend/src/notifications/messages.spec.ts`: tin `SCHEDULE_REMINDER` và `SCHEDULE_CHANGED` (tiêu đề, nội dung, `data.route = schedule?week=<thứ Hai>`).
+- [X] T027 [P] [US4] Test e2e `backend/test/schedule-reminder.e2e-spec.ts` (mỗi trường hợp bật máy chủ test với `SCHEDULE_FAKE_NOW` khác nhau):
   - Chủ nhật 07:59: không nhắc; 08:00: nhắc đúng nhân viên đang hoạt động chưa gửi lịch tuần kế tiếp (không nhắc người đã gửi, người bị khóa, quản lý);
   - dừng rồi bật lại máy chủ cùng mốc 08:05: không thêm thông báo; 12:00 trở đi: không nhắc; thứ Hai: không nhắc.
-- [ ] T028 [P] [US4] Bổ sung `backend/test/schedules.e2e-spec.ts`: quản lý sửa ngày hoặc điền nhanh xếp một `SCHEDULE_CHANGED` cho nhân viên; nhân viên tự gửi thì không; sửa mà không đổi gì thì không.
-- [ ] T029 [P] [US4] Test app nhân viên:
+- [X] T028 [P] [US4] Bổ sung `backend/test/schedules.e2e-spec.ts`: quản lý sửa ngày hoặc điền nhanh xếp một `SCHEDULE_CHANGED` cho nhân viên; nhân viên tự gửi thì không; sửa mà không đổi gì thì không.
+- [X] T029 [P] [US4] Test app nhân viên:
   - `apps/mobile/test/features/push/push_service_test.dart`: nhận `schedule?week=YYYY-MM-DD`, bỏ route lạ.
   - `apps/mobile/test/app/home_shell_test.dart`: route `schedule?week=…` mở thẳng màn lịch đúng tuần.
 
 ### Implementation
 
-- [ ] T030 [US4] Backend: tin mới trong `backend/src/notifications/messages.ts`; `backend/src/schedules/schedule-reminder.service.ts` (mỗi phút, chống trùng bằng `schedule_reminders`); thông báo khi quản lý sửa trong `schedules.service.ts`; T026–T028 xanh.
-- [ ] T031 [US4] App nhân viên: route mới trong `apps/mobile/lib/features/push/push_service.dart` và `apps/mobile/lib/app/home_shell.dart`; T029 xanh.
-- [ ] T032 [US4] Chạy quickstart mục 2.3 và 4 trên máy ảo: quản lý sửa lịch bot, ghi giờ lưu và giờ thông báo tới máy (SC-004 ≤ 1 phút), bấm mở đúng tuần. Ghi `verification.md`.
+- [X] T030 [US4] Backend: tin mới trong `backend/src/notifications/messages.ts`; `backend/src/schedules/schedule-reminder.service.ts` (mỗi phút, chống trùng bằng `schedule_reminders`); thông báo khi quản lý sửa trong `schedules.service.ts`; T026–T028 xanh.
+- [X] T031 [US4] App nhân viên: route mới trong `apps/mobile/lib/features/push/push_service.dart` và `apps/mobile/lib/app/home_shell.dart`; T029 xanh.
+- [X] T032 [US4] Chạy quickstart mục 2.3 và 4 trên máy ảo: quản lý sửa lịch bot, ghi giờ lưu và giờ thông báo tới máy (SC-004 ≤ 1 phút), bấm mở đúng tuần. Ghi `verification.md`.
 
 **Checkpoint**: đủ bốn story.
 

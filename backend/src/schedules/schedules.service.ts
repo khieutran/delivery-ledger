@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error';
 import { Prisma } from '../generated/prisma/client';
+import { scheduleChanged } from '../notifications/messages';
+import { NotificationsService } from '../notifications/notifications.service';
 import { orderCode } from '../orders/dto/order-response.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { type CourierWeekInput, type DayInput, weekOutOfRange } from './dto/schedule.dto';
@@ -40,6 +42,7 @@ export class SchedulesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: ScheduleClock,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ---------- đọc ----------
@@ -324,7 +327,7 @@ export class SchedulesService {
       const values = await this.dayValues(tx, userId, weekStart);
       const before = values.get(input.date);
       const after = toValue(input);
-      if (sameValue(before ?? EMPTY, after)) return false;
+      if (sameValue(before ?? EMPTY, after)) return [];
       const held = await this.heldOrders(tx, userId, input.date, input.date);
       const blocked = this.droppedWithOrders(input.date, before ?? EMPTY, after, held);
       if (blocked.length) {
@@ -334,9 +337,11 @@ export class SchedulesService {
       }
       await this.writeDay(tx, userId, input.date, before, after, actorId);
       await this.markSubmittedIfMissing(tx, userId, weekStart, actorId);
-      return true;
+      // Quản lý sửa thì báo nhân viên; lưu lại y như cũ thì không (FR-011).
+      return [await this.notifications.enqueue(tx, userId, scheduleChanged({ weekStart, date: input.date }))];
     });
-    return { changed, weekStart, week: await this.managerWeek(weekStart) };
+    this.notifications.dispatch(changed);
+    return { changed: changed.length > 0, weekStart, week: await this.managerWeek(weekStart) };
   }
 
   /** "Điền nhanh": bật hai ca cả 7 ngày, giữ ghi chú (`POST /schedules/:userId/fill`). */
@@ -358,9 +363,10 @@ export class SchedulesService {
         any = true;
       }
       await this.markSubmittedIfMissing(tx, userId, weekStart, actorId);
-      return any;
+      return any ? [await this.notifications.enqueue(tx, userId, scheduleChanged({ weekStart }))] : [];
     });
-    return { changed, week: await this.managerWeek(weekStart) };
+    this.notifications.dispatch(changed);
+    return { changed: changed.length > 0, week: await this.managerWeek(weekStart) };
   }
 
   /** Quản lý sửa thì tuần coi như đã đăng ký; giữ giờ gửi của nhân viên nếu đã có. */

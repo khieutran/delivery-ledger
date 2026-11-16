@@ -12,6 +12,7 @@ import 'package:so_giao_hang/features/push/push_service.dart';
 import 'package:so_giao_hang/features/schedule/data/schedule_cache.dart';
 import 'package:so_giao_hang/features/schedule/data/schedule_repository.dart';
 import 'package:so_giao_hang/features/schedule/presentation/controllers/schedule_controller.dart';
+import 'package:so_giao_hang/features/schedule/presentation/screens/schedule_screen.dart';
 import 'package:so_giao_hang/features/shift/presentation/controllers/shift_controller.dart';
 import 'package:so_giao_hang/features/shift/data/shift_repository.dart';
 import 'package:so_giao_hang/app/home_shell.dart';
@@ -212,5 +213,44 @@ void main() {
     await tester.tap(find.byKey(const Key('more-logout')));
     await settle(tester);
     expect(scheduleBox.isEmpty, isTrue);
+  });
+
+  testWidgets('bấm thông báo đẩy schedule?week=<thứ Hai> mở thẳng màn lịch đúng tuần (specs/014 US4)', (tester) async {
+    final scheduleBox = await Hive.openBox<dynamic>('schedule_cache', bytes: Uint8List(0));
+    final schedule = ScheduleController(
+      repository: ScheduleRepository(api: ScheduleApi(), token: () => 't'),
+      cache: ScheduleCache(scheduleBox),
+      now: () => DateTime.utc(2026, 11, 16, 2),
+    );
+    addTearDown(schedule.dispose);
+    final messaging = FakeMessaging();
+    final prefs = await Hive.openBox<dynamic>('push_preferences', bytes: Uint8List(0));
+    final push = PushService(
+      gateway: messaging,
+      api: api,
+      prefs: prefs,
+      sessionToken: () => session.token,
+      platform: 'ANDROID',
+      onRoute: (_) {},
+      onBanner: (_) {},
+      onReload: () {},
+    );
+    addTearDown(() async {
+      await push.dispose();
+      await messaging.refreshes.close();
+      await messaging.foreground.close();
+      await messaging.opened.close();
+    });
+    await pumpScreen(
+      tester,
+      HomeShell(session: session, orders: orders, contacts: contacts, income: income, push: push, schedule: schedule),
+    );
+    messaging.opened.add(
+      const PushMessage(title: 'Lịch làm việc đã được điều chỉnh', route: 'schedule?week=2026-11-16'),
+    );
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(ScheduleScreen), findsOneWidget);
+    expect(schedule.week?.weekStart, '2026-11-16');
   });
 }

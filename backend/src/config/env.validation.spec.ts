@@ -26,6 +26,7 @@ describe('validateEnv', () => {
       push: { driver: 'fake' },
       uploadDir: resolve('uploads'),
       scheduleFakeNow: null,
+      scheduleReminders: true,
     });
   });
 
@@ -43,6 +44,12 @@ describe('validateEnv', () => {
       expect(() => validateEnv({ ...valid, APP_ENV: 'production', SCHEDULE_FAKE_NOW: '2026-11-15T01:00:00.000Z' }))
         .toThrow('SCHEDULE_FAKE_NOW');
     });
+  });
+
+  it('SCHEDULE_REMINDERS=off turns the Sunday reminder off (e2e servers), anything else is on', () => {
+    expect(validateEnv({ ...valid, SCHEDULE_REMINDERS: 'off' }).scheduleReminders).toBe(false);
+    expect(validateEnv({ ...valid, SCHEDULE_REMINDERS: 'on' }).scheduleReminders).toBe(true);
+    expect(() => validateEnv({ ...valid, SCHEDULE_REMINDERS: 'tắt' })).toThrow('SCHEDULE_REMINDERS');
   });
 
   it('resolves UPLOAD_DIR to an absolute folder for arrival photos', () => {

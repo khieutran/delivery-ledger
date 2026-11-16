@@ -18,6 +18,7 @@ import '../features/income/presentation/screens/income_screen.dart';
 import '../features/more/presentation/screens/more_page.dart';
 import '../features/push/push_service.dart';
 import '../features/schedule/presentation/controllers/schedule_controller.dart';
+import '../features/schedule/presentation/screens/schedule_screen.dart';
 import '../features/shift/presentation/controllers/shift_controller.dart';
 import 'app_theme.dart';
 
@@ -113,6 +114,15 @@ class _HomeShellState extends State<HomeShell> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => AnnouncementScreen(controller: announcements, id: route.substring(13)),
+        ),
+      );
+      return;
+    }
+    final schedule = widget.schedule;
+    if (route.startsWith('schedule?week=') && schedule != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ScheduleScreen(controller: schedule, initialWeek: route.substring(14)),
         ),
       );
       return;

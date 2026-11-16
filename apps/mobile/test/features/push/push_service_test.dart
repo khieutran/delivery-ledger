@@ -136,4 +136,13 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(routes, ['announcement/3f2a1c9e-0b7d-4e55-9a10-2c7d6e8f9a01']);
   });
+
+  test('nhắc và đổi lịch mở route schedule?week=<thứ Hai>; route lạ bị bỏ (specs/014 US4)', () async {
+    await service.start();
+    messaging.opened.add(const PushMessage(title: 'Đăng ký lịch tuần sau', route: 'schedule?week=2026-11-16'));
+    messaging.opened.add(const PushMessage(title: 'Lạ', route: 'schedule?week=16/11'));
+    messaging.opened.add(const PushMessage(title: 'Lạ', route: 'schedule?week=2026-11-16&x=1'));
+    await Future<void>.delayed(Duration.zero);
+    expect(routes, ['schedule?week=2026-11-16']);
+  });
 }
