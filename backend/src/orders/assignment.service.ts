@@ -5,6 +5,7 @@ import { ordersAssigned, orderUnassigned } from '../notifications/messages';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RunsService } from '../runs/runs.service';
+import { SchedulesService } from '../schedules/schedules.service';
 import { orderCode } from './dto/order-response.dto';
 import { recordEvents } from './order-events';
 
@@ -34,10 +35,14 @@ export class AssignmentService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly runs: RunsService,
+    private readonly schedules: SchedulesService,
   ) {}
 
-  /** Nhân viên đang hoạt động, kèm số đơn đang giữ trong các ngày đã cho. */
-  async assignees(dates: string[]) {
+  /**
+   * Nhân viên đang hoạt động, kèm số đơn đang giữ trong các ngày đã cho. Có `orderIds` thì kèm nhãn lịch so với các
+   * đơn đó (specs/014 US3); không có thì `schedule: null`.
+   */
+  async assignees(dates: string[], orderIds: string[] = []) {
     const couriers = await this.prisma.user.findMany({
       where: { role: 'COURIER', isActive: true },
       select: { id: true, fullName: true, phone: true },
@@ -53,7 +58,20 @@ export class AssignmentService {
       _count: { _all: true },
     });
     const byId = new Map(counts.map((row) => [row.assigneeId, row._count._all]));
-    return couriers.map((courier) => ({ ...courier, orderCount: byId.get(courier.id) ?? 0 }));
+    const chosen = orderIds.length
+      ? await this.prisma.order.findMany({
+          where: { id: { in: orderIds } },
+          select: { ceremonyDate: true, ceremonyTime: true },
+        })
+      : [];
+    const labels = orderIds.length
+      ? await this.schedules.assigneeLabels(couriers.map((courier) => courier.id), chosen)
+      : null;
+    return couriers.map((courier) => ({
+      ...courier,
+      orderCount: byId.get(courier.id) ?? 0,
+      schedule: labels?.get(courier.id) ?? null,
+    }));
   }
 
   async assign(orderIds: string[], assigneeId: string, actorId: string) {
@@ -78,6 +96,8 @@ export class AssignmentService {
         else fresh.push(order);
       }
       const changed = [...fresh, ...moved];
+      // Lệch lịch thì không chia đơn nào (FR-013, FR-014).
+      await this.schedules.assertCovers(tx, assigneeId, changed);
       for (const order of moved) await this.runs.closeOpenRun(tx, order.id, 'REASSIGNED');
       if (changed.length) {
         await tx.order.updateMany({

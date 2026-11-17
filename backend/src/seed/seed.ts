@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hashPassword } from '../auth/password';
 import { PrismaClient, user_role } from '../generated/prisma/client';
+import { addDays, daysOf, todayVn, weekStartOf } from '../schedules/week';
 
 /** Mật khẩu của tài khoản giả, chỉ dùng cho dữ liệu mẫu. */
 const SAMPLE_PASSWORD = '123456';
@@ -95,6 +96,36 @@ async function seedCompany(prisma: PrismaClient): Promise<void> {
   await prisma.companySettings.updateMany({ where: { id: 1, phone: '' }, data: { phone: '0900000100' } });
 }
 
+/**
+ * Lịch giả tuần này cho nhân viên mẫu (specs/014): thứ Hai tới thứ Bảy đủ hai ca, Chủ nhật nghỉ, một ghi chú.
+ * Tuần sau để trống để thấy cảnh "chưa đăng ký". Đã có lịch tuần này thì không ghi đè.
+ */
+async function seedSchedule(prisma: PrismaClient, courierId: string): Promise<void> {
+  const weekStart = weekStartOf(todayVn(new Date()));
+  const asDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
+  const key = { userId_weekStart: { userId: courierId, weekStart: asDate(weekStart) } };
+  if (await prisma.workWeek.findUnique({ where: key })) return;
+  const sunday = addDays(weekStart, 6);
+  await prisma.$transaction([
+    prisma.workWeek.create({
+      data: { userId: courierId, weekStart: asDate(weekStart), submittedAt: new Date(), submittedById: courierId },
+    }),
+    prisma.workDay.createMany({
+      data: daysOf(weekStart)
+        .filter((day) => day !== sunday)
+        .map((day, index) => ({
+          userId: courierId,
+          day: asDate(day),
+          morning: true,
+          afternoon: true,
+          note: index === 2 ? 'Chiều về trước 17:00' : '',
+          updatedById: courierId,
+        })),
+      skipDuplicates: true,
+    }),
+  ]);
+}
+
 async function main(): Promise<void> {
   if (process.env.APP_ENV === 'production') {
     throw new Error('Seed is disabled in production');
@@ -104,6 +135,7 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   try {
+    let courierId = '';
     for (const user of [
       { fullName: 'Quản Lý Mẫu', phone: '0900000001', role: user_role.ADMIN },
       { fullName: 'Nhân Viên Mẫu', phone: '0900000002', role: user_role.COURIER },
@@ -113,6 +145,7 @@ async function main(): Promise<void> {
         create: user,
         update: user,
       });
+      if (user.role === user_role.COURIER) courierId = saved.id;
       // Chạy lại seed không ghi đè mật khẩu đã đổi.
       if (!saved.passwordHash) {
         await prisma.user.update({
@@ -124,6 +157,7 @@ async function main(): Promise<void> {
     await seedCatalog(prisma);
     await seedPaymentAccount(prisma);
     await seedCompany(prisma);
+    await seedSchedule(prisma, courierId);
   } finally {
     await prisma.$disconnect();
   }

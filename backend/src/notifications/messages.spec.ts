@@ -1,4 +1,12 @@
-import { announcementPosted, ordersAssigned, orderCancelled, orderChanged, orderUnassigned } from './messages';
+import {
+  announcementPosted,
+  ordersAssigned,
+  orderCancelled,
+  orderChanged,
+  orderUnassigned,
+  scheduleChanged,
+  scheduleReminder,
+} from './messages';
 
 const order = { id: 'o1', code: 'DH000012', customerName: 'chị Lan', ceremonyDate: '2026-11-12' };
 
@@ -52,5 +60,24 @@ describe('push messages', () => {
       body: 'Từ 20/11 nhận hàng lúc 7:00',
       data: { route: 'announcement/a1', announcementId: 'a1' },
     });
+  });
+
+  it('reminds to register next week and opens that week (specs/014 FR-010)', () => {
+    expect(scheduleReminder('2026-11-16')).toEqual({
+      kind: 'SCHEDULE_REMINDER',
+      title: 'Đăng ký lịch tuần sau',
+      body: 'Tuần 16/11–22/11, đăng ký trước 12:00 hôm nay',
+      data: { route: 'schedule?week=2026-11-16', week: '2026-11-16' },
+    });
+  });
+
+  it('tells the courier the manager changed a day or filled the week (specs/014 FR-011)', () => {
+    expect(scheduleChanged({ weekStart: '2026-11-16', date: '2026-11-18' })).toEqual({
+      kind: 'SCHEDULE_CHANGED',
+      title: 'Lịch làm việc đã được điều chỉnh',
+      body: 'Quản lý sửa lịch ngày 18/11',
+      data: { route: 'schedule?week=2026-11-16', week: '2026-11-16' },
+    });
+    expect(scheduleChanged({ weekStart: '2026-11-16' }).body).toBe('Quản lý điền lịch tuần 16/11–22/11');
   });
 });

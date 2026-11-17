@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { clearAuthTestData, clearOrderTestData, createAuthUser, loginToken, TEST_PASSWORD } from './support/api';
 import { insertOrders } from './support/orders';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 type Actor = 'anonymous' | 'courier' | 'admin';
 
@@ -112,6 +113,36 @@ const MATRIX: Case[] = [
     method: 'PATCH',
     path: '/templates/:template',
     body: { isActive: true },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  // specs/014 US1: lịch của chính nhân viên.
+  {
+    method: 'GET',
+    path: '/me/schedule',
+    expected: { anonymous: 401, courier: 200, admin: 403 },
+  },
+  {
+    method: 'PUT',
+    path: '/me/schedule',
+    body: { weekStart: 'x', baseVersion: null, days: [] },
+    expected: { anonymous: 401, courier: 400, admin: 403 },
+  },
+  // specs/014 US2: quản lý xem và sửa lịch; `:id` là nhân viên giao.
+  {
+    method: 'GET',
+    path: '/schedules?week=2026-11-16',
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'PUT',
+    path: '/schedules/:id/days/2026-11-18',
+    body: { morning: true, afternoon: true, note: '' },
+    expected: { anonymous: 401, courier: 403, admin: 200 },
+  },
+  {
+    method: 'POST',
+    path: '/schedules/:id/fill',
+    body: { weekStart: '2026-11-16' },
     expected: { anonymous: 401, courier: 403, admin: 200 },
   },
   // specs/013 US3: thông báo không có nên 404; quyền vẫn được kiểm trước.
@@ -458,6 +489,7 @@ describe('permission matrix', () => {
     await clearAuthTestData();
     await clearOrderTestData();
     courierId = await createAuthUser({ phone: '0900000501', role: 'COURIER' });
+    await giveFullSchedule(courierId);
     const adminId = await createAuthUser({
       phone: '0900000502',
       role: 'ADMIN',

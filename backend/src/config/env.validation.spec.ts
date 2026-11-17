@@ -25,7 +25,31 @@ describe('validateEnv', () => {
       corsOrigins: ['http://localhost:8080'],
       push: { driver: 'fake' },
       uploadDir: resolve('uploads'),
+      scheduleFakeNow: null,
+      scheduleReminders: true,
     });
+  });
+
+  describe('SCHEDULE_FAKE_NOW (specs/014 research R12)', () => {
+    it('reads a fixed time for e2e', () => {
+      expect(validateEnv({ ...valid, APP_ENV: 'test', SCHEDULE_FAKE_NOW: '2026-11-15T01:00:00.000Z' }).scheduleFakeNow)
+        .toEqual(new Date('2026-11-15T01:00:00.000Z'));
+    });
+
+    it('rejects an unreadable time', () => {
+      expect(() => validateEnv({ ...valid, SCHEDULE_FAKE_NOW: 'chủ nhật' })).toThrow('SCHEDULE_FAKE_NOW');
+    });
+
+    it('is refused in production', () => {
+      expect(() => validateEnv({ ...valid, APP_ENV: 'production', SCHEDULE_FAKE_NOW: '2026-11-15T01:00:00.000Z' }))
+        .toThrow('SCHEDULE_FAKE_NOW');
+    });
+  });
+
+  it('SCHEDULE_REMINDERS=off turns the Sunday reminder off (e2e servers), anything else is on', () => {
+    expect(validateEnv({ ...valid, SCHEDULE_REMINDERS: 'off' }).scheduleReminders).toBe(false);
+    expect(validateEnv({ ...valid, SCHEDULE_REMINDERS: 'on' }).scheduleReminders).toBe(true);
+    expect(() => validateEnv({ ...valid, SCHEDULE_REMINDERS: 'tắt' })).toThrow('SCHEDULE_REMINDERS');
   });
 
   it('resolves UPLOAD_DIR to an absolute folder for arrival photos', () => {

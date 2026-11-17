@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { insertOrders } from './support/orders';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 const pool = testPool();
 const ADMIN_PHONE = '0900000991';
@@ -44,7 +45,9 @@ describe('courier rejects an assigned order', () => {
     await clearAuthTestData();
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     courierA = await createAuthUser({ phone: A_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierA);
     courierB = await createAuthUser({ phone: B_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierB);
     adminToken = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
     aToken = await loginToken(server.url, A_PHONE, 'COURIER_APP');
     bToken = await loginToken(server.url, B_PHONE, 'COURIER_APP');

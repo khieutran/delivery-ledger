@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { insertOrders } from './support/orders';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 const pool = testPool();
 const ADMIN_PHONE = '0900000971';
@@ -37,6 +38,7 @@ describe('orders that have been assigned', () => {
     await clearAuthTestData();
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     courierId = await createAuthUser({ phone: COURIER_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierId);
     token = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
   });
 
@@ -104,6 +106,7 @@ describe('orders that have been assigned', () => {
   it('returns the history newest first with the people involved', async () => {
     const [id] = await assigned();
     const other = await createAuthUser({ phone: '0900000973', role: 'COURIER' });
+    await giveFullSchedule(other);
     await call()('POST', '/orders/assign', { orderIds: [id], assigneeId: other });
     await call()('POST', '/orders/unassign', { orderIds: [id] });
 

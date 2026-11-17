@@ -14,12 +14,13 @@ import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RoutesModule } from './routes/routes.module';
 import { RunsModule } from './runs/runs.module';
+import { SchedulesModule } from './schedules/schedules.module';
 import { SettingsModule } from './settings/settings.module';
 import { CompletionsModule } from './completions/completions.module';
 import { EarningsModule } from './earnings/earnings.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule, CompletionsModule, EarningsModule, AnnouncementsModule],
+  imports: [ConfigModule, PrismaModule, AuthModule, HealthModule, UsersModule, CatalogModule, NotificationsModule, DevicesModule, OrdersModule, CourierOrdersModule, SettingsModule, RoutesModule, RunsModule, CompletionsModule, EarningsModule, AnnouncementsModule, SchedulesModule],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule {}

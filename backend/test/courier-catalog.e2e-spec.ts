@@ -1,6 +1,7 @@
 import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, loginToken } from './support/api';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 // Tra cứu của nhân viên (specs/013 US2, US4, US5, contracts/api.md).
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 7), Buffer.from([0xff, 0xd9])]);
@@ -36,7 +37,7 @@ describe('courier catalog (specs/013)', () => {
     await clearOrderTestData();
     await clearAuthTestData();
     await createAuthUser({ phone: '0900000771', role: 'ADMIN' });
-    await createAuthUser({ phone: '0900000772', role: 'COURIER' });
+    await giveFullSchedule(await createAuthUser({ phone: '0900000772', role: 'COURIER' }));
     adminToken = await loginToken(server.url, '0900000771', 'ADMIN_WEB');
     courierToken = await loginToken(server.url, '0900000772', 'COURIER_APP');
   });

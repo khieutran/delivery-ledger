@@ -8,6 +8,8 @@ import '../../../announcements/presentation/screens/announcements_screen.dart';
 import '../../../catalog/presentation/controllers/catalog_controller.dart';
 import '../../../catalog/presentation/screens/catalog_screen.dart';
 import '../../../catalog/presentation/screens/company_screen.dart';
+import '../../../schedule/presentation/controllers/schedule_controller.dart';
+import '../../../schedule/presentation/screens/schedule_screen.dart';
 
 /// Tra cứu (thông báo, gói và mẫu, công ty), hồ sơ, đổi mật khẩu, kiểm tra kết nối và đăng xuất.
 class MorePage extends StatelessWidget {
@@ -18,6 +20,7 @@ class MorePage extends StatelessWidget {
     this.onLogout,
     this.announcements,
     this.catalog,
+    this.schedule,
   });
 
   final SessionController controller;
@@ -27,6 +30,9 @@ class MorePage extends StatelessWidget {
 
   /// Gói và mẫu, Công ty (specs/013 US4, US5); không có thì không có hai mục này.
   final CatalogController? catalog;
+
+  /// Lịch làm việc (specs/014); không có thì không có mục.
+  final ScheduleController? schedule;
   final VoidCallback onCheckConnection;
   final VoidCallback? onLogout;
 
@@ -58,13 +64,22 @@ class MorePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (announcements != null || catalog != null) ...[
+                if (schedule != null || announcements != null || catalog != null) ...[
                   Material(
                     color: AppPalette.surface,
                     borderRadius: BorderRadius.circular(18),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
+                        if (schedule != null) ...[
+                          _Item(
+                            key: const Key('more-schedule'),
+                            icon: Icons.calendar_month_outlined,
+                            label: 'Lịch làm việc',
+                            onTap: () => _open(context, ScheduleScreen(controller: schedule!)),
+                          ),
+                          if (announcements != null || catalog != null) const Divider(height: 1),
+                        ],
                         if (announcements != null)
                           ListenableBuilder(
                             listenable: announcements!,

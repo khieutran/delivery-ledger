@@ -31,6 +31,9 @@ import 'features/income/presentation/controllers/income_controller.dart';
 import 'features/shift/data/shift_repository.dart';
 import 'features/shift/presentation/controllers/shift_controller.dart';
 import 'features/push/push_service.dart';
+import 'features/schedule/data/schedule_cache.dart';
+import 'features/schedule/data/schedule_repository.dart';
+import 'features/schedule/presentation/controllers/schedule_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,6 +48,7 @@ Future<void> main() async {
   final incomeBox = await Hive.openBox<dynamic>('income_cache');
   final catalogBox = await Hive.openBox<dynamic>('catalog_cache');
   final announcementsBox = await Hive.openBox<dynamic>('announcements_cache');
+  final scheduleBox = await Hive.openBox<dynamic>('schedule_cache');
   final api = HttpApiClient(baseUrl: ApiConfig.resolve());
   final session = SessionController(api: api, store: SecureSessionStore(), app: 'COURIER_APP');
   final repository = CourierOrdersRepository(api: api, box: ordersBox, token: () => session.token);
@@ -82,6 +86,10 @@ Future<void> main() async {
   final catalog = CatalogController(
     CatalogRepository(api: api, token: () => session.token, cache: CatalogCache(catalogBox)),
   );
+  final schedule = ScheduleController(
+    repository: ScheduleRepository(api: api, token: () => session.token),
+    cache: ScheduleCache(scheduleBox),
+  );
   final announcements = AnnouncementsController(
     repository: AnnouncementsRepository(api: api, token: () => session.token),
     cache: AnnouncementsCache(announcementsBox),
@@ -115,6 +123,7 @@ Future<void> main() async {
       income: income,
       catalog: catalog,
       announcements: announcements,
+      schedule: schedule,
     ),
   );
   await session.start();
@@ -135,6 +144,7 @@ class SoGiaoHangApp extends StatefulWidget {
     required this.income,
     required this.catalog,
     required this.announcements,
+    required this.schedule,
   });
   final SessionController session;
   final AssignedOrdersController orders;
@@ -146,6 +156,7 @@ class SoGiaoHangApp extends StatefulWidget {
   final IncomeController income;
   final CatalogController catalog;
   final AnnouncementsController announcements;
+  final ScheduleController schedule;
   @override
   State<SoGiaoHangApp> createState() => _SoGiaoHangAppState();
 }
@@ -191,6 +202,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
       widget.income.cache.clear();
       widget.catalog.repository.cache.clear();
       widget.announcements.clear();
+      widget.schedule.clear();
       widget.orders.reminders?.scheduler.cancelAll();
     }
   }
@@ -228,6 +240,7 @@ class _SoGiaoHangAppState extends State<SoGiaoHangApp> {
         income: widget.income,
         catalog: widget.catalog,
         announcements: widget.announcements,
+        schedule: widget.schedule,
       ),
     ),
   );

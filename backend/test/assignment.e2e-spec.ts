@@ -2,6 +2,7 @@ import { startServer } from './start-server';
 import { apiCaller, clearAuthTestData, clearOrderTestData, createAuthUser, fastestMs, loginToken } from './support/api';
 import { insertManyOrders, insertOrders } from './support/orders';
 import { testPool } from './support/db';
+import { giveFullSchedule } from './support/schedules';
 
 const pool = testPool();
 const ADMIN_PHONE = '0900000961';
@@ -61,7 +62,9 @@ describe('assign orders to couriers', () => {
     await clearAuthTestData();
     adminId = await createAuthUser({ phone: ADMIN_PHONE, role: 'ADMIN' });
     courierA = await createAuthUser({ phone: A_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierA);
     courierB = await createAuthUser({ phone: B_PHONE, role: 'COURIER' });
+    await giveFullSchedule(courierB);
     lockedId = await createAuthUser({ phone: LOCKED_PHONE, role: 'COURIER', isActive: false });
     adminToken = await loginToken(server.url, ADMIN_PHONE, 'ADMIN_WEB');
     // Máy của A để thông báo có nơi nhận.
@@ -175,8 +178,9 @@ describe('assign orders to couriers', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual([
-      { id: courierA, fullName: 'Người Mẫu', phone: A_PHONE, orderCount: 2 },
-      { id: courierB, fullName: 'Người Mẫu', phone: B_PHONE, orderCount: 0 },
+      // Không hỏi kèm đơn thì không có nhãn lịch (specs/014 US3).
+      { id: courierA, fullName: 'Người Mẫu', phone: A_PHONE, orderCount: 2, schedule: null },
+      { id: courierB, fullName: 'Người Mẫu', phone: B_PHONE, orderCount: 0, schedule: null },
     ]);
     expect((await admin()('GET', '/orders/assignees?dates=12/11/2026')).status).toBe(400);
   });

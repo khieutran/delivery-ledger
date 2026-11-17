@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:so_giao_hang_admin/app/admin_shell.dart';
 import 'package:so_giao_hang_admin/app/app.dart';
 import 'package:so_giao_hang_core/so_giao_hang_core.dart';
+import '../features/schedule/data/schedule_repository_test.dart' show managerWeekJson;
 
 const _admin = AuthUser(
   id: 'a1',
@@ -29,6 +30,7 @@ class _Api implements ApiClient {
   Future<dynamic> request(String method, String path, {String? token, Object? body}) async {
     if (path == '/me') return {..._admin.toJson(), 'isActive': true};
     if (path == '/settings') return {'name': '', 'address': '', 'nearMinutes': 60, 'updatedAt': null, 'updatedBy': null};
+    if (path.startsWith('/schedules')) return managerWeekJson();
     if (path.startsWith('/orders/assignees')) return <dynamic>[];
     if (path.startsWith('/orders')) return {'items': <dynamic>[], 'total': 0, 'districtCounts': <String, dynamic>{}};
     return <dynamic>[];
@@ -53,7 +55,7 @@ void main() {
 
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('Quản Lý Mẫu'), findsOneWidget);
-    for (final label in ['Đơn hàng', 'Bảng giá', 'Thông báo', 'Nhân viên', 'Đối soát', 'Cài đặt']) {
+    for (final label in ['Đơn hàng', 'Bảng giá', 'Thông báo', 'Lịch làm việc', 'Nhân viên', 'Đối soát', 'Cài đặt']) {
       expect(find.text(label), findsWidgets);
     }
 

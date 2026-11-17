@@ -13,6 +13,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { recordEvents } from './order-events';
 import { LIVE_RUN, toRun } from '../runs/dto/run.dto';
 import { RunsService } from '../runs/runs.service';
+import { SchedulesService } from '../schedules/schedules.service';
 import { lateOf, lateSql } from './late';
 import { dueOf, toCompletion } from '../completions/dto/completion.dto';
 import { toManagerWage } from '../earnings/dto/wage.dto';
@@ -67,6 +68,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly runs: RunsService,
+    private readonly schedules: SchedulesService,
   ) {}
 
   /** Bộ lọc chung, trừ quận/huyện để còn đếm số đơn theo từng quận. */
@@ -201,6 +203,10 @@ export class OrdersService {
           ? undefined
           : snapshotColumn(await takeSnapshot(tx, merged.packageId));
       const order = await tx.order.update({ where: { id }, data: { ...orderData(merged), standardItems } });
+      // Đơn đang giữ đổi ngày hoặc giờ sang ca người giữ không đăng ký: chặn, không lưu gì (FR-015).
+      const moved =
+        order.ceremonyDate.getTime() !== current.ceremonyDate.getTime() || order.ceremonyTime !== current.ceremonyTime;
+      if (held && moved) await this.schedules.assertCovers(tx, current.assigneeId!, [order], 'update');
       // Nhân viên chỉ cần biết khi ngày, giờ hoặc địa chỉ đổi.
       const changed =
         order.ceremonyDate.getTime() !== current.ceremonyDate.getTime() ||

@@ -16,6 +16,8 @@ import '../features/orders/presentation/screens/orders_page.dart';
 import '../features/profile/presentation/screens/profile_page.dart';
 import '../features/reconciliation/data/reconciliation_repository.dart';
 import '../features/reconciliation/presentation/screens/reconciliation_page.dart';
+import '../features/schedule/data/schedule_repository.dart';
+import '../features/schedule/presentation/screens/schedule_page.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/settings/data/wage_rates_repository.dart';
 import '../features/settings/presentation/screens/settings_page.dart';
@@ -40,6 +42,7 @@ class _AdminAppState extends State<AdminApp> {
   late final _staff = StaffRepository(api: widget.api, token: _token);
   late final _catalog = CatalogRepository(api: widget.api, token: _token);
   late final _announcements = AnnouncementsRepository(api: widget.api, token: _token);
+  late final _schedule = ScheduleRepository(api: widget.api, token: _token);
   late final _orders = OrdersRepository(api: widget.api, token: _token);
   late final _assignment = AssignmentRepository(api: widget.api, token: _token);
   late final _settings = SettingsRepository(api: widget.api, token: _token);
@@ -117,6 +120,11 @@ class _AdminAppState extends State<AdminApp> {
           label: 'Thông báo',
           icon: Icons.campaign_outlined,
           builder: (_) => AnnouncementsPage(repository: _announcements),
+        ),
+        AdminSection(
+          label: 'Lịch làm việc',
+          icon: Icons.calendar_month_outlined,
+          builder: (_) => SchedulePage(repository: _schedule),
         ),
         AdminSection(
           label: 'Nhân viên',

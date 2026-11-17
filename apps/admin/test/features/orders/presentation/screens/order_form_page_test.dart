@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:so_giao_hang_admin/features/orders/data/order_models.dart';
 import 'package:so_giao_hang_admin/features/orders/presentation/screens/order_form_page.dart';
+import 'package:so_giao_hang_core/so_giao_hang_core.dart';
 
 import '../../../../support/fake_catalog.dart';
 import '../../../../support/fake_orders.dart';
@@ -229,6 +230,21 @@ void main() {
     await tester.tap(find.text('Xác nhận hủy'));
     await tester.pumpAndSettle();
     expect(orders.cancelled, ['o1']);
+  });
+
+  testWidgets('đổi giờ đơn đang giữ sang ca người giữ không làm: báo lỗi, không đóng form (specs/014 US3)', (tester) async {
+    final order = sampleOrder(status: 'ASSIGNED', assignee: const OrderPerson(id: 'c1', fullName: 'Lê Thị Lan'));
+    orders.orders = [order];
+    orders.updateFailure = const ApiException(
+      'SCHEDULE_CONFLICT',
+      'Lê Thị Lan không đăng ký ca chiều 8/11. Sửa lịch hoặc chia lại trước.',
+      409,
+    );
+    await show(tester, order: order);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Lê Thị Lan không đăng ký ca chiều 8/11. Sửa lịch hoặc chia lại trước.'), findsOneWidget);
+    expect(find.text('Sửa đơn DH000001'), findsOneWidget);
   });
 
   testWidgets('đơn đã hủy chỉ xem, không lưu được', (tester) async {

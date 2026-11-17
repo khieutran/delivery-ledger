@@ -32,3 +32,14 @@ export function parseAssigneeDates(query: Record<string, unknown>): string[] {
   }
   return dates;
 }
+
+/** `orderIds=a,b` (hoặc lặp lại) để kèm nhãn lịch trong hộp chia đơn (specs/014 US3); không có thì rỗng. */
+export function parseAssigneeOrderIds(query: Record<string, unknown>): string[] {
+  if (query.orderIds === undefined) return [];
+  const raw = (Array.isArray(query.orderIds) ? query.orderIds : [query.orderIds])
+    .flatMap((value) => String(value).split(','))
+    .filter((value) => value !== '');
+  if (raw.length > MAX_ASSIGN) throw invalidInput(`Chọn từ 1 tới ${MAX_ASSIGN} đơn`);
+  if (!raw.every((id) => UUID.test(id))) throw invalidInput('Mã đơn không hợp lệ');
+  return [...new Set(raw)];
+}

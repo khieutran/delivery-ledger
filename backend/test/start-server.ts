@@ -27,6 +27,8 @@ export async function startServer(
       DATABASE_URL: process.env.TEST_DATABASE_URL,
       // Test không bao giờ gửi thông báo thật.
       PUSH_DRIVER: 'fake',
+      // Nhắc lịch Chủ nhật (specs/014) chỉ bật trong test nhắc, để test khác không có thông báo lạ.
+      SCHEDULE_REMINDERS: 'off',
       UPLOAD_DIR: uploadDir,
       ...extraEnv,
     },

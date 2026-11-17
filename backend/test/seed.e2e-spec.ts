@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { startServer } from './start-server';
 import { login } from './support/api';
 import { testPool } from './support/db';
+import { addDays, todayVn, weekStartOf } from '../src/schedules/week';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) throw new Error('TEST_DATABASE_URL is required for seed integration tests');
@@ -104,5 +105,30 @@ describe('seed with real PostgreSQL', () => {
     );
     expect(again.rows[0]).toEqual({ count: 7, price: 1000000 });
     expect((await pool.query('SELECT count(*)::int AS n FROM ceremony_templates')).rows[0].n).toBe(9);
+  });
+
+  it('gives the sample courier a schedule for this week only and never overwrites it', async () => {
+    const thisWeek = weekStartOf(todayVn(new Date()));
+    const days = () =>
+      pool.query<{ day: string; morning: boolean; afternoon: boolean }>(
+        `SELECT d.day::text AS day, d.morning, d.afternoon FROM work_days d
+           JOIN users u ON u.id = d.user_id WHERE u.phone = '0900000002' ORDER BY d.day`,
+      );
+    const weeks = () =>
+      pool.query<{ week: string }>(
+        `SELECT w.week_start::text AS week FROM work_weeks w JOIN users u ON u.id = w.user_id
+           WHERE u.phone = '0900000002' ORDER BY w.week_start`,
+      );
+    expect(runSeed().status).toBe(0);
+    expect((await weeks()).rows).toEqual([{ week: thisWeek }]);
+    const seeded = (await days()).rows;
+    expect(seeded).toHaveLength(6);
+    expect(seeded.every((row) => row.morning && row.afternoon)).toBe(true);
+    expect(seeded.map((row) => row.day)).not.toContain(addDays(thisWeek, 6));
+
+    await pool.query('UPDATE work_days SET afternoon = false WHERE day = $1::date', [thisWeek]);
+    expect(runSeed().status).toBe(0);
+    expect((await weeks()).rows).toEqual([{ week: thisWeek }]);
+    expect((await days()).rows[0]).toMatchObject({ day: thisWeek, morning: true, afternoon: false });
   });
 });
