@@ -60,3 +60,34 @@ Máy chủ dev dựng lại (`make up`, gửi qua FCM thật vì có khóa Fireb
 | Nhắc 08:00 Chủ nhật | Hôm nay là thứ Hai nên không thử trên máy. Có e2e `schedule-reminder.e2e-spec.ts` với giờ giả: 07:59 không nhắc; 08:00 nhắc đúng nhân viên đang hoạt động chưa gửi lịch tuần sau; khởi động lại lúc 08:05 không gửi lần hai; máy chủ bật lần đầu lúc 09:30 vẫn nhắc bù; 12:00, thứ Hai, thứ Bảy không nhắc. |
 
 Máy chủ e2e mặc định `SCHEDULE_REMINDERS=off` để nhắc không chen vào test khác (ví dụ `schedules.e2e` dùng giờ giả Chủ nhật 09:00); chỉ test nhắc bật lên.
+
+## T033 - Rà giờ UTC và dữ liệu giả (2026-11-17)
+
+- `TZ=UTC make check`: đạt 6 phần (chi tiết ở T035). Lần chạy đầu máy Mac ngủ nhiều lần giữa chừng (5 giờ 21 phút), 8 test máy chủ quá 5 giây ở bước khởi động máy chủ test hoặc dọn dữ liệu; chạy lại với `caffeinate -i` thì đạt hết, không test nào hỏng vì logic.
+- Số điện thoại trong 81 file đổi từ `ac36832`: đều dạng `0900000xxx`; `0123456789` là số tài khoản giả có từ Phase 6. Không có `+84`. Phase 8 không thêm ảnh.
+- Tên trong seed và test mới: "Nhân Viên Mẫu …", "Quản Lý Mẫu", "Nhân Viên Máy Thử". Test trang quản lý dùng lại bộ tên giả có từ trước (Lê Thị Lan, Trần Văn Minh, Phạm Thu Hà, Đỗ Văn Nam trong `fake_orders.dart`, `assign_dialog_test.dart`…), không phải người thật; giữ nguyên để không đổi test cũ.
+
+## T034 - Tài liệu
+
+`README.md` thêm mục "Lịch làm việc theo tuần (Phase 8)": đăng ký, quy tắc khóa, ca của đơn, quản lý xem/sửa/điền nhanh, chặn chia đơn, nhắc Chủ nhật và thông báo đổi lịch, `SCHEDULE_REMINDERS=off`, seed. `docs/master-plan.md` đánh dấu Phase 8 xong kèm tóm tắt.
+
+## T035 - Hoàn tất (2026-11-17)
+
+`TZ=UTC make check`: PASS secrets, pub, mobile (356 test), admin (194), core (145), backend (605 test, lint, build).
+
+| Tiêu chí | Kết quả |
+|---|---|
+| SC-001 đăng ký tuần dưới 1 phút | Đạt, 31 giây trên máy ảo (T012). |
+| SC-002 quản lý thấy ca thiếu, người chưa đăng ký ngay màn đầu; tên người làm từng ca sau một lần bấm | Đạt (T019 bước 1, 2). |
+| SC-003 chặn 100% chia cho người không có lịch đúng ca, kể cả gửi thẳng máy chủ | Đạt: hộp chia đơn làm mờ, `POST /orders/assign` và `PATCH` trả 409 `SCHEDULE_CONFLICT` (T025), e2e `schedule-assignment` 6 test. |
+| SC-004 thông báo đổi lịch tới máy trong 1 phút | Đạt, 2,31 giây (T032). |
+| SC-005 mất mạng xem được lịch đã tải | Đạt, khởi động lạnh khi mất mạng (T012 bước 6); test controller đọc bản Hive. |
+| SC-006 không tràn ở 320 điểm chữ 1,5 lần (app) và 1280×800 (trang quản lý) | Đạt bằng test widget: `schedule_screen_test` (320×640, chữ 1,5), `schedule_page_test` (1280×800, chữ 1,5, khi mở phần sửa); màn thật không thấy tràn khi kiểm T012, T019, T025. |
+
+Quickstart mục 1–4 đã đi ở T012, T019, T025, T032. Còn hai chỗ chỉ kiểm bằng test: form sửa đơn báo lỗi lệch lịch (test widget, API thật đã thử) và nhắc 08:00 Chủ nhật (e2e với giờ giả).
+
+**Giao diện thêm mới hoặc đổi so với trước Phase 8** (không bỏ phần nào đã duyệt):
+- App nhân viên, tab Khác: thêm mục "Lịch làm việc" (màn mới theo bản mẫu `mock/lich-lam-viec.html`).
+- Trang quản lý: thanh trái thêm mục "Lịch làm việc" (màn mới theo bản mẫu).
+- Hộp chia đơn: thêm dòng ca của các đơn đang chọn, nhãn lịch từng người (Có lịch / Thiếu lịch / Chưa đăng ký tuần này), người không đủ lịch bị làm mờ và không chọn được, ghi chú dưới danh sách; thứ tự người có lịch đứng đầu.
+- Form sửa đơn: báo lỗi khi đổi ngày giờ đơn đã chia sang ca người giữ không làm.

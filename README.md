@@ -1,6 +1,6 @@
 # Sổ Giao Hàng
 
-Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn, thông báo đẩy, tuyến giao trong ngày có chỉ đường từng chặng, và chạy chuyến giao (xuất phát, tới nơi, km GPS, ảnh, cảnh báo trễ).
+Monorepo gồm app nhân viên (`apps/mobile`), trang quản lý (`apps/admin`), package dùng chung (`packages/core`) và backend NestJS (`backend`). Đã có đăng nhập và phân quyền, gói và bảng giá, nhận đơn (nhập tay, dán tin nhắn, Excel), chia đơn cho nhân viên, nhân viên nhận đơn, gọi khách, từ chối đơn, thông báo đẩy, tuyến giao trong ngày có chỉ đường từng chặng, chạy chuyến giao (xuất phát, tới nơi, km GPS, ảnh, cảnh báo trễ), và lịch làm việc theo tuần (nhân viên đăng ký ca, chia đơn theo lịch).
 
 ## Công cụ cần có
 
@@ -176,3 +176,12 @@ Sau **Tới nơi**, nhân viên chụp đủ ảnh báo cáo **Trước**, **Sau
 - **Số điện thoại công ty**: mục **Cài đặt**, ô "Số điện thoại công ty" (10 chữ số, bắt đầu bằng 0; để trống được).
 - App nhân viên, tab **Khác** có thêm **Thông báo** (số chưa đọc, cũng hiện trên nút tab Khác), **Gói và mẫu** (tìm không dấu) và **Công ty** (bấm Gọi, Chỉ đường). Chi tiết đơn có dòng **Gói** (mở hàng chuẩn của đơn) và **Mẫu bày trí** (ảnh, cách bày). Mất mạng vẫn xem được bản đã tải gần nhất; thông báo mở khi mất mạng được đánh dấu đã đọc khi có mạng lại.
 - `make seed` thêm hàng chuẩn giả cho các gói và thông tin công ty giả (Công ty Mẫu, 0900000100) nếu còn trống. Chi tiết kiểm chứng ở `specs/013-company-info/verification.md`.
+
+## Lịch làm việc theo tuần (Phase 8)
+
+- **Nhân viên đăng ký**: app nhân viên, tab **Khác** → **Lịch làm việc**. Hai tab Tuần này / Tuần sau (tuần bắt đầu thứ Hai), mỗi ngày chọn Ca sáng, Ca chiều và ghi chú, bấm **Gửi** là có hiệu lực ngay, không cần quản lý duyệt. Chủ nhật mở thẳng Tuần sau. Mất mạng vẫn xem được bản đã tải gần nhất, gửi thì cần có mạng.
+- **Quy tắc khóa**: mỗi ngày khóa lúc 12:00 hôm trước theo giờ Việt Nam (tính ở máy chủ). Ngày đã khóa chỉ quản lý sửa được. Ca đã có đơn đang giao thì không bỏ được (cả nhân viên lẫn quản lý), phải chia lại đơn trước. Ca của đơn tính theo giờ có mặt: trước 12:00 là ca sáng, còn lại ca chiều; đơn không có giờ cần ít nhất một ca trong ngày.
+- **Quản lý xem và sửa**: trang quản lý, mục **Lịch làm việc** ở thanh trái. Hàng 7 ngày với số người mỗi ca (ca không ai tô đỏ), danh sách người chưa đăng ký; bấm một ngày để xem ai làm ca nào, ghi chú, đơn trong ca và sửa từng người. **Điền nhanh** đặt đủ hai ca cả tuần cho một nhân viên. Mỗi lần sửa được ghi lại (trước, sau, người sửa).
+- **Chặn chia đơn theo lịch**: hộp chia đơn có nhãn lịch từng người ("Có lịch", "Thiếu lịch · Không đăng ký ca chiều 20/11", "Chưa đăng ký tuần này"); người không đủ lịch bị làm mờ, không chọn được. Máy chủ cũng chặn chia, chia lại và đổi ngày giờ của đơn đã chia khi lệch lịch (409 `SCHEDULE_CONFLICT`).
+- **Nhắc và thông báo**: Chủ nhật từ 08:00 (giờ Việt Nam) nhân viên đang hoạt động chưa gửi lịch tuần sau nhận thông báo "Đăng ký lịch tuần sau"; mỗi tuần nhắc một lần, khởi động lại máy chủ không gửi trùng, máy chủ bật muộn trước 12:00 vẫn nhắc bù. Quản lý sửa hoặc điền lịch thì nhân viên nhận "Lịch làm việc đã được điều chỉnh"; bấm thông báo mở đúng tuần. Đặt `SCHEDULE_REMINDERS=off` để tắt nhắc (máy chủ e2e mặc định tắt).
+- `make seed` cho nhân viên mẫu lịch tuần này (thứ Hai tới thứ Bảy đủ hai ca), tuần sau để trống; chạy lại không ghi đè lịch đã sửa. Chi tiết kiểm chứng ở `specs/014-work-schedule/verification.md`.

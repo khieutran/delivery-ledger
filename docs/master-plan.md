@@ -64,11 +64,13 @@ Mỗi phase là một vòng `specify -> plan -> tasks (TDD) -> analyze -> implem
 | 5 | Xuất phát, chỉ đường, tới nơi, km, ảnh có vị trí, cảnh báo trễ | Chạy được một chuyến giao thật | 4 |
 | 6 | Ảnh báo cáo, tiền mặt, VietQR, hoàn thành, tính tiền | Một đơn đi trọn luồng, ra đúng số tiền | 5 |
 | 7 | Bảng quản lý: đơn, nhân viên, doanh thu, chi phí, lợi nhuận, chi phí mua hàng | Quản lý xem số liệu trong ngày | 6 |
-| 8 | Lịch làm việc, đăng ký theo tuần | Nhân viên đăng ký, quản lý xem và chia đơn theo lịch | 1 |
+| 8 | Lịch làm việc, đăng ký theo tuần (xong) | Nhân viên đăng ký, quản lý xem và chia đơn theo lịch | 1 |
 | 9 | Thông tin gói, mẫu bày trí, công ty, thông báo công ty (xong) | Nhân viên tra cứu được | 2 |
 | 10 | Hoàn thiện: đưa backend lên VM, sao lưu, bảo mật, cài app lên máy thật | Hệ thống chạy trên VM, dùng được ngoài đường | tất cả |
 
 Phase 9 làm ở `specs/013-company-info`: nguồn hàng hóa của đơn chuyển từ mẫu bày trí sang hàng chuẩn của gói (bỏ bảng `template_items`), đơn lưu bản chụp hàng chuẩn để so sánh thêm/bớt/đổi; mẫu chỉ còn ảnh và các bước; thêm thông báo công ty có thông báo đẩy, tra cứu gói, mẫu, công ty trên app nhân viên (xem được khi mất mạng).
+
+Phase 8 làm ở `specs/014-work-schedule`: nhân viên đăng ký ca sáng/chiều theo tuần trên app (khóa từng ngày lúc 12:00 hôm trước, xem được khi mất mạng); quản lý xem, sửa, điền nhanh trên trang quản lý; máy chủ chặn chia đơn, chia lại, đổi giờ đơn khi lệch lịch; nhắc đăng ký 08:00 Chủ nhật và báo nhân viên khi quản lý sửa lịch.
 
 Sau Phase 6, `specs/012-courier-income` thêm tab Thu nhập cho nhân viên (công theo ngày và tháng, chốt ca) và chia tab Giao hàng thành hai mục Đang giao / Đã giao; màn Ca làm riêng bị bỏ.
 

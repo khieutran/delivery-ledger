@@ -157,9 +157,9 @@
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T033 [P] Rà toàn bộ: test backend, trang quản lý, app nhân viên với `TZ=UTC`; `grep` không có tên, số điện thoại thật trong seed, test, ảnh chụp.
-- [ ] T034 [P] Tài liệu: `README.md` (lịch làm việc, quy tắc khóa, chặn chia đơn, điền nhanh), `docs/master-plan.md` (Phase 8 xong).
-- [ ] T035 Hoàn tất: `make check` đạt 6 phần; đi hết quickstart; hoàn thiện `specs/014-work-schedule/verification.md` (SC-001…SC-006, ảnh trong `screens/`, đối chiếu bản mẫu); nêu rõ giao diện đổi: hộp chia đơn có nhãn lịch, người không có lịch bị làm mờ; tab Khác thêm "Lịch làm việc".
+- [X] T033 [P] Rà toàn bộ: test backend, trang quản lý, app nhân viên với `TZ=UTC`; `grep` không có tên, số điện thoại thật trong seed, test, ảnh chụp.
+- [X] T034 [P] Tài liệu: `README.md` (lịch làm việc, quy tắc khóa, chặn chia đơn, điền nhanh), `docs/master-plan.md` (Phase 8 xong).
+- [X] T035 Hoàn tất: `make check` đạt 6 phần; đi hết quickstart; hoàn thiện `specs/014-work-schedule/verification.md` (SC-001…SC-006, ảnh trong `screens/`, đối chiếu bản mẫu); nêu rõ giao diện đổi: hộp chia đơn có nhãn lịch, người không có lịch bị làm mờ; tab Khác thêm "Lịch làm việc".
 
 ---
 
